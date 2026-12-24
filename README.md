@@ -13,6 +13,8 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - **Files right where you are**: one tap opens the file manager in the folder your terminal is in, even inside of tmux. Save files to the phone, open them, send them to another app, or put files from the phone there. Other apps can share to SmoothieSSH, too
 - **One login for everything**: several terminals and the files share the same connection
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
+- **Coming from JuiceSSH?** It can bring your servers over. JuiceSSH keeps the logins to itself, so you say once who you are for all the servers that have the same one
+- A long press is the right mouse button: paste, copy, select
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
 - If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
 - Asks if a server is new and warns you if it's suddenly another one

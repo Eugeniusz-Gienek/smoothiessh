@@ -1,6 +1,7 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
@@ -14,15 +15,14 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.eugeniusz_gienek.smoothiessh.ui.clipboard
 import io.github.eugeniusz_gienek.smoothiessh.ui.copy
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -31,6 +31,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.regex.Pattern
+import kotlin.concurrent.thread
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** With a real server: .github/servers.sh starts it on the computer the emulated phone runs on */
@@ -39,7 +43,9 @@ import kotlin.random.Random
 class ServerTest {
     @get:Rule
     val rule = object : TestWatcher() {
+        override fun starting(description: Description) = clean()
         override fun failed(e: Throwable, description: Description) = picture("failed-${description.methodName}")
+        override fun finished(description: Description) = close()
     }
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -50,8 +56,7 @@ class ServerTest {
     private val password = "a secret"
     private val config = "server {\n\tlisten 80;\n    root /srv/it's here;\n    location / {\n        try_files \$uri =404;\n    }\n}\n"
 
-    @Before
-    fun clean() = runBlocking {
+    private fun clean() = runBlocking {
         device.executeShellCommand("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
         val saved = app.store.ready()
         main {
@@ -62,8 +67,7 @@ class ServerTest {
         activity = ActivityScenario.launch(MainActivity::class.java)
     }
 
-    @After
-    fun close() {
+    private fun close() {
         main { app.connections.list.value.forEach(app.connections::close) }
         activity.close()
     }
@@ -92,19 +96,28 @@ class ServerTest {
 
     // Used from outside, as a finger would
 
-    private fun see(text: String, seconds: Int = 20): UiObject2 =
-        device.wait(Until.findObject(By.text(text)), seconds * 1000L) ?: throw AssertionError("Not on the screen: $text")
+    private fun see(text: String, seconds: Int = 20): UiObject2 {
+        repeat(seconds / 4) {
+            device.wait(Until.findObject(By.text(text)), 4_000)?.let { return it }
+            // It remembers what was there and doesn't always notice a change
+            if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        }
+        throw AssertionError("Not on the screen: $text")
+    }
 
     private fun tap(text: String) {
         see(text).click()
         device.waitForIdle()
     }
 
-    /** One with this description. If there are several, the one at the top */
-    private fun tapIcon(description: String) {
+    /** One with this description. If there are several, the one at the top: Android has a "Back" at the bottom, too */
+    private fun icon(description: String): UiObject2 {
         device.wait(Until.hasObject(By.desc(description)), 20_000)
-        val icon = device.findObjects(By.desc(description)).minByOrNull { it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
-        icon.click()
+        return device.findObjects(By.desc(description)).minByOrNull { it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
+    }
+
+    private fun tapIcon(description: String) {
+        icon(description).click()
         device.waitForIdle()
     }
 
@@ -113,6 +126,50 @@ class ServerTest {
         Thread.sleep(500)
         device.executeShellCommand("input text ${text.replace(" ", "%s")}")
         Thread.sleep(500)
+    }
+
+    /** Every size the terminal had while something was done */
+    private fun sizes(tab: Tab, what: () -> Unit): List<String> {
+        val all = mutableListOf<String>()
+        val done = AtomicBoolean()
+        val watcher = thread {
+            while (!done.get()) {
+                val now = tab.emulator.dimensions.let { "${it.columns}x${it.rows}" }
+                if (all.lastOrNull() != now) all += now
+                Thread.sleep(2)
+            }
+        }
+        try {
+            what()
+            Thread.sleep(1500)
+        } finally {
+            done.set(true)
+            watcher.join()
+        }
+        return all
+    }
+
+    /** On this line of the terminal, near its beginning */
+    private fun longPress(line: Int) {
+        val density = app.resources.displayMetrics.density
+        val top = icon("Back").visibleBounds.centerY() + 24 * density
+        val x = (30 * density).toInt()
+        val y = (top + (line + 0.5f) * app.settings.textSize * density * 1.17f).toInt()
+        device.swipe(x, y, x, y, 160)
+        Thread.sleep(500)
+    }
+
+    /** Next to a selection there's a "Copy", too. This one is in the menu, right above the others */
+    private fun copyFromMenu() {
+        val left = see("Select all").visibleBounds.left
+        device.findObjects(By.text("Copy")).minBy { abs(it.visibleBounds.left - left) }.click()
+        device.waitForIdle()
+    }
+
+    private fun clipboard(): String? {
+        var text: String? = null
+        activity.onActivity { text = it.clipboard() }
+        return text
     }
 
     private fun host(change: (Host) -> Host = { it }) = change(Host(name = "Test server", address = address, port = 2222, user = "tester", password = password))
@@ -265,7 +322,11 @@ class ServerTest {
         see("Terminal 2")
         picture("12-two-terminals")
         // The shell ends, and the terminal with it
-        type(second, "exit\rexit\r")
+        type(second, "exit\r")
+        wait("the user from before") { now { second.place() }?.certain == true }
+        // sudo throws away what's typed while it ends
+        Thread.sleep(1000)
+        type(second, "exit\r")
         wait("the end of it") { connection.tabs.value.size == 1 }
         type(first, "exit\r")
         wait("the end of the connection") { app.connections.list.value.isEmpty() }
@@ -414,5 +475,121 @@ class ServerTest {
         tapIcon("Back")
         picture("19-servers-at-night")
         device.executeShellCommand("cmd uimode night no")
+    }
+
+    @Test
+    fun j_longPressIsTheRightButton() {
+        val connection = connect(host())
+        val tab = connection.tab.value!!
+        tap("Test server")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        type(tab, "cd; rm -f right*.txt; clear; echo strawberry banana\r")
+        Thread.sleep(3000)
+        val size = tab.emulator.dimensions.let { "${it.columns}x${it.rows}" }
+
+        // The menu, and closing it again with a tap next to it
+        assertEquals(listOf(size), sizes(tab) {
+            longPress(0)
+            see("Select")
+            see("Select all")
+            assertFalse(device.hasObject(By.text("Copy")))
+            picture("20-long-press")
+            device.click(device.displayWidth - 20, device.displayHeight / 3)
+            assertTrue(device.wait(Until.gone(By.text("Select all")), 5_000))
+        })
+        // Selecting a word and copying it
+        assertEquals(listOf(size), sizes(tab) {
+            longPress(0)
+            tap("Select")
+            see("Copy")
+            picture("21-selected")
+            longPress(6)
+            see("Select all")
+            assertFalse(device.hasObject(By.text("Select")))
+            picture("22-long-press-with-something-selected")
+            copyFromMenu()
+            assertTrue(device.wait(Until.gone(By.text("Select all")), 5_000))
+        })
+        assertEquals("strawberry", clipboard())
+        // Two taps select a word, too, and the menu of the terminal itself is there then
+        assertEquals(listOf(size), sizes(tab) {
+            longPress(0)
+            tap("Select")
+            tapIcon("More options")
+            see("Mode: Character")
+            Thread.sleep(1000)
+            device.pressBack()
+            Thread.sleep(1500)
+            longPress(6)
+            copyFromMenu()
+        })
+
+        // Pasting, from this menu and from the one at the top
+        main { app.copy(config) }
+        for ((name, paste) in listOf<Pair<String, () -> Unit>>("right1" to { longPress(3); tap("Paste") }, "right2" to { tapIcon("More"); tap("Paste") })) {
+            type(tab, "nano -i $name.txt\r")
+            Thread.sleep(1500)
+            assertEquals(listOf(size), sizes(tab, paste))
+            type(tab, "\u000f\r")
+            Thread.sleep(500)
+            type(tab, "\u0018")
+            wait("the file") { now { connection.files.look("/home/tester/$name.txt") } != null }
+            assertEquals(config, String(content(connection, "/home/tester/$name.txt")))
+        }
+
+        // The keyboard closes and opens: one step each, and the same as before
+        val without = sizes(tab) { device.pressBack() }
+        assertEquals("$without", 2, without.size)
+        // It doesn't come back for the menu
+        assertEquals(without.takeLast(1), sizes(tab) {
+            longPress(0)
+            tap("Select")
+            see("Copy")
+            longPress(8)
+            copyFromMenu()
+        })
+        val again = sizes(tab) { device.click(device.displayWidth / 2, device.displayHeight / 2) }
+        assertEquals(listOf(without.last(), size), again)
+    }
+
+    @Test
+    fun k_fromJuiceSsh() {
+        val key = now { Keys.create(app, "My phone") }
+        main { app.store.put(key) }
+        tapIcon("More")
+        tap("Bring servers over from JuiceSSH")
+        // Android asks, once for the servers and once for their groups
+        repeat(2) {
+            device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 8_000)?.click()
+            Thread.sleep(1000)
+        }
+        see("Import 4 servers")
+        picture("23-from-juicessh")
+        tap("Home")
+        see("Import 2 servers")
+        tap("Import 2 servers")
+        enter("User name", "root")
+        tap("My phone")
+        picture("24-who-are-you")
+        tap("Import")
+        see("Import 2 servers")
+        see("Already here")
+        tap("Import 2 servers")
+        tap("Import")
+        see("That's all of them")
+        picture("25-all-of-them")
+        val hosts = now { app.store.ready() }.hosts.associateBy { it.title }
+        assertEquals(setOf("Media box", "Router", "search.example.org", "Far away"), hosts.keys)
+        assertEquals("root@192.168.0.11", hosts["Media box"]!!.subtitle)
+        assertEquals(key.id, hosts["Media box"]!!.key)
+        assertEquals("root@192.168.0.1:2222", hosts["Router"]!!.subtitle)
+        assertEquals("vpn.example.org:443", hosts["Far away"]!!.subtitle)
+        assertEquals(null, hosts["Far away"]!!.key)
+        tapIcon("Back")
+        see("vpn.example.org:443 · user name missing")
+        picture("26-brought-over")
+        // Without a user name there's no connection, but the page to fill it in
+        tap("Far away")
+        see("Edit server")
     }
 }

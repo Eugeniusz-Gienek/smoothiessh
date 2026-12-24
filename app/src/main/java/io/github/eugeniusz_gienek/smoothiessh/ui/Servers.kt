@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.MoveToInbox
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +65,8 @@ import io.github.eugeniusz_gienek.smoothiessh.Address
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.Host
+import io.github.eugeniusz_gienek.smoothiessh.JuiceSsh
+import io.github.eugeniusz_gienek.smoothiessh.Key
 import io.github.eugeniusz_gienek.smoothiessh.R
 import java.util.UUID
 
@@ -74,11 +78,14 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
     val connections by app.connections.list.collectAsStateWithLifecycle()
     val incoming by app.incoming.collectAsStateWithLifecycle()
     var delete by remember { mutableStateOf<Host?>(null) }
+    val context = LocalContext.current
+    val juiceSsh = remember { JuiceSsh.isThere(context) }
     NoKeyboard()
     Page(
         stringResource(R.string.app_name), null,
         actions = {
             More { close ->
+                if (juiceSsh) Item(stringResource(R.string.import_juicessh), Icons.Filled.MoveToInbox) { close(); go.go(Page.IMPORT) }
                 Item(stringResource(R.string.keys), Icons.Filled.Key) { close(); go.go(Page.KEYS) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
             }
@@ -100,6 +107,9 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
             }
             if (hosts.isEmpty()) {
                 Nothing(stringResource(R.string.no_servers), stringResource(R.string.no_servers_more), Modifier.weight(1f).fillMaxWidth(), Icons.Filled.Dns)
+                if (juiceSsh) {
+                    TextButton({ go.go(Page.IMPORT) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 96.dp)) { Text(stringResource(R.string.import_juicessh)) }
+                }
             } else {
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(hosts, { it.id }) { host ->
@@ -140,7 +150,7 @@ private fun ServerCard(host: Host, connection: Connection?, click: () -> Unit, m
     Line(
         host.title,
         when (state) {
-            null -> host.subtitle
+            null -> if (host.user.isEmpty()) stringResource(R.string.no_user, host.subtitle) else host.subtitle
             is Connection.State.Connecting -> stringResource(R.string.connecting, host.title)
             is Connection.State.Connected -> stringResource(R.string.connected)
             is Connection.State.Lost -> stringResource(R.string.connection_lost)
@@ -215,6 +225,8 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                 OutlinedTextField(
                     user.ifEmpty { read.user.orEmpty() }, { user = it }, Modifier.weight(1f),
                     label = { Text(stringResource(R.string.server_user)) }, singleLine = true, keyboardOptions = plain,
+                    // It came from JuiceSSH without one
+                    isError = old != null && finalUser.isEmpty(),
                 )
                 OutlinedTextField(
                     read.port?.toString() ?: port, { port = it }, Modifier.width(96.dp), enabled = read.port == null,
@@ -227,10 +239,7 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                 label = { Text(stringResource(R.string.server_name)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
-            Text(stringResource(R.string.login_with), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            Choice(stringResource(R.string.with_password), key == null) { key = null }
-            for (one in saved?.keys.orEmpty()) Choice(one.name, key == one.id) { key = one.id }
-            if (key == null) SecretField(password, { password = it }, stringResource(R.string.password), Modifier.fillMaxWidth(), stringResource(R.string.password_more))
+            LoginWith(saved?.keys.orEmpty(), key, { key = it }, password) { password = it }
             TextButton({ go.go(Page.KEYS) }) {
                 Icon(Icons.Filled.Key, null)
                 Text(stringResource(R.string.manage_keys), Modifier.padding(start = 8.dp))
@@ -241,6 +250,15 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
             }
         }
     }
+}
+
+/** With a password or with one of the keys */
+@Composable
+fun LoginWith(keys: List<Key>, key: String?, changeKey: (String?) -> Unit, password: String, changePassword: (String) -> Unit) {
+    Text(stringResource(R.string.login_with), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Choice(stringResource(R.string.with_password), key == null) { changeKey(null) }
+    for (one in keys) Choice(one.name, key == one.id) { changeKey(one.id) }
+    if (key == null) SecretField(password, changePassword, stringResource(R.string.password), Modifier.fillMaxWidth(), stringResource(R.string.password_more))
 }
 
 @Composable

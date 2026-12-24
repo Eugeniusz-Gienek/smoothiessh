@@ -23,6 +23,7 @@ To find out which folder your terminal is in, SmoothieSSH runs a small command o
 
 - Internet: for the connections.
 - Foreground service and notifications: so a connection stays open while you use another app, and you can see that and end it.
+- Read JuiceSSH's connections and groups: only if you have JuiceSSH on the phone and want to bring your servers over from there. Android asks you before that. JuiceSSH never gives out user names, passwords or keys.
 
 It has no permission for the files on your phone. It gets the ones you pick or share, and nothing else.
 

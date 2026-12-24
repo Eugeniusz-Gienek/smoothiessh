@@ -1,8 +1,9 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
 import android.content.Intent
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -10,14 +11,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,14 +33,18 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,26 +59,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.App
@@ -78,6 +96,9 @@ import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Question
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Tab
+import kotlinx.coroutines.launch
+import org.connectbot.terminal.SelectionController
+import org.connectbot.terminal.SelectionMode
 import org.connectbot.terminal.Terminal
 
 /** A connection: its terminals, or its files */
@@ -144,7 +165,7 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
             }
             val connected = state is Connection.State.Connected
             IconButton({ connection.browser.show(tab) }, enabled = connected) { Icon(Icons.Filled.Folder, stringResource(R.string.files)) }
-            More { close ->
+            More(keepKeyboard = true) { close ->
                 Item(stringResource(R.string.new_terminal), Icons.Filled.Add, connected) { close(); connection.open() }
                 Item(stringResource(R.string.files), Icons.Filled.Folder, connected) { close(); connection.browser.show(tab) }
                 Item(stringResource(R.string.paste), Icons.Filled.ContentPaste, connected) { close(); paste() }
@@ -153,11 +174,13 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                 Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().imePadding().navigationBarsPadding()) {
+        // Where the keyboard is going to be, not where it's at the moment. So the terminal changes its size only once, and
+        // not with every step the keyboard takes on its way
+        Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.imeAnimationTarget).navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
                 val modifiers = remember(connection) { Modifiers() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (tab != null) key(tab) { Screen(app, tab, modifiers, ::paste) }
+                    if (tab != null) key(tab) { Screen(app, tab, modifiers, state is Connection.State.Connected, ::paste) }
                     when (state) {
                         // The question is in the same place
                         is Connection.State.Connecting -> if (!asking) Cover {
@@ -191,34 +214,114 @@ private fun Cover(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().
 }
 
 @Composable
-private fun Screen(app: App, tab: Tab, modifiers: Modifiers, paste: () -> Unit) {
+private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean, paste: () -> Unit) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val colors = app.settings.colors
     val focus = remember { FocusRequester() }
-    Terminal(
-        terminalEmulator = tab.emulator,
-        modifier = Modifier.fillMaxSize().testTag("terminal"),
-        initialFontSize = app.settings.textSize.sp,
-        backgroundColor = Color(colors.background),
-        foregroundColor = Color(colors.text),
-        keyboardEnabled = true,
-        // A tap brings it back after it was closed
-        showSoftKeyboard = true,
-        focusRequester = focus,
-        onTerminalTap = { focus.requestFocus() },
-        modifierManager = modifiers,
-        onHyperlinkClick = { address ->
-            val uri = address.toUri()
-            if (uri.scheme in setOf("http", "https")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    val keyboardThere = WindowInsets.isImeVisible
+    var keyboard by remember { mutableStateOf(true) }
+    var selection by remember { mutableStateOf<SelectionController?>(null) }
+    var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // Where the menu is open
+    var menu by remember { mutableStateOf<Offset?>(null) }
+    var closed by remember { mutableStateOf(0L) }
+    // While it's us who touches the terminal
+    var ours by remember { mutableStateOf(false) }
+
+    fun close() {
+        menu = null
+        closed = SystemClock.uptimeMillis()
+    }
+
+    /** The word there, with handles to take more or less */
+    fun select(place: Offset) {
+        val root = area?.takeIf { it.isAttached }?.localToRoot(place) ?: return
+        // If the keyboard is away, it shouldn't come up only because of this
+        if (!keyboardThere) keyboard = false
+        ours = true
+        scope.launch {
+            withFrameNanos { }
+            view.doubleTap(root)
+            selection?.setSelectionMode(SelectionMode.CHARACTER)
+            ours = false
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned { area = it }.rightClick(
+            // A tap next to the menu only closes it
+            busy = { !ours && (menu != null || SystemClock.uptimeMillis() - closed < 150).also { if (it) close() } },
+        ) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            menu = it
         },
-        onPasteRequest = paste,
-        onInterceptKey = {
-            // As in the terminals on a computer
-            val wanted = it.isCtrlPressed && it.isShiftPressed && it.key == Key.V
-            if (wanted && it.type == KeyEventType.KeyDown) paste()
-            wanted
-        },
-    )
+    ) {
+        NoLongPress {
+            Terminal(
+                terminalEmulator = tab.emulator,
+                modifier = Modifier.fillMaxSize().testTag("terminal"),
+                initialFontSize = app.settings.textSize.sp,
+                backgroundColor = Color(colors.background),
+                foregroundColor = Color(colors.text),
+                keyboardEnabled = true,
+                // A tap brings it back after it was closed
+                showSoftKeyboard = keyboard,
+                focusRequester = focus,
+                onTerminalTap = {
+                    if (!ours) {
+                        keyboard = true
+                        focus.requestFocus()
+                    }
+                },
+                modifierManager = modifiers,
+                onSelectionControllerAvailable = { selection = it },
+                onHyperlinkClick = { address ->
+                    val uri = address.toUri()
+                    if (!ours && uri.scheme in setOf("http", "https")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                },
+                onPasteRequest = paste,
+                onInterceptKey = {
+                    // As in the terminals on a computer
+                    val wanted = it.isCtrlPressed && it.isShiftPressed && it.key == Key.V
+                    if (wanted && it.type == KeyEventType.KeyDown) paste()
+                    wanted
+                },
+                resizeSuspended = somethingInFront(),
+            )
+        }
+        BackHandler(menu != null) { close() }
+        Box(Modifier.offset { (menu ?: Offset.Zero).round() }.size(1.dp)) {
+            // Doesn't take the focus, so the keyboard stays where it is
+            DropdownMenu(menu != null, ::close, properties = PopupProperties(focusable = false)) {
+                val selected = remember { selection?.isSelectionActive == true }
+                val place = remember { menu ?: Offset.Zero }
+                if (selected) {
+                    Item(stringResource(R.string.copy), Icons.Filled.ContentCopy) {
+                        close()
+                        selection?.copySelection()
+                    }
+                }
+                Item(stringResource(R.string.paste), Icons.Filled.ContentPaste, connected) {
+                    close()
+                    selection?.clearSelection()
+                    paste()
+                }
+                if (!selected) {
+                    Item(stringResource(R.string.select), Icons.Filled.HighlightAlt) {
+                        close()
+                        select(place)
+                    }
+                }
+                Item(stringResource(R.string.select_all), Icons.Filled.SelectAll) {
+                    close()
+                    selection?.selectAll()
+                }
+            }
+        }
+    }
 }
 
 @Composable

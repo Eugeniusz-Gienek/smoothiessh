@@ -10,6 +10,7 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
+    <string name="copy">Copy</string>
     <string name="more">More</string>
     <string name="close">Close</string>
 
@@ -28,6 +29,34 @@
         <item quantity="one">Choose the server for your file</item>
         <item quantity="other">Choose the server for your %d files</item>
     </plurals>
+
+    <string name="no_user">%s · user name missing</string>
+
+    <!-- From JuiceSSH -->
+    <string name="import_juicessh">Bring servers over from JuiceSSH</string>
+    <string name="from_juicessh">From JuiceSSH</string>
+    <string name="import_how">JuiceSSH tells other apps where your servers are, but not how you log in there. So choose all that have the same login, say once which one it is, and go on with the next ones.</string>
+    <string name="import_there">Already here</string>
+    <string name="import_others">Left out, as they\'re not SSH</string>
+    <plurals name="import_these">
+        <item quantity="one">Import %d server</item>
+        <item quantity="other">Import %d servers</item>
+    </plurals>
+    <plurals name="import_login">
+        <item quantity="one">How do you log in to this server?</item>
+        <item quantity="other">How do you log in to these %d servers?</item>
+    </plurals>
+    <string name="import_user_more">Or leave it empty and fill it in later</string>
+    <string name="import_now">Import</string>
+    <string name="select_none">Select none</string>
+    <string name="all_groups">All</string>
+    <string name="all_imported">That\'s all of them</string>
+    <string name="all_imported_more">All your servers from JuiceSSH are here.</string>
+    <string name="try_again">Try again</string>
+    <string name="juicessh_empty">There are no servers in JuiceSSH</string>
+    <string name="juicessh_silent">JuiceSSH doesn\'t answer. Open it once, enter its password if it wants one, and try again.</string>
+    <string name="juicessh_silent_why">JuiceSSH doesn\'t answer. Open it once, enter its password if it wants one, and try again. (%s)</string>
+    <string name="juicessh_not_allowed">Android has to allow SmoothieSSH to read the servers from JuiceSSH. If it doesn\'t ask you, look for it in the permissions of SmoothieSSH in Android\'s settings.</string>
 
     <!-- A server -->
     <string name="new_server">New server</string>

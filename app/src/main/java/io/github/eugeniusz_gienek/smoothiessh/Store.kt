@@ -61,6 +61,9 @@ class Store(context: Context, private val scope: CoroutineScope) {
         saved.copy(hosts = if (saved.hosts.any { it.id == host.id }) saved.hosts.map { if (it.id == host.id) host else it } else saved.hosts + host)
     }
 
+    /** Several at once, all of them new */
+    fun add(hosts: List<Host>) = change { saved -> saved.copy(hosts = saved.hosts + hosts) }
+
     fun remove(host: Host) = change { saved -> saved.copy(hosts = saved.hosts.filter { it.id != host.id }) }
 
     fun put(key: Key) = change { saved ->

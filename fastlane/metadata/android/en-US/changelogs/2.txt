@@ -1,0 +1,3 @@
+- A long press opens a menu, like the right mouse button: paste, copy, select
+- The terminal doesn't jump any more when a menu opens or when you paste
+- Brings your servers over from JuiceSSH

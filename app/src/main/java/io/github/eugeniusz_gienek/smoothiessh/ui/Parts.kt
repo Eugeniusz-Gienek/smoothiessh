@@ -2,7 +2,9 @@
 
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
+import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Said
 import kotlinx.coroutines.delay
@@ -70,6 +73,7 @@ fun Page(
     back: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     button: @Composable () -> Unit = {},
+    bottom: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) = Scaffold(
     topBar = {
@@ -80,18 +84,30 @@ fun Page(
         )
     },
     floatingActionButton = button,
+    bottomBar = bottom,
     content = content,
 )
 
 @Composable
 fun BackButton(back: () -> Unit) = IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
 
-/** Three dots with a menu. The items get a function to close it */
+/**
+ * Three dots with a menu. The items get a function to close it.
+ *
+ * @param keepKeyboard if the keyboard should stay open, on a page where somebody types
+ */
 @Composable
-fun More(modifier: Modifier = Modifier, items: @Composable ColumnScope.(() -> Unit) -> Unit) = Box(modifier) {
+fun More(modifier: Modifier = Modifier, keepKeyboard: Boolean = false, items: @Composable ColumnScope.(() -> Unit) -> Unit) = Box(modifier) {
     var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
-    DropdownMenu(open, { open = false }) { items { open = false } }
+    var closed by remember { mutableStateOf(0L) }
+    val close = {
+        open = false
+        closed = SystemClock.uptimeMillis()
+    }
+    // If it's open, a tap on the dots has closed it already
+    IconButton({ if (SystemClock.uptimeMillis() - closed > 300) open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+    BackHandler(open && keepKeyboard, close)
+    DropdownMenu(open, close, properties = PopupProperties(focusable = !keepKeyboard)) { items(close) }
 }
 
 @Composable

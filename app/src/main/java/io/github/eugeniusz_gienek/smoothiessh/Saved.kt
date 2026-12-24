@@ -20,7 +20,7 @@ data class Host(
     val key: String? = null,
 ) {
     val title get() = name.ifBlank { address }
-    val subtitle get() = "$user@$address" + if (port == 22) "" else ":$port"
+    val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == 22) "" else ":$port"
 
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
         .putOpt("password", password).putOpt("key", key)

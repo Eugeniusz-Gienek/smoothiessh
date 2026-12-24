@@ -7,8 +7,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- To see if there's an app that opens a file -->
+    <!-- Only for those who come from JuiceSSH and want to bring their servers along. It asks before that -->
+    <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS" />
+    <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" />
+
+    <!-- To see if there's an app that opens a file, and if JuiceSSH is there -->
     <queries>
+        <provider android:authorities="com.sonelli.juicessh.api.v1" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />
