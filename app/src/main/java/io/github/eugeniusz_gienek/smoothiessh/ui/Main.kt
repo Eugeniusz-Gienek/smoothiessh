@@ -23,6 +23,7 @@ object Page {
     const val KEYS = "keys"
     const val SETTINGS = "settings"
     const val IMPORT = "import"
+    const val HANDOVER = "handover"
     const val SERVER = "server "
     const val SESSION = "session "
 }
@@ -77,6 +78,7 @@ fun Main(app: App) {
             page == Page.KEYS -> KeysPage(app, go)
             page == Page.SETTINGS -> SettingsPage(app, go)
             page == Page.IMPORT -> ImportPage(app, go)
+            page == Page.HANDOVER -> HandoverPage(app, go)
             page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER), ::connect)
             page.startsWith(Page.SESSION) -> {
                 val connection = connections.find { it.host.id == page.removePrefix(Page.SESSION) }

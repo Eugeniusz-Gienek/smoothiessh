@@ -12,13 +12,14 @@ import kotlinx.coroutines.withContext
  * https://github.com/Sonelli/juicessh-pluginlibrary
  *
  * It only tells the name, the address and the port. User names, passwords and keys are what it calls identities, and it
- * never gives those to anybody.
+ * never gives those to anybody. But see [JuiceSessions].
  */
 object JuiceSsh {
     private const val DOOR = "com.sonelli.juicessh.api.v1"
     private const val SERVERS = "$DOOR.permission.READ_CONNECTIONS"
     private const val GROUPS = "$DOOR.permission.READ_CONNECTION_GROUPS"
     val PERMISSIONS = arrayOf(SERVERS, GROUPS)
+    const val LOGIN = "$DOOR.permission.OPEN_SESSIONS"
 
     /** @property groups the names of the groups it's in */
     data class Server(val id: String, val name: String, val address: String, val port: Int, val kind: Kind, val groups: List<String>) {
@@ -40,10 +41,18 @@ object JuiceSsh {
         }
     }
 
-    /** In the order JuiceSSH numbers them. Servers with Mosh have SSH, too */
-    enum class Kind(val usable: Boolean) { SSH(true), MOSH(true), LOCAL(false), TELNET(false) }
+    /**
+     * In the order JuiceSSH numbers them.
+     *
+     * @property usable if it's something for SmoothieSSH. Servers with Mosh have SSH, too
+     * @property commands if JuiceSSH can run commands there for somebody else
+     */
+    enum class Kind(val usable: Boolean, val commands: Boolean) { SSH(true, true), MOSH(true, false), LOCAL(false, false), TELNET(false, false) }
 
-    fun isThere(context: Context) = context.packageManager.resolveContentProvider(DOOR, 0) != null
+    /** The name Android knows it by, null if it's not on this phone */
+    fun app(context: Context): String? = context.packageManager.resolveContentProvider(DOOR, 0)?.packageName
+
+    fun isThere(context: Context) = app(context) != null
 
     suspend fun read(context: Context): List<Server> = withContext(Dispatchers.IO) {
         val groups = try {

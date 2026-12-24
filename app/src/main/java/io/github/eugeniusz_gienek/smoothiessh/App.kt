@@ -24,6 +24,8 @@ class App : Application() {
     lateinit var connections: Connections
         private set
 
+    val handover by lazy { Handover(this) }
+
     /** Files another app wants to send to a server. They wait here until somebody says where to */
     val incoming = MutableStateFlow<List<Uri>>(emptyList())
 

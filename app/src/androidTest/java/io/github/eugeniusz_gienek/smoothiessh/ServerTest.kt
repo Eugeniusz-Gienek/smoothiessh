@@ -166,6 +166,12 @@ class ServerTest {
         device.waitForIdle()
     }
 
+    /** What Android asks */
+    private fun allow(times: Int) = repeat(times) {
+        device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 8_000)?.click()
+        Thread.sleep(1000)
+    }
+
     private fun clipboard(): String? {
         var text: String? = null
         activity.onActivity { text = it.clipboard() }
@@ -559,27 +565,26 @@ class ServerTest {
         tapIcon("More")
         tap("Bring servers over from JuiceSSH")
         // Android asks, once for the servers and once for their groups
-        repeat(2) {
-            device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 8_000)?.click()
-            Thread.sleep(1000)
-        }
-        see("Import 4 servers")
+        allow(2)
+        see("Import 8 servers")
         picture("23-from-juicessh")
         tap("Home")
         see("Import 2 servers")
         tap("Import 2 servers")
+        tap("I'll enter the login")
         enter("User name", "root")
         tap("My phone")
         picture("24-who-are-you")
         tap("Import")
-        see("Import 2 servers")
+        see("Import 6 servers")
         see("Already here")
-        tap("Import 2 servers")
+        tap("Import 6 servers")
+        tap("I'll enter the login")
         tap("Import")
         see("That's all of them")
         picture("25-all-of-them")
         val hosts = now { app.store.ready() }.hosts.associateBy { it.title }
-        assertEquals(setOf("Media box", "Router", "search.example.org", "Far away"), hosts.keys)
+        assertEquals(setOf("Media box", "Router", "search.example.org", "Far away", "Cinema", "Aquarium", "Vault", "Attic"), hosts.keys)
         assertEquals("root@192.168.0.11", hosts["Media box"]!!.subtitle)
         assertEquals(key.id, hosts["Media box"]!!.key)
         assertEquals("root@192.168.0.1:2222", hosts["Router"]!!.subtitle)
@@ -591,5 +596,56 @@ class ServerTest {
         // Without a user name there's no connection, but the page to fill it in
         tap("Far away")
         see("Edit server")
+    }
+
+    @Test
+    fun l_juiceSshLeavesAKey() {
+        assertTrue(now { app.store.ready() }.known.none { it.server.endsWith(":2224") })
+        tapIcon("More")
+        tap("Bring servers over from JuiceSSH")
+        allow(2)
+        tap("Rack")
+        tap("Import 4 servers")
+        picture("27-two-ways")
+        tap("With a key of its own")
+        see("This line is added")
+        picture("28-what-happens")
+        // Nothing yet, not even the key
+        assertTrue(now { app.store.ready() }.keys.isEmpty())
+        tap("Add the key to 4 servers")
+        allow(1)
+        // Two of them can't work
+        see("Add the key to 2 servers", 120)
+        picture("29-keys-on-servers")
+        assertEquals(2, device.findObjects(By.text("Works. SmoothieSSH can log in now")).size)
+        see("JuiceSSH didn't log in. Nothing was changed there.")
+        assertTrue(device.hasObject(By.textContains("Permission denied")))
+
+        val saved = now { app.store.ready() }
+        val key = saved.keys.single()
+        val hosts = saved.hosts.associateBy { it.title }
+        assertEquals(setOf("Cinema", "Aquarium"), hosts.keys)
+        assertEquals("anna@10.0.2.2:2224", hosts["Cinema"]!!.subtitle)
+        assertEquals("filip@10.0.2.2:2224", hosts["Aquarium"]!!.subtitle)
+        assertTrue(hosts.values.all { it.key == key.id && it.password == null })
+        // It's the server JuiceSSH knows, so nobody has to be asked
+        assertEquals(1, saved.known.count { it.server == "10.0.2.2:2224" })
+
+        // Trying again doesn't touch those that work
+        tap("Add the key to 2 servers")
+        see("Stop")
+        see("Add the key to 2 servers", 90)
+        tap("To my servers")
+        see("anna@10.0.2.2:2224")
+        picture("30-servers-with-keys")
+        assertEquals(2, now { app.store.ready() }.hosts.size)
+
+        val cinema = connect(hosts["Cinema"]!!)
+        assertEquals(Authorize.line(key) + "\n", String(content(cinema, "/home/anna/.ssh/authorized_keys")))
+        val aquarium = connect(hosts["Aquarium"]!!)
+        val lines = String(content(aquarium, "/home/filip/.ssh/authorized_keys")).lines()
+        // The one from before had no new line at its end
+        assertTrue("$lines", lines[0].startsWith("ssh-ed25519 ") && lines[0].endsWith(" laptop"))
+        assertEquals(listOf(Authorize.line(key), ""), lines.drop(1))
     }
 }

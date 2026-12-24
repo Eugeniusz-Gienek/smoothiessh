@@ -5,6 +5,9 @@
     <permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS" android:label="JuiceSSH Connections (read-only)" android:protectionLevel="dangerous" />
     <permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" android:label="JuiceSSH Connection Groups (read-only)" android:protectionLevel="dangerous" />
 
+    <permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" android:label="JuiceSSH Open Sessions" android:protectionLevel="dangerous" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application>
         <provider
             android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedJuiceSsh"
@@ -13,5 +16,31 @@
             android:readPermission="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS">
             <path-permission android:pathPrefix="/connectiongroup" android:readPermission="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" />
         </provider>
+        <service
+            android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedSessions$Commands"
+            android:exported="true"
+            android:permission="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS">
+            <intent-filter>
+                <action android:name="com.sonelli.juicessh.pluginservice" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedSessions$Connections"
+            android:exported="true"
+            android:permission="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS">
+            <intent-filter>
+                <action android:name="com.sonelli.juicessh.connectionpluginservice" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedSessions$Login"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="ssh" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -35,7 +35,19 @@
     <!-- From JuiceSSH -->
     <string name="import_juicessh">Bring servers over from JuiceSSH</string>
     <string name="from_juicessh">From JuiceSSH</string>
-    <string name="import_how">JuiceSSH tells other apps where your servers are, but not how you log in there. So choose all that have the same login, say once which one it is, and go on with the next ones.</string>
+    <string name="import_how">JuiceSSH tells other apps where your servers are, but not how you log in there. It can log in for you once more and leave a key there, or you enter the login yourself.</string>
+    <plurals name="import_way">
+        <item quantity="one">How should SmoothieSSH log in to this server?</item>
+        <item quantity="other">How should SmoothieSSH log in to these %d servers?</item>
+    </plurals>
+    <string name="import_way_handover">With a key of its own</string>
+    <string name="import_way_handover_more">JuiceSSH logs in once more and SmoothieSSH leaves a key there. You don\'t need to know the old passwords.</string>
+    <plurals name="import_way_mosh">
+        <item quantity="one">%d of them has to wait, as JuiceSSH can\'t do that with Mosh.</item>
+        <item quantity="other">%d of them have to wait, as JuiceSSH can\'t do that with Mosh.</item>
+    </plurals>
+    <string name="import_way_login">I\'ll enter the login</string>
+    <string name="import_way_login_more">For servers that have the same one. Take the others afterwards.</string>
     <string name="import_there">Already here</string>
     <string name="import_others">Left out, as they\'re not SSH</string>
     <plurals name="import_these">
@@ -56,7 +68,38 @@
     <string name="juicessh_empty">There are no servers in JuiceSSH</string>
     <string name="juicessh_silent">JuiceSSH doesn\'t answer. Open it once, enter its password if it wants one, and try again.</string>
     <string name="juicessh_silent_why">JuiceSSH doesn\'t answer. Open it once, enter its password if it wants one, and try again. (%s)</string>
+    <string name="juicessh_not_allowed_login">Android has to allow SmoothieSSH to open connections in JuiceSSH. If it doesn\'t ask you, look for it in the permissions of SmoothieSSH in Android\'s settings.</string>
     <string name="juicessh_not_allowed">Android has to allow SmoothieSSH to read the servers from JuiceSSH. If it doesn\'t ask you, look for it in the permissions of SmoothieSSH in Android\'s settings.</string>
+
+    <!-- JuiceSSH leaves a key on the servers -->
+    <string name="handover">A key for your servers</string>
+    <string name="handover_how">JuiceSSH opens these servers one after another and logs in as always. SmoothieSSH adds one line to ~/.ssh/authorized_keys there and then tries to log in by itself.\n\nNothing else is changed on the servers. Passwords and keys stay in JuiceSSH, and it notes in its log what was done.</string>
+    <string name="handover_line">This line is added</string>
+    <string name="handover_key">Key</string>
+    <string name="handover_new_key">A new one</string>
+    <string name="handover_servers">Servers</string>
+    <plurals name="handover_start">
+        <item quantity="one">Add the key to %d server</item>
+        <item quantity="other">Add the key to %d servers</item>
+    </plurals>
+    <plurals name="handover_count">
+        <item quantity="one">%1$d of %2$d server is done</item>
+        <item quantity="other">%1$d of %2$d servers are done</item>
+    </plurals>
+    <string name="handover_stop">Stop</string>
+    <string name="handover_finish">To my servers</string>
+    <string name="handover_login">JuiceSSH logs in…</string>
+    <string name="handover_adding">Adding the key…</string>
+    <string name="handover_trying">Trying to log in with it…</string>
+    <string name="handover_done">Works. SmoothieSSH can log in now</string>
+    <string name="handover_but">The key is there. %s</string>
+    <string name="handover_no_login">JuiceSSH didn\'t log in. Nothing was changed there.</string>
+    <string name="handover_silent">The server didn\'t say if the key is there now. It may not have a usual shell.</string>
+    <string name="handover_refused">The server didn\'t take the key. It says: %s</string>
+    <string name="handover_stranger">You\'ll be asked about the server\'s fingerprint when you connect the first time.</string>
+    <string name="handover_locked">You\'ll be asked for its passphrase when you connect.</string>
+    <string name="handover_not_enough">But the server doesn\'t let SmoothieSSH in with it alone. Maybe it only takes passwords, or it wants a code, too.</string>
+    <string name="handover_too_old">This version of JuiceSSH can\'t open connections for other apps.</string>
 
     <!-- A server -->
     <string name="new_server">New server</string>

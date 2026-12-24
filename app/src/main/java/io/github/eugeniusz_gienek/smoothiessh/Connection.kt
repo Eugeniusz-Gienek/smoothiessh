@@ -199,27 +199,10 @@ class Connection(val app: App, host: Host) {
         val server = Known.name(host.address, host.port)
         val known = saved.known.filter { it.server == server }
         val answered = CompletableDeferred<Unit>()
-        val client = SshClient(
-            SshClientConfig {
-                host = this@Connection.host.address
-                port = this@Connection.host.port
-                clientVersion = "SSH-2.0-SmoothieSSH_" + BuildConfig.VERSION_NAME
-                hostKeyVerifier = object : HostKeyVerifier {
-                    override suspend fun verify(key: PublicKey): Boolean {
-                        answered.complete(Unit)
-                        return isRight(server, key)
-                    }
-                }
-                // Servers have several keys. The kind that's known already comes first, or it would look like another one
-                hostKeyAlgorithms = knownFirst(hostKeyAlgorithms, known.map { it.type }.toSet())
-                // Some smaller servers don't have the newer ones
-                macAlgorithms = "$macAlgorithms,hmac-sha2-256,hmac-sha2-512"
-                autoDisconnectOnLastChannelClose = false
-                // Somebody might want to compare the fingerprint first
-                handshakeTimeoutMs = 0
-                keepAliveIntervalMs = 30_000
-            },
-        )
+        val client = client(host, known) {
+            answered.complete(Unit)
+            isRight(server, it)
+        }
         var fine = false
         try {
             val attempt = scope.async(Dispatchers.IO) { client.connect() }
@@ -234,13 +217,7 @@ class Connection(val app: App, host: Host) {
                 attempt.cancel()
                 throw Problem(R.string.problem_no_answer)
             }
-            when (val result = attempt.await()) {
-                is ConnectResult.Success -> Unit
-                is ConnectResult.HostKeyRejected -> throw Problem(R.string.problem_not_trusted)
-                is ConnectResult.AlgorithmMismatch -> throw Problem(R.string.problem_nothing_in_common, result.message)
-                is ConnectResult.TransportError -> throw Problem(result.cause.said(), result.cause)
-                is ConnectResult.ProtocolError -> throw Problem(R.string.problem_other, result.message)
-            }
+            check(attempt.await())
             // Before anything else, not to miss it
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 client.disconnectedFlow.collect { lost(client, it) }
@@ -360,6 +337,35 @@ class Connection(val app: App, host: Host) {
     companion object {
         const val TAG = "SmoothieSSH"
         private const val TRIES = 3
+
+        /** @param isRight if this is the key this server should have */
+        fun client(to: Host, known: List<Known>, isRight: suspend (PublicKey) -> Boolean) = SshClient(
+            SshClientConfig {
+                host = to.address
+                port = to.port
+                clientVersion = "SSH-2.0-SmoothieSSH_" + BuildConfig.VERSION_NAME
+                hostKeyVerifier = object : HostKeyVerifier {
+                    override suspend fun verify(key: PublicKey): Boolean = isRight(key)
+                }
+                // Servers have several keys. The kind that's known already comes first, or it would look like another one
+                hostKeyAlgorithms = knownFirst(hostKeyAlgorithms, known.map { it.type }.toSet())
+                // Some smaller servers don't have the newer ones
+                macAlgorithms = "$macAlgorithms,hmac-sha2-256,hmac-sha2-512"
+                autoDisconnectOnLastChannelClose = false
+                // Somebody might want to compare the fingerprint first
+                handshakeTimeoutMs = 0
+                keepAliveIntervalMs = 30_000
+            },
+        )
+
+        /** @throws Problem if there's no connection */
+        fun check(result: ConnectResult) = when (result) {
+            is ConnectResult.Success -> Unit
+            is ConnectResult.HostKeyRejected -> throw Problem(R.string.problem_not_trusted)
+            is ConnectResult.AlgorithmMismatch -> throw Problem(R.string.problem_nothing_in_common, result.message)
+            is ConnectResult.TransportError -> throw Problem(result.cause.said(), result.cause)
+            is ConnectResult.ProtocolError -> throw Problem(R.string.problem_other, result.message)
+        }
 
         /** RSA keys go by several names when it's about the way they sign */
         fun knownFirst(algorithms: String, types: Set<String>): String {

@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,7 +62,7 @@ import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Said
 import kotlinx.coroutines.CancellationException
 
-/** Brings the servers over from JuiceSSH, all that have the same login at a time */
+/** Brings the servers over from JuiceSSH. The logins are another matter, there are two ways for those */
 @Composable
 fun ImportPage(app: App, go: Navigation) {
     val context = LocalContext.current
@@ -70,6 +72,7 @@ fun ImportPage(app: App, go: Navigation) {
     var problem by remember { mutableStateOf<Said?>(null) }
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     var group by remember { mutableStateOf<String?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
 
@@ -114,7 +117,7 @@ fun ImportPage(app: App, go: Navigation) {
                     TextButton({ chosen = if (whole) chosen - shown.map { it.id }.toSet() else chosen + shown.map { it.id } }) {
                         Text(stringResource(if (whole) R.string.select_none else R.string.select_all))
                     }
-                    Button({ asking = true }, Modifier.weight(1f), enabled = now.isNotEmpty()) {
+                    Button({ choosing = true }, Modifier.weight(1f), enabled = now.isNotEmpty()) {
                         Text(pluralStringResource(R.plurals.import_these, now.size, now.size))
                     }
                 }
@@ -154,6 +157,19 @@ fun ImportPage(app: App, go: Navigation) {
             }
         }
     }
+    if (choosing) {
+        WayDialog(
+            now.size, others = now.count { !it.kind.commands }, no = { choosing = false },
+            handover = {
+                choosing = false
+                app.handover.choose(now.filter { it.kind.commands })
+                go.go(Page.HANDOVER)
+            },
+        ) {
+            choosing = false
+            asking = true
+        }
+    }
     if (asking) {
         LoginDialog(go, saved?.keys.orEmpty(), now.size, { asking = false }) { user, password, key ->
             app.store.add(now.map { it.host(user, password, key) })
@@ -169,8 +185,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.heading(servers: List
     }
 }
 
-private fun about(server: JuiceSsh.Server) =
+internal fun about(server: JuiceSsh.Server) =
     (listOf(server.address + if (server.port == 22) "" else ":${server.port}") + server.groups).joinToString(" · ")
+
+/**
+ * JuiceSSH keeps to itself how it logs in. Either it does that once more for us, or somebody has to know.
+ *
+ * @param others how many of them JuiceSSH can't do anything with for us
+ */
+@Composable
+private fun WayDialog(count: Int, others: Int, no: () -> Unit, handover: () -> Unit, login: () -> Unit) = AlertDialog(
+    onDismissRequest = no,
+    title = { Text(pluralStringResource(R.plurals.import_way, count, count)) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val more = if (others in 1..<count) "\n\n" + pluralStringResource(R.plurals.import_way_mosh, others, others) else ""
+            if (others < count) Way(stringResource(R.string.import_way_handover), stringResource(R.string.import_way_handover_more) + more, handover)
+            Way(stringResource(R.string.import_way_login), stringResource(R.string.import_way_login_more), login)
+        }
+    },
+    confirmButton = { },
+    dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
+)
+
+@Composable
+private fun Way(title: String, more: String, click: () -> Unit) = Card(click, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)) {
+    Column(Modifier.padding(16.dp), Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(more, style = MaterialTheme.typography.bodyMedium)
+    }
+}
 
 /** What JuiceSSH keeps for itself: who one is on these servers */
 @Composable

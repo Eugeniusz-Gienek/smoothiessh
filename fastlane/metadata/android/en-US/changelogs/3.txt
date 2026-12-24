@@ -1,0 +1,1 @@
+- Moving from JuiceSSH without knowing the old passwords: it logs in once more and leaves a key for SmoothieSSH on the servers you pick

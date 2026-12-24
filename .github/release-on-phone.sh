@@ -5,10 +5,10 @@ app=io.github.eugeniusz_gienek.smoothiessh
 mkdir -p pictures
 screen() { adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1; adb shell cat /sdcard/window.xml; }
 picture() { adb exec-out screencap -p > "/tmp/$1.png"; python3 -c "from PIL import Image; Image.open('/tmp/$1.png').convert('RGB').save('pictures/$1.webp', quality=70)"; }
-# Waits for something with this text and taps in the middle of it
+# Waits for something with this text and taps in the middle of it. If there are several, the one at the top
 tap() {
     for try in $(seq 1 20); do
-        IFS=, read -r left top right bottom _ <<< "$(screen | grep -o "\(text\|content-desc\)=\"$1\"[^>]*" | head -n 1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ',')"
+        IFS=, read -r left top right bottom _ <<< "$(screen | grep -o "\(text\|content-desc\)=\"$1\"[^>]*" | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4,/' | sort -t, -k2n | head -n 1)"
         if [ -n "${bottom:-}" ]; then adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2)); sleep 1; return; fi
         sleep 1
     done
@@ -39,6 +39,19 @@ sleep 2
 picture release-files
 sudo cat /home/tester/release.txt
 if [ "$(sudo cat /home/tester/release.txt)" != release ]; then echo "::error::The release build doesn't work"; exit 1; fi
+# The part that speaks with another app: JuiceSSH, or who pretends to be it, is still there from the tests
+adb shell am force-stop $app
+for what in READ_CONNECTIONS READ_CONNECTION_GROUPS OPEN_SESSIONS; do adb shell pm grant $app com.sonelli.juicessh.api.v1.permission.$what; done
+adb shell am start -W -n $app/.MainActivity
+tap "More"
+tap "Bring servers over from JuiceSSH"
+tap "Select none"
+tap "Cinema"
+tap "Import 1 server"
+tap "With a key of its own"
+tap "Add the key to 1 server"
+tap "Works. SmoothieSSH can log in now"
+picture release-key
 adb logcat -d -v time AndroidRuntime:E '*:S' | grep -q FATAL && exit 1
 adb shell am force-stop $app
 adb uninstall $app > /dev/null

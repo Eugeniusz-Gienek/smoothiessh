@@ -10,6 +10,8 @@
     <!-- Only for those who come from JuiceSSH and want to bring their servers along. It asks before that -->
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS" />
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" />
+    <!-- And this one if JuiceSSH should log in once more, to leave a key there -->
+    <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" />
 
     <!-- To see if there's an app that opens a file, and if JuiceSSH is there -->
     <queries>

@@ -397,4 +397,4 @@ private fun kind(type: String) = when {
 }
 
 @Composable
-private fun Code(text: String) = Text(text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+fun Code(text: String) = Text(text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)

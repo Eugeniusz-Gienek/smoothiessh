@@ -26,12 +26,18 @@ public class PretendedJuiceSsh extends ContentProvider {
             {"c4", "Far away", "vpn.example.org", "443", "1"},
             {"c5", "This phone", "", "0", "2"},
             {"c6", "Old switch", "192.168.0.2", "23", "3"},
+            // These are real ones, see .github/servers.sh. The last one never answers
+            {"r1", "Cinema", "10.0.2.2", "2224", "0"},
+            {"r2", "Aquarium", "10.0.2.2", "2224", "0"},
+            {"r3", "Vault", "10.0.2.2", "2224", "0"},
+            {"r4", "Attic", "10.0.2.2", "2224", "0"},
         };
         for (String[] one : servers) {
             database.execSQL("INSERT INTO connection VALUES (?, 0, ?, ?, ?, ?)", one);
         }
-        database.execSQL("INSERT INTO connectiongroup VALUES ('g1', 0, 'Home'), ('g2', 0, 'Internet')");
+        database.execSQL("INSERT INTO connectiongroup VALUES ('g1', 0, 'Home'), ('g2', 0, 'Internet'), ('g3', 0, 'Rack')");
         database.execSQL("INSERT INTO connectiongroupmembership VALUES ('m1', 0, 'g1', 'c1'), ('m2', 0, 'g1', 'c3'), ('m3', 0, 'g2', 'c4'), ('m4', 0, 'gone', 'c1')");
+        database.execSQL("INSERT INTO connectiongroupmembership SELECT 'm' || id, 0, 'g3', id FROM connection WHERE port = 2224");
         return true;
     }
 

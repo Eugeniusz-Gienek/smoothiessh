@@ -19,11 +19,14 @@ Only to the servers you add, when you tap on them. They see what any server sees
 
 To find out which folder your terminal is in, SmoothieSSH runs a small command on the server while a terminal is opened and when you open the file manager. It only looks and changes nothing.
 
+If you let JuiceSSH leave a key for SmoothieSSH, one command runs on each server you picked for that. It adds the key to `~/.ssh/authorized_keys` and reads the user name and the public keys of the server, so SmoothieSSH recognizes it. Nothing else is read or changed.
+
 ## Permissions
 
 - Internet: for the connections.
 - Foreground service and notifications: so a connection stays open while you use another app, and you can see that and end it.
 - Read JuiceSSH's connections and groups: only if you have JuiceSSH on the phone and want to bring your servers over from there. Android asks you before that. JuiceSSH never gives out user names, passwords or keys.
+- Open connections in JuiceSSH: only if you want it to leave a key on your servers. Android asks you before that, too.
 
 It has no permission for the files on your phone. It gets the ones you pick or share, and nothing else.
 

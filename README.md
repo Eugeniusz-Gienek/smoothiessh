@@ -13,7 +13,7 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - **Files right where you are**: one tap opens the file manager in the folder your terminal is in, even inside of tmux. Save files to the phone, open them, send them to another app, or put files from the phone there. Other apps can share to SmoothieSSH, too
 - **One login for everything**: several terminals and the files share the same connection
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
-- **Coming from JuiceSSH?** It can bring your servers over. JuiceSSH keeps the logins to itself, so you say once who you are for all the servers that have the same one
+- **Coming from JuiceSSH?** It brings your servers over, and JuiceSSH can open the door for it: see [below](#moving-from-juicessh)
 - A long press is the right mouse button: paste, copy, select
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
 - If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
@@ -27,10 +27,19 @@ Nothing is typed into your terminal and nothing gets installed on the server. Sm
 
 The file manager can do what the user you log in with can do, not more.
 
+## Moving from JuiceSSH
+
+JuiceSSH tells other apps the names and addresses of your servers, but never how you log in there. That's good, but not when you have fifty of them. So there are two ways:
+
+- **With a key of its own.** You pick the servers. JuiceSSH opens them one after another and logs in as always, and SmoothieSSH runs one command there: it adds one line to `~/.ssh/authorized_keys`, the same thing `ssh-copy-id` does. Then it tries to log in by itself and tells you for every server if that works. You see the line before anything happens. Your passwords and keys never leave JuiceSSH, and it notes in its plugin log what was done.
+- **You enter the login**, once for all the servers that have the same one.
+
+If you don't want the key on a server any more, delete the line that ends with `SmoothieSSH` from `~/.ssh/authorized_keys` there. JuiceSSH can't run commands over Mosh, so for those servers only the second way works.
+
 ## Building
 
 `./gradlew assembleDebug`, or open the folder in Android Studio. It needs Android 8 or newer.
 
 ## Licence
 
-[Apache License 2.0](LICENSE.txt). SSH and the terminal come from [ConnectBot](https://connectbot.org)'s libraries [cbssh](https://github.com/connectbot/cbssh) and [termlib](https://github.com/connectbot/termlib), see [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE.txt). SSH and the terminal come from [ConnectBot](https://connectbot.org)'s libraries [cbssh](https://github.com/connectbot/cbssh) and [termlib](https://github.com/connectbot/termlib), and the interface to JuiceSSH from its [plugin library](https://github.com/Sonelli/juicessh-pluginlibrary), see [NOTICE](NOTICE).
