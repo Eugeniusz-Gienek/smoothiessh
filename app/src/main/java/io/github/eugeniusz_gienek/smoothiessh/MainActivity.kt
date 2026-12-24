@@ -1,0 +1,68 @@
+package io.github.eugeniusz_gienek.smoothiessh
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.KeyEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
+import io.github.eugeniusz_gienek.smoothiessh.ui.Main
+import io.github.eugeniusz_gienek.smoothiessh.ui.SmoothieTheme
+
+class MainActivity : ComponentActivity() {
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) take(intent)
+        setContent { SmoothieTheme { Main(app) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    /** Files from another app */
+    private fun take(intent: Intent) {
+        val files = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        // Nobody else can open our own private files through us
+        app.incoming.value = files.filter { it.scheme == "content" && it.authority != "$packageName.files" }
+    }
+
+    /** The notification shows that there's a connection, and has a button to end it */
+    fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    // It's a method of Android itself, only the library's version of it is marked as internal
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val change = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> 1f
+            KeyEvent.KEYCODE_VOLUME_DOWN -> -1f
+            else -> 0f
+        }
+        if (change != 0f && terminalVisible && app.settings.volumeKeys) {
+            if (event.action == KeyEvent.ACTION_DOWN) app.settings.changeTextSize(change)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    companion object {
+        /** Only then the volume keys have another meaning */
+        var terminalVisible = false
+    }
+}

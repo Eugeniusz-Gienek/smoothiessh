@@ -1,0 +1,1 @@
+SSH client with a file manager that opens where your terminal is

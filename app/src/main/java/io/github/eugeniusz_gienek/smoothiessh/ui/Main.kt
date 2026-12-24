@@ -1,0 +1,81 @@
+package io.github.eugeniusz_gienek.smoothiessh.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Host
+import io.github.eugeniusz_gienek.smoothiessh.MainActivity
+
+/** The pages of the app, as text so they survive when Android ends the app in the background */
+object Page {
+    const val SERVERS = "servers"
+    const val KEYS = "keys"
+    const val SETTINGS = "settings"
+    const val SERVER = "server "
+    const val SESSION = "session "
+}
+
+class Navigation(private val pages: SnapshotStateList<String>) {
+    val now get() = pages.last()
+    val deep get() = pages.size > 1
+
+    fun go(page: String) {
+        pages += page
+    }
+
+    fun back() {
+        if (deep) pages.removeAt(pages.lastIndex)
+    }
+
+    fun home() {
+        while (deep) pages.removeAt(pages.lastIndex)
+    }
+}
+
+@Composable
+fun Main(app: App) {
+    val pages = rememberSaveable(saver = listSaver<SnapshotStateList<String>, String>({ it.toList() }, { mutableStateListOf<String>().apply { addAll(it) } })) {
+        mutableStateListOf(Page.SERVERS)
+    }
+    val go = remember(pages) { Navigation(pages) }
+    val activity = LocalActivity.current as? MainActivity
+    val connections by app.connections.list.collectAsStateWithLifecycle()
+    val incoming by app.incoming.collectAsStateWithLifecycle()
+    LaunchedEffect(incoming) {
+        // They need a server first. If there's a connection on the screen already, it's the one
+        if (incoming.isNotEmpty() && !go.now.startsWith(Page.SESSION)) go.home()
+    }
+
+    fun connect(host: Host) {
+        app.connections.open(host)
+        activity?.askForNotifications()
+        go.home()
+        go.go(Page.SESSION + host.id)
+    }
+
+    BackHandler(go.deep) { go.back() }
+    Surface(color = MaterialTheme.colorScheme.background) {
+        val page = go.now
+        when {
+            page == Page.KEYS -> KeysPage(app, go)
+            page == Page.SETTINGS -> SettingsPage(app, go)
+            page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER), ::connect)
+            page.startsWith(Page.SESSION) -> {
+                val connection = connections.find { it.host.id == page.removePrefix(Page.SESSION) }
+                if (connection != null) SessionPage(app, go, connection) else LaunchedEffect(page) { go.home() }
+            }
+            else -> ServersPage(app, go, ::connect)
+        }
+    }
+}

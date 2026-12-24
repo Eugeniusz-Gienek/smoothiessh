@@ -1,0 +1,6 @@
+The first version:
+
+- Terminals over SSH, several of them on one connection
+- Pasting several lines works in nano and vim
+- A file manager that opens in the folder your terminal is in
+- Make or import keys

@@ -1,0 +1,250 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+
+package io.github.eugeniusz_gienek.smoothiessh.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.eugeniusz_gienek.smoothiessh.Address
+import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.Host
+import io.github.eugeniusz_gienek.smoothiessh.R
+import java.util.UUID
+
+/** The first page: all the servers */
+@Composable
+fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
+    val saved by app.store.saved.collectAsStateWithLifecycle()
+    val broken by app.store.broken.collectAsStateWithLifecycle()
+    val connections by app.connections.list.collectAsStateWithLifecycle()
+    val incoming by app.incoming.collectAsStateWithLifecycle()
+    var delete by remember { mutableStateOf<Host?>(null) }
+    NoKeyboard()
+    Page(
+        stringResource(R.string.app_name), null,
+        actions = {
+            More { close ->
+                Item(stringResource(R.string.keys), Icons.Filled.Key) { close(); go.go(Page.KEYS) }
+                Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
+            }
+        },
+        button = {
+            ExtendedFloatingActionButton({ go.go(Page.SERVER) }) {
+                Icon(Icons.Filled.Add, null)
+                Text(stringResource(R.string.add_server), Modifier.padding(start = 12.dp))
+            }
+        },
+    ) { inside ->
+        val hosts = saved?.hosts ?: return@Page
+        Column(Modifier.padding(inside).fillMaxSize()) {
+            if (broken) Note(stringResource(R.string.safe_broken))
+            if (incoming.isNotEmpty()) {
+                Note(pluralStringResource(R.plurals.incoming_choose, incoming.size, incoming.size)) {
+                    TextButton({ app.incoming.value = emptyList() }) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+            if (hosts.isEmpty()) {
+                Nothing(stringResource(R.string.no_servers), stringResource(R.string.no_servers_more), Modifier.weight(1f).fillMaxWidth(), Icons.Filled.Dns)
+            } else {
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(hosts, { it.id }) { host ->
+                        val connection = connections.find { it.host.id == host.id }
+                        ServerCard(
+                            host, connection,
+                            click = { if (connection != null && host == connection.host) go.go(Page.SESSION + host.id) else connect(host) },
+                        ) { close ->
+                            if (connection != null) {
+                                Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
+                            }
+                            Item(stringResource(R.string.edit), Icons.Filled.Edit) { close(); go.go(Page.SERVER + host.id) }
+                            Item(stringResource(R.string.duplicate), Icons.Filled.ContentCopy) {
+                                close()
+                                app.store.put(host.copy(id = UUID.randomUUID().toString()))
+                            }
+                            Item(stringResource(R.string.delete), Icons.Filled.Delete) { close(); delete = host }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    delete?.let { host ->
+        Ask(stringResource(R.string.delete_server, host.title), stringResource(R.string.delete_server_more), stringResource(R.string.delete), { delete = null }, danger = true) {
+            app.connections.find(host.id)?.let(app.connections::close)
+            app.store.remove(host)
+        }
+    }
+}
+
+@Composable
+private fun ServerCard(host: Host, connection: Connection?, click: () -> Unit, menu: @Composable androidx.compose.foundation.layout.ColumnScope.(() -> Unit) -> Unit) = Card(
+    Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
+) {
+    val state = connection?.state?.collectAsStateWithLifecycle()?.value
+    Line(
+        host.title,
+        when (state) {
+            null -> host.subtitle
+            is Connection.State.Connecting -> stringResource(R.string.connecting, host.title)
+            is Connection.State.Connected -> stringResource(R.string.connected)
+            is Connection.State.Lost -> stringResource(R.string.connection_lost)
+        },
+        Modifier.clickable(onClick = click).padding(vertical = 4.dp),
+        start = {
+            Box(
+                Modifier.size(12.dp).background(
+                    when (state) {
+                        null -> MaterialTheme.colorScheme.outlineVariant
+                        is Connection.State.Lost -> MaterialTheme.colorScheme.error
+                        else -> androidx.compose.ui.graphics.Color(0xff4caf50)
+                    },
+                    CircleShape,
+                ),
+            )
+        },
+        end = { More(items = menu) },
+    )
+}
+
+/** Something to know, at the top of a page */
+@Composable
+fun Note(text: String, actions: @Composable () -> Unit = {}) = Card(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer),
+) {
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f).padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
+        actions()
+    }
+}
+
+/** Adding or changing a server */
+@Composable
+fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
+    val saved by app.store.saved.collectAsStateWithLifecycle()
+    val old = remember(id) { app.store.host(id) }
+    var address by rememberSaveable(id) { mutableStateOf(old?.address.orEmpty()) }
+    var port by rememberSaveable(id) { mutableStateOf((old?.port ?: 22).toString()) }
+    var user by rememberSaveable(id) { mutableStateOf(old?.user.orEmpty()) }
+    var name by rememberSaveable(id) { mutableStateOf(old?.name.orEmpty()) }
+    // Not saveable: Android would write it down somewhere
+    var password by remember(id) { mutableStateOf(old?.password.orEmpty()) }
+    var key by rememberSaveable(id) { mutableStateOf(old?.key) }
+
+    // Somebody may have pasted everything into the first field
+    val read = Address.read(address)
+    val finalUser = user.trim().ifEmpty { read.user.orEmpty() }
+    val finalPort = if (read.port != null) read.port else port.trim().toIntOrNull()?.takeIf { it in 1..65535 }
+    val fine = read.host.isNotEmpty() && finalUser.isNotEmpty() && finalPort != null
+
+    fun save(): Host {
+        val host = (old ?: Host()).copy(
+            address = read.host, port = finalPort ?: 22, user = finalUser, name = name.trim(),
+            password = password.ifEmpty { null }, key = key,
+        )
+        app.store.put(host)
+        return host
+    }
+
+    Page(stringResource(if (old == null) R.string.new_server else R.string.edit_server), go::back) { inside ->
+        Column(Modifier.padding(inside).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            val plain = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
+            OutlinedTextField(
+                address, { address = it }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.server_address)) },
+                supportingText = { Text(stringResource(R.string.server_address_more)) },
+                singleLine = true, keyboardOptions = plain,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    user.ifEmpty { read.user.orEmpty() }, { user = it }, Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.server_user)) }, singleLine = true, keyboardOptions = plain,
+                )
+                OutlinedTextField(
+                    read.port?.toString() ?: port, { port = it }, Modifier.width(96.dp), enabled = read.port == null,
+                    label = { Text(stringResource(R.string.server_port)) }, isError = finalPort == null, singleLine = true,
+                    keyboardOptions = plain.copy(keyboardType = KeyboardType.Number),
+                )
+            }
+            OutlinedTextField(
+                name, { name = it }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.server_name)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+            Text(stringResource(R.string.login_with), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Choice(stringResource(R.string.with_password), key == null) { key = null }
+            for (one in saved?.keys.orEmpty()) Choice(one.name, key == one.id) { key = one.id }
+            if (key == null) SecretField(password, { password = it }, stringResource(R.string.password), Modifier.fillMaxWidth(), stringResource(R.string.password_more))
+            TextButton({ go.go(Page.KEYS) }) {
+                Icon(Icons.Filled.Key, null)
+                Text(stringResource(R.string.manage_keys), Modifier.padding(start = 8.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp, Alignment.End)) {
+                OutlinedButton({ save(); go.back() }, enabled = fine) { Text(stringResource(R.string.save)) }
+                Button({ connect(save()) }, enabled = fine) { Text(stringResource(R.string.save_and_connect)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun Choice(text: String, chosen: Boolean, click: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(onClick = click), verticalAlignment = Alignment.CenterVertically) {
+    RadioButton(chosen, click)
+    Text(text)
+}

@@ -1,0 +1,22 @@
+SmoothieSSH
+Copyright 2026 Eugeniusz-Gienek
+
+SmoothieSSH contains ConnectBot SSH (https://github.com/connectbot/cbssh) and ConnectBot Terminal
+(https://github.com/connectbot/termlib), Copyright Kenny Root and others, under the Apache License 2.0.
+
+ConnectBot Terminal contains libvterm (https://www.leonerd.org.uk/code/libvterm/), Copyright (c) 2008 Paul Evans
+<leonerd@leonerd.org.uk>, under the MIT licence.
+
+ConnectBot SSH contains and uses parts of Bouncy Castle, Kaitai Struct, SLF4J (all under the MIT licence), jBCrypt (ISC
+licence), KStateMachine (Boost Software License), Ktor, Tink and KyberKotlin (Apache License 2.0). Their copyright
+notices and licences are in their own repositories:
+
+  https://github.com/connectbot/cbssh/tree/main/third_party
+  https://github.com/bcgit/bc-java
+  https://github.com/kaitai-io/kaitai_struct_java_runtime
+  https://github.com/qos-ch/slf4j
+  https://github.com/connectbot/jbcrypt
+  https://github.com/KStateMachine/kstatemachine
+  https://github.com/ktorio/ktor
+  https://github.com/tink-crypto/tink-java
+  https://github.com/ronhombre/KyberKotlin

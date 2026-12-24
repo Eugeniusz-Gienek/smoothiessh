@@ -1,0 +1,418 @@
+package io.github.eugeniusz_gienek.smoothiessh
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import androidx.core.content.FileProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import io.github.eugeniusz_gienek.smoothiessh.ui.copy
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.random.Random
+
+/** With a real server: .github/servers.sh starts it on the computer the emulated phone runs on */
+@RunWith(AndroidJUnit4::class)
+@org.junit.FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class ServerTest {
+    @get:Rule
+    val rule = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) = picture("failed-${description.methodName}")
+    }
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val app = instrumentation.targetContext.app
+    private lateinit var activity: ActivityScenario<MainActivity>
+    private val address = InstrumentationRegistry.getArguments().getString("host") ?: "10.0.2.2"
+    private val password = "a secret"
+    private val config = "server {\n\tlisten 80;\n    root /srv/it's here;\n    location / {\n        try_files \$uri =404;\n    }\n}\n"
+
+    @Before
+    fun clean() = runBlocking {
+        device.executeShellCommand("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        val saved = app.store.ready()
+        main {
+            app.connections.list.value.forEach(app.connections::close)
+            saved.hosts.forEach(app.store::remove)
+            saved.keys.forEach(app.store::remove)
+        }
+        activity = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After
+    fun close() {
+        main { app.connections.list.value.forEach(app.connections::close) }
+        activity.close()
+    }
+
+    private fun main(what: () -> Unit) = instrumentation.runOnMainSync(what)
+
+    private fun wait(what: String, seconds: Int = 20, until: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + seconds * 1000
+        while (!until()) {
+            if (SystemClock.uptimeMillis() > end) {
+                throw AssertionError("Waited too long for: $what")
+            }
+            Thread.sleep(50)
+        }
+    }
+
+    private fun <T> now(what: suspend () -> T): T = runBlocking { withTimeout(60_000) { what() } }
+
+    private fun picture(name: String) {
+        Thread.sleep(1000)
+        val folder = File(app.getExternalFilesDir(null), "pictures").apply { mkdirs() }
+        instrumentation.uiAutomation.takeScreenshot()?.let { picture ->
+            File(folder, "$name.webp").outputStream().use { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 70, it) }
+        }
+    }
+
+    // Used from outside, as a finger would
+
+    private fun see(text: String, seconds: Int = 20): UiObject2 =
+        device.wait(Until.findObject(By.text(text)), seconds * 1000L) ?: throw AssertionError("Not on the screen: $text")
+
+    private fun tap(text: String) {
+        see(text).click()
+        device.waitForIdle()
+    }
+
+    /** One with this description. If there are several, the one at the top */
+    private fun tapIcon(description: String) {
+        device.wait(Until.hasObject(By.desc(description)), 20_000)
+        val icon = device.findObjects(By.desc(description)).minByOrNull { it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
+        icon.click()
+        device.waitForIdle()
+    }
+
+    private fun enter(field: String, text: String) {
+        tap(field)
+        Thread.sleep(500)
+        device.executeShellCommand("input text ${text.replace(" ", "%s")}")
+        Thread.sleep(500)
+    }
+
+    private fun host(change: (Host) -> Host = { it }) = change(Host(name = "Test server", address = address, port = 2222, user = "tester", password = password))
+
+    /** Without the pages, for what has nothing to do with them */
+    private fun connect(host: Host): Connection {
+        main {
+            app.store.put(host)
+            app.connections.open(host)
+        }
+        val connection = app.connections.find(host.id)!!
+        wait("an answer") {
+            (connection.question.value as? Question.Server)?.answer?.complete(true)
+            connection.state.value !is Connection.State.Connecting
+        }
+        val state = connection.state.value
+        assertTrue((state as? Connection.State.Lost)?.why?.text(app) ?: "", state is Connection.State.Connected)
+        wait("a terminal") { now { connection.tab.value?.place() } != null }
+        return connection
+    }
+
+    private fun type(tab: Tab, text: String) = text.forEach {
+        if (it < ' ' && it != '\r') tab.emulator.dispatchCharacter(4, it.code + 64 + 32) else tab.emulator.dispatchCharacter(0, it.code)
+    }
+
+    private fun content(connection: Connection, path: String): ByteArray = now { ByteArrayOutputStream().also { connection.files.read(path, it) { } }.toByteArray() }
+
+    private fun input(view: View): View? {
+        if (view.javaClass.simpleName == "ImeInputView") return view
+        return (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { input(group.getChildAt(it)) } }
+    }
+
+    @Test
+    fun a_fromTheFirstPageToAFile() {
+        picture("01-no-servers")
+        tap("Add a server")
+        enter("Address", "tester@$address:2222")
+        enter("Name (optional)", "Kitchen")
+        picture("02-new-server")
+        device.pressBack()
+        tap("Save and connect")
+        see("Is this your server?")
+        picture("03-fingerprint")
+        tap("Yes, connect")
+        // The wrong one first
+        see("Password of tester")
+        enter("Password of tester", "wrong")
+        tap("OK")
+        see("That wasn't right. Try again.")
+        picture("04-password")
+        enter("Password of tester", password)
+        see("Remember it")
+        tap("OK")
+        val connection = app.connections.list.value.single()
+        wait("the terminal") { now { connection.tab.value?.place() } != null }
+        val tab = connection.tab.value!!
+
+        type(tab, "mkdir -p ~/site/conf; cd ~/site/conf; clear\r")
+        wait("the folder") { now { tab.place() }?.folder == "/home/tester/site/conf" }
+        type(tab, "nano -i new.conf\r")
+        Thread.sleep(1500)
+        main { app.copy(config) }
+        tapIcon("Paste")
+        picture("05-pasted-into-nano")
+        type(tab, "\u000f\r")
+        Thread.sleep(500)
+        type(tab, "\u0018")
+        wait("the file") { now { connection.files.look("/home/tester/site/conf/new.conf") } != null }
+        assertEquals(config, String(content(connection, "/home/tester/site/conf/new.conf")))
+
+        type(tab, "ls -la --color; head -c 700000 /dev/urandom > photo.jpg; mkdir -p backup; ln -sf /var/log logs; touch .hidden\r")
+        picture("06-terminal")
+        // Out of a full screen program, the background has to be the same as before
+        val background = Colors.SMOOTHIE.background
+        val whole = instrumentation.uiAutomation.takeScreenshot()!!.copy(Bitmap.Config.ARGB_8888, false)
+        val black = (0 until whole.width step 3).sumOf { x -> (300 until 700 step 3).count { y -> whole.getPixel(x, y) == 0xff000000.toInt() } }
+        assertTrue("$black black pixels on ${Integer.toHexString(background)}", black < 50)
+        tapIcon("Files")
+        see("new.conf")
+        see("photo.jpg")
+        see("logs")
+        assertFalse(device.hasObject(By.text(".hidden")))
+        picture("07-files")
+        tap("photo.jpg")
+        see("Save to Downloads")
+        picture("08-what-to-do")
+        tap("Save to Downloads")
+        see("On your phone: photo.jpg")
+        picture("09-downloaded")
+        val transfer = connection.transfers.list.value.single()
+        val uri = now { transfer.result.await() }.single()
+        val saved = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        assertArrayEquals(content(connection, "/home/tester/site/conf/photo.jpg"), saved)
+        app.contentResolver.delete(uri, null, null)
+
+        // Into a folder, and up again on the way there
+        tap("backup")
+        see("Nothing in here")
+        tap("conf")
+        see("new.conf")
+
+        // Somebody else's app sends a file that's there already
+        val file = File(app.cacheDir, "shared/test/new.conf").apply { parentFile!!.mkdirs(); writeText("from the phone\n") }
+        main { app.incoming.value = listOf(FileProvider.getUriForFile(app, app.packageName + ".files", file)) }
+        see("Put here")
+        picture("10-from-another-app")
+        tap("Put here")
+        see("Keep both")
+        picture("11-already-there")
+        tap("Keep both")
+        see("new (1).conf")
+        assertEquals("from the phone\n", String(content(connection, "/home/tester/site/conf/new (1).conf")))
+        assertEquals(config, String(content(connection, "/home/tester/site/conf/new.conf")))
+    }
+
+    @Test
+    fun b_clipboardOfTheKeyboard() {
+        val connection = connect(host())
+        val tab = connection.tab.value!!
+        tap("Test server")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        type(tab, "cd; nano -i keyboard.txt\r")
+        Thread.sleep(1500)
+        // What a keyboard does when one taps something in its own clipboard
+        activity.onActivity { it.window.decorView.let(::input)!!.onCreateInputConnection(EditorInfo())!!.commitText(config, 1) }
+        Thread.sleep(700)
+        type(tab, "\u000f\r")
+        Thread.sleep(500)
+        type(tab, "\u0018")
+        wait("the file") { now { connection.files.look("/home/tester/keyboard.txt") } != null }
+        assertEquals(config, String(content(connection, "/home/tester/keyboard.txt")))
+    }
+
+    @Test
+    fun c_severalTerminals() {
+        val connection = connect(host())
+        val first = connection.tab.value!!
+        main { connection.open("/usr/share") }
+        val second = connection.tab.value!!
+        assertTrue(first !== second)
+        wait("the second one") { now { second.place() } != null }
+        assertEquals(Where.Place("/usr/share", true), now { second.place() })
+        type(first, "cd /var/log\r")
+        wait("the first one") { now { first.place() }?.folder == "/var/log" }
+        assertEquals("/usr/share", now { second.place() }?.folder)
+        type(second, "sudo -i\r")
+        wait("another user") { now { second.place() }?.certain == false }
+        assertEquals("/usr/share", now { second.place() }?.folder)
+        tap("Test server")
+        see("Terminal 2")
+        picture("12-two-terminals")
+        // The shell ends, and the terminal with it
+        type(second, "exit\rexit\r")
+        wait("the end of it") { connection.tabs.value.size == 1 }
+        type(first, "exit\r")
+        wait("the end of the connection") { app.connections.list.value.isEmpty() }
+    }
+
+    @Test
+    fun d_bigFilesAndReplacing() {
+        val connection = connect(host())
+        val data = Random(1).nextBytes(30_000_000)
+        val file = File(app.cacheDir, "shared/test/big.bin").apply { parentFile!!.mkdirs(); writeBytes(data) }
+        val uri = FileProvider.getUriForFile(app, app.packageName + ".files", file)
+        connection.let { now { it.run("echo old > ~/big.bin; chmod 640 ~/big.bin") } }
+        fun wait(transfer: Transfer): Float {
+            val begin = SystemClock.elapsedRealtime()
+            now { transfer.result.await() }
+            assertEquals(emptyList<String>(), transfer.state.value.problems.map { "${it.first}: ${it.second.text(app)}" })
+            return data.size / 1000f / (SystemClock.elapsedRealtime() - begin)
+        }
+        val up = wait(connection.transfers.upload(listOf(Transfers.Upload(uri, "big.bin", data.size.toLong(), true)), "/home/tester"))
+        val there = now { connection.files.look("/home/tester/big.bin") }!!
+        assertEquals(data.size.toLong(), there.size)
+        assertEquals("rw-r-----", Paths.rights(there.mode))
+        assertFalse(now { connection.files.list("/home/tester") }.any { "smoothiessh" in it.name })
+        val copies = SharedCopies(app)
+        val transfer = connection.transfers.download(listOf(there), copies)
+        val down = wait(transfer)
+        assertArrayEquals(data, app.contentResolver.openInputStream(now { transfer.result.await() }.single())!!.use { it.readBytes() })
+        Log.i("SmoothieSSHTest", "Up %.1f MB/s, down %.1f MB/s".format(up, down))
+        // Where nothing can be created, but the file itself may be changed
+        val direct = connection.transfers.upload(listOf(Transfers.Upload(uri, "mine.txt", data.size.toLong(), true)), "/srv/closed")
+        wait(direct)
+        assertEquals(data.size.toLong(), now { connection.files.look("/srv/closed/mine.txt") }?.size)
+        // And where nothing may be done at all, it says why
+        val no = connection.transfers.upload(listOf(Transfers.Upload(uri, "new.txt", 1, false)), "/srv/closed")
+        now { no.result.await() }
+        assertEquals("You're not allowed to do that on the server", no.state.value.problems.single().second.text(app))
+    }
+
+    @Test
+    fun e_foldersAndCleaningUp() {
+        val connection = connect(host())
+        now { connection.run("rm -rf ~/tree; mkdir -p ~/tree/a/b ~/tree/ż; echo 1 > ~/tree/1; echo 2 > ~/tree/a/b/2; echo 3 > ~/tree/ż/3; ln -s .. ~/tree/a/up") }
+        val tree = now { connection.files.look("/home/tester/tree") }!!
+        val transfer = connection.transfers.download(listOf(tree), DownloadFolder(app))
+        val uris = now { transfer.result.await() }
+        assertEquals(emptyList<String>(), transfer.state.value.problems.map { "${it.first}: ${it.second.text(app)}" })
+        assertEquals(setOf("1\n", "2\n", "3\n"), uris.map { uri -> app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) } }.toSet())
+        uris.forEach { app.contentResolver.delete(it, null, null) }
+        now { connection.files.rename("/home/tester/tree/1", "/home/tester/tree/one") }
+        now { connection.files.newFolder("/home/tester/tree/new") }
+        assertEquals(setOf("a", "one", "ż", "new"), now { connection.files.list("/home/tester/tree") }.map { it.name }.toSet())
+        now { connection.files.delete(tree) }
+        assertEquals(null, now { connection.files.look("/home/tester/tree") })
+        // The link inside led to a folder above. That's still there
+        assertTrue(now { connection.files.look("/home/tester") }!!.folder)
+    }
+
+    @Test
+    fun f_keys() {
+        val key = now { Keys.create(app, "My phone") }
+        assertEquals("ssh-ed25519", key.type)
+        val withPassword = connect(host())
+        now { withPassword.run("mkdir -p ~/.ssh; echo '${key.line}' >> ~/.ssh/authorized_keys; chmod -R go= ~/.ssh") }
+        // Others, made by ssh-keygen: with a passphrase, and an old one
+        now { withPassword.run("rm -f ~/k1* ~/k2*; ssh-keygen -q -t ed25519 -N 'opens it' -f ~/k1; ssh-keygen -q -t rsa -b 3072 -m PEM -N '' -f ~/k2; cat ~/k1.pub ~/k2.pub >> ~/.ssh/authorized_keys") }
+        val text1 = String(content(withPassword, "/home/tester/k1"))
+        val text2 = String(content(withPassword, "/home/tester/k2"))
+        assertTrue(runCatching { now { Keys.read(app, "k1", text1, null, true) } }.exceptionOrNull() is Keys.Locked)
+        assertTrue(runCatching { now { Keys.read(app, "k1", text1, "wrong", true) } }.exceptionOrNull() is Keys.Locked)
+        val locked = now { Keys.read(app, "k1", text1, "opens it", true) }
+        val old = now { Keys.read(app, "k2", text2, null, true) }
+        assertTrue(String(content(withPassword, "/home/tester/k2.pub")).startsWith("${old.type} ${old.public}"))
+        main { app.connections.close(withPassword) }
+        for (one in listOf(key, locked, old)) {
+            main { app.store.put(one) }
+            val connection = connect(host { it.copy(password = null, key = one.id) })
+            main { app.connections.close(connection) }
+        }
+    }
+
+    @Test
+    fun g_lostAndBackAgain() {
+        val connection = connect(host())
+        val tab = connection.tab.value!!
+        type(tab, "echo before\r")
+        tap("Test server")
+        now { connection.run("sudo pkill -f 'sshd.*tester' &") }
+        wait("the loss") { connection.state.value is Connection.State.Lost }
+        see("Reconnect")
+        picture("13-lost")
+        tap("Reconnect")
+        wait("the connection") { connection.state.value is Connection.State.Connected }
+        assertTrue(tab === connection.tab.value)
+        wait("the terminal") { now { tab.place() } != null }
+        type(tab, "cd /etc\r")
+        wait("the folder") { now { tab.place() }?.folder == "/etc" }
+        assertEquals("/etc", now { tab.place() }?.folder)
+        assertTrue(now { connection.files.list("/etc") }.any { it.name == "passwd" })
+    }
+
+    @Test
+    fun h_anotherServerAtTheSameAddress() {
+        val host = host()
+        connect(host).let { main { app.connections.close(it) } }
+        val known = now { app.store.ready() }.known.single { it.server == "$address:2222" }
+        main { app.store.trust(known.copy(key = "AAAA" + known.key.drop(4).reversed().replace("=", "A"))) }
+        main { app.connections.open(host) }
+        val connection = app.connections.find(host.id)!!
+        wait("the question") { connection.question.value is Question.Server }
+        tap("Test server")
+        see("This isn't the same server as before!")
+        picture("14-another-server")
+        tap("Cancel")
+        wait("the end") { connection.state.value is Connection.State.Lost }
+        main { app.store.trust(known) }
+        // Nobody there, and nothing listening
+        for ((port, text) in listOf(2299 to "The server is there, but no SSH is running on this port")) {
+            val nothing = host.copy(id = "nothing", port = port)
+            main { app.connections.open(nothing) }
+            wait("an answer", 30) { app.connections.find("nothing")!!.state.value is Connection.State.Lost }
+            assertEquals(text, (app.connections.find("nothing")!!.state.value as Connection.State.Lost).why.text(app))
+        }
+    }
+
+    @Test
+    fun i_otherPages() {
+        val key = now { Keys.create(app, "My phone") }
+        main {
+            app.store.put(key)
+            app.store.put(host { it.copy(name = "Kitchen", key = key.id) })
+            app.store.put(host { it.copy(name = "", address = "192.168.0.7", port = 22, user = "root") })
+        }
+        see("Kitchen")
+        picture("15-servers")
+        tapIcon("More")
+        tap("Keys")
+        see("My phone")
+        picture("16-keys")
+        tapIcon("Back")
+        tapIcon("More")
+        tap("Settings")
+        see("Colours of the terminal")
+        picture("17-settings")
+        device.executeShellCommand("cmd uimode night yes")
+        picture("18-settings-at-night")
+        tapIcon("Back")
+        picture("19-servers-at-night")
+        device.executeShellCommand("cmd uimode night no")
+    }
+}

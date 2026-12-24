@@ -1,0 +1,214 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package io.github.eugeniusz_gienek.smoothiessh.ui
+
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.eugeniusz_gienek.smoothiessh.R
+import io.github.eugeniusz_gienek.smoothiessh.Said
+import kotlinx.coroutines.delay
+
+@Composable
+fun Said.text() = text(LocalContext.current)
+
+/** A usual page with a title and a way back */
+@Composable
+fun Page(
+    title: String,
+    back: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+    button: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) = Scaffold(
+    topBar = {
+        TopAppBar(
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = { if (back != null) BackButton(back) },
+            actions = actions,
+        )
+    },
+    floatingActionButton = button,
+    content = content,
+)
+
+@Composable
+fun BackButton(back: () -> Unit) = IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+
+/** Three dots with a menu. The items get a function to close it */
+@Composable
+fun More(modifier: Modifier = Modifier, items: @Composable ColumnScope.(() -> Unit) -> Unit) = Box(modifier) {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+    DropdownMenu(open, { open = false }) { items { open = false } }
+}
+
+@Composable
+fun Item(text: String, icon: ImageVector? = null, enabled: Boolean = true, click: () -> Unit) = DropdownMenuItem(
+    text = { Text(text) },
+    onClick = click,
+    enabled = enabled,
+    leadingIcon = icon?.let { { Icon(it, null) } },
+)
+
+/** What to do on a page that's still empty */
+@Composable
+fun Nothing(title: String, more: String?, modifier: Modifier = Modifier, icon: ImageVector? = null) = Box(modifier, Alignment.Center) {
+    Column(Modifier.padding(32.dp).widthIn(max = 360.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        if (more != null) Text(more, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+fun Ask(title: String, text: String, yes: String, no: () -> Unit, danger: Boolean = false, click: () -> Unit) = AlertDialog(
+    onDismissRequest = no,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = {
+        TextButton({
+            no()
+            click()
+        }) { Text(yes, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+    },
+    dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
+)
+
+/** Asks for a name. The part before the ending is selected, as that's what mostly changes */
+@Composable
+fun AskName(title: String, label: String, before: String, no: () -> Unit, allowed: (String) -> Boolean = { it.isNotBlank() }, done: (String) -> Unit) {
+    val dot = before.lastIndexOf('.').takeIf { it > 0 } ?: before.length
+    var value by remember { mutableStateOf(TextFieldValue(before, TextRange(0, dot))) }
+    val focus = remember { FocusRequester() }
+    val fine = allowed(value.text)
+    val finish = {
+        if (fine) {
+            no()
+            done(value.text)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = no,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value, { value = it }, Modifier.fillMaxWidth().focusRequester(focus),
+                label = { Text(label) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions { finish() },
+            )
+            LaunchedEffect(focus) { focus.requestFocus() }
+        },
+        confirmButton = { TextButton(finish, enabled = fine) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** A field for something secret, with an eye to look at it */
+@Composable
+fun SecretField(
+    value: String,
+    change: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    more: String? = null,
+    wrong: Boolean = false,
+    alwaysShown: Boolean = false,
+    done: () -> Unit = {},
+) {
+    var shown by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value, change, modifier,
+        label = { Text(label) },
+        supportingText = more?.let { { Text(it) } },
+        isError = wrong,
+        singleLine = true,
+        visualTransformation = if (shown || alwaysShown) VisualTransformation.None else PasswordVisualTransformation(),
+        // Tells the keyboard not to learn it
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions { done() },
+        trailingIcon = if (alwaysShown) {
+            null
+        } else {
+            { IconButton({ shown = !shown }) { Icon(if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, stringResource(R.string.show_password)) } }
+        },
+    )
+}
+
+/** A line of a list: something on the left, the text, and something on the right */
+@Composable
+fun Line(title: String, more: String?, modifier: Modifier = Modifier, start: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null) = Row(
+    modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+    Arrangement.spacedBy(16.dp),
+    Alignment.CenterVertically,
+) {
+    start?.invoke()
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    end?.invoke()
+}
+
+/** The terminal opens the keyboard. Where there's nothing to type, it has to go again */
+@Composable
+fun NoKeyboard() {
+    val view = LocalView.current
+    LaunchedEffect(view) {
+        // The terminal has to be gone first, or it would open it once more
+        delay(100)
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    }
+}

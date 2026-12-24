@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">SmoothieSSH</string>
+    <string name="as_it_is" translatable="false">%s</string>
+
+    <!-- Usual buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="more">More</string>
+    <string name="close">Close</string>
+
+    <!-- List of servers -->
+    <string name="add_server">Add a server</string>
+    <string name="no_servers">No servers yet</string>
+    <string name="no_servers_more">Add one, and next time a tap is all it takes.</string>
+    <string name="connected">Connected</string>
+    <string name="connection_lost">Connection lost</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="delete_server">Delete %s?</string>
+    <string name="delete_server_more">It\'s only removed from this phone.</string>
+    <string name="safe_broken">Your phone couldn\'t decrypt the saved servers and keys any more. They have to be added again.</string>
+    <plurals name="incoming_choose">
+        <item quantity="one">Choose the server for your file</item>
+        <item quantity="other">Choose the server for your %d files</item>
+    </plurals>
+
+    <!-- A server -->
+    <string name="new_server">New server</string>
+    <string name="edit_server">Edit server</string>
+    <string name="server_address">Address</string>
+    <string name="server_address_more">For example 192.168.1.5, server.example.com or me@server:22</string>
+    <string name="server_port">Port</string>
+    <string name="server_user">User name</string>
+    <string name="server_name">Name (optional)</string>
+    <string name="login_with">Log in with</string>
+    <string name="with_password">Password</string>
+    <string name="password">Password</string>
+    <string name="password_more">Leave it empty to be asked every time</string>
+    <string name="manage_keys">Create or import a key</string>
+    <string name="save_and_connect">Save and connect</string>
+    <string name="show_password">Show what\'s typed</string>
+
+    <!-- Keys -->
+    <string name="keys">Keys</string>
+    <string name="no_keys">No keys yet</string>
+    <string name="no_keys_more">With a key you log in without a password. Its public part goes into the file ~/.ssh/authorized_keys on the server.</string>
+    <string name="create_key">Create a key</string>
+    <string name="import_file">Import from a file</string>
+    <string name="import_clipboard">Import from the clipboard</string>
+    <string name="key_name">Name of the key</string>
+    <string name="key_name_new">My phone</string>
+    <string name="copy_public">Copy public key</string>
+    <string name="share_public">Share public key</string>
+    <string name="copied_public">Copied. Add it as a new line to ~/.ssh/authorized_keys on the server.</string>
+    <string name="delete_key">Delete the key %s?</string>
+    <string name="delete_key_more">There\'s no way to get it back. Servers that only know this key won\'t let you in from this phone any more.</string>
+    <string name="passphrase">Passphrase</string>
+    <string name="passphrase_wanted">This key is protected</string>
+    <string name="remember">Remember it</string>
+    <string name="key_wrong_passphrase">That\'s not the right passphrase</string>
+    <string name="key_not_one">That\'s not a private key SmoothieSSH can read</string>
+    <string name="key_public_only">That\'s the public part of a key. To log in you need the private one, usually the file without .pub at the end.</string>
+    <string name="key_putty">That\'s a key in PuTTY\'s own format. Open it with PuTTYgen, choose Conversions → Export OpenSSH key, and import that file.</string>
+
+    <!-- Logging in -->
+    <string name="connecting">Connecting to %s…</string>
+    <string name="login_to">Log in to %s</string>
+    <string name="password_of">Password of %s</string>
+    <string name="passphrase_of">Passphrase of the key %s</string>
+    <string name="wrong_try_again">That wasn\'t right. Try again.</string>
+    <string name="new_server_title">Is this your server?</string>
+    <string name="new_server_text">It\'s the first time you connect to %1$s. This is its fingerprint (%2$s):</string>
+    <string name="new_server_more">To be sure, compare it with what this command says on the server itself:</string>
+    <string name="new_server_yes">Yes, connect</string>
+    <string name="other_server_title">This isn\'t the same server as before!</string>
+    <string name="other_server_text">%1$s shows another key than the last time. If you\'ve just installed it again, that\'s fine. If not, somebody could be trying to read your password.</string>
+    <string name="other_server_before">Before:</string>
+    <string name="other_server_now">Now (%s):</string>
+    <string name="other_server_yes">I know why, connect</string>
+    <string name="reconnect">Reconnect</string>
+
+    <!-- Terminal -->
+    <string name="terminal_number">Terminal %d</string>
+    <string name="new_terminal">New terminal</string>
+    <string name="close_terminal">Close this terminal</string>
+    <string name="paste">Paste</string>
+    <string name="clipboard_empty">There\'s no text in the clipboard</string>
+    <string name="files">Files</string>
+    <string name="terminal">Terminal</string>
+
+    <!-- Files -->
+    <string name="unsure_place">This terminal works as another user (sudo or su). SmoothieSSH can\'t see its folder, so this is where you started that.</string>
+    <string name="empty_folder">Nothing in here</string>
+    <string name="only_hidden">Only hidden files in here</string>
+    <string name="upload">Upload files</string>
+    <string name="new_folder">New folder</string>
+    <string name="folder_name">Name of the folder</string>
+    <string name="file_name">New name</string>
+    <string name="refresh">Refresh</string>
+    <string name="terminal_here">New terminal here</string>
+    <string name="copy_path">Copy path</string>
+    <string name="show_hidden">Show hidden files</string>
+    <string name="sort_name">Sort by name</string>
+    <string name="sort_date">Newest first</string>
+    <string name="sort_size">Biggest first</string>
+    <string name="open">Open</string>
+    <string name="send">Send to an app</string>
+    <string name="save_downloads">Save to Downloads</string>
+    <string name="save_elsewhere">Save to another folder…</string>
+    <string name="rename">Rename</string>
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <plurals name="selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="delete_one">Delete %s?</string>
+    <plurals name="delete_several">
+        <item quantity="one">Delete %d file?</item>
+        <item quantity="other">Delete %d files?</item>
+    </plurals>
+    <string name="delete_file_more">It\'s deleted on the server for good, there\'s no trash.</string>
+    <string name="delete_folder_more">Folders are deleted with everything in them. It\'s for good, there\'s no trash on the server.</string>
+    <string name="folder_link">Link to a folder</string>
+    <string name="file_link">Link, %s</string>
+    <string name="no_app">There\'s no app for this kind of file</string>
+    <string name="already_there">Already there</string>
+    <plurals name="already_there_more">
+        <item quantity="one">This file is in the folder already:</item>
+        <item quantity="other">These files are in the folder already:</item>
+    </plurals>
+    <string name="replace">Replace</string>
+    <string name="keep_both">Keep both</string>
+    <plurals name="incoming_here">
+        <item quantity="one">Put your file into this folder?</item>
+        <item quantity="other">Put your %d files into this folder?</item>
+    </plurals>
+    <string name="put_here">Put here</string>
+
+    <!-- On the way -->
+    <string name="several_files">%d files</string>
+    <string name="uploading">Uploading %s</string>
+    <string name="downloading">Downloading %s</string>
+    <string name="uploaded">Uploaded: %s</string>
+    <string name="downloaded">On your phone: %s</string>
+    <string name="transfer_cancelled">Cancelled: %s</string>
+    <string name="progress">%1$s of %2$s</string>
+    <plurals name="not_copied">
+        <item quantity="one">%d couldn\'t be copied. Tap to see why</item>
+        <item quantity="other">%d couldn\'t be copied. Tap to see why</item>
+    </plurals>
+    <string name="not_copied_title">Not copied</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="text_size">Text size in the terminal</string>
+    <string name="volume_keys">Volume keys change the text size</string>
+    <string name="volume_keys_more">While a terminal is open</string>
+    <string name="screen_on">Keep the screen on</string>
+    <string name="screen_on_more">While a terminal is open</string>
+    <string name="terminal_colors">Colours of the terminal</string>
+    <string name="colors_more">For terminals you open from now on</string>
+    <string name="colors_smoothie">Smoothie</string>
+    <string name="colors_black">Black</string>
+    <string name="colors_paper">Paper</string>
+    <string name="about">SmoothieSSH %s</string>
+    <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Open connections</string>
+    <string name="notification_title">Connected</string>
+    <plurals name="disconnect_all">
+        <item quantity="one">Disconnect</item>
+        <item quantity="other">Disconnect all</item>
+    </plurals>
+
+    <!-- What can go wrong -->
+    <string name="problem_other">That didn\'t work: %s</string>
+    <string name="problem_unknown_host">There\'s no server with this address. Is it spelled right, and is your phone online?</string>
+    <string name="problem_no_route">Your phone can\'t reach this server. Is it on, and is your phone in the right network?</string>
+    <string name="problem_no_answer">The server doesn\'t answer. Is it on, and is your phone in the right network?</string>
+    <string name="problem_refused">The server is there, but no SSH is running on this port</string>
+    <string name="problem_lost">The connection is gone</string>
+    <string name="problem_not_trusted">Not connected, because the server\'s key wasn\'t accepted</string>
+    <string name="problem_nothing_in_common">The server only knows old methods that aren\'t safe any more: %s</string>
+    <string name="problem_cancelled">Not connected</string>
+    <string name="problem_wrong_password">Three wrong passwords. Better have a look which one it is.</string>
+    <string name="problem_wants_key">This server only takes keys, no passwords. Choose a key for it.</string>
+    <string name="problem_key_refused">The server doesn\'t accept this key. Is its public part in ~/.ssh/authorized_keys there?</string>
+    <string name="problem_key_unreadable">This key can\'t be read</string>
+    <string name="problem_no_terminal">The server doesn\'t open another terminal</string>
+    <string name="problem_no_sftp">This server has no file transfer (SFTP)</string>
+    <string name="problem_not_allowed">You\'re not allowed to do that on the server</string>
+    <string name="problem_not_there">That\'s not there any more</string>
+    <string name="problem_server_refused">The server refused that, without saying why</string>
+    <string name="problem_exists">There\'s already something called %s</string>
+    <string name="problem_phone_file">The file on the phone can\'t be opened</string>
+    <string name="problem_phone_full">There\'s not enough space on the phone</string>
+</resources>
