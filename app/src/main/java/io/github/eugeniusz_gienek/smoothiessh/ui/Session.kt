@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
@@ -145,6 +146,12 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
     fun paste() {
         val text = context.clipboard()
         if (text == null) Toast.makeText(context, R.string.clipboard_empty, Toast.LENGTH_SHORT).show() else tab?.paste(text)
+    }
+
+    LifecycleResumeEffect(tab) {
+        app.shown = tab
+        app.ringer.forget(connection)
+        onPauseOrDispose { app.shown = null }
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -251,7 +258,7 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
     }
 
     Box(
-        Modifier.fillMaxSize().onGloballyPositioned { area = it }.rightClick(
+        Modifier.fillMaxSize().background(Color(tab.colors.background)).onGloballyPositioned { area = it }.rightClick(
             // A tap next to the menu only closes it
             busy = { !ours && (menu != null || SystemClock.uptimeMillis() - closed < 150).also { if (it) close() } },
         ) {
@@ -262,7 +269,7 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
         NoLongPress {
             Terminal(
                 terminalEmulator = tab.emulator,
-                modifier = Modifier.fillMaxSize().testTag("terminal"),
+                modifier = Modifier.fillMaxSize().padding(app.settings.margin.dp).testTag("terminal"),
                 initialFontSize = app.settings.textSize.sp,
                 backgroundColor = Color(colors.background),
                 foregroundColor = Color(colors.text),
@@ -325,7 +332,7 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
 }
 
 @Composable
-private fun SecretQuestion(question: Question.Secret) {
+fun SecretQuestion(question: Question.Secret) {
     var text by remember { mutableStateOf("") }
     var keep by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -355,7 +362,7 @@ private fun SecretQuestion(question: Question.Secret) {
 }
 
 @Composable
-private fun ServerQuestion(question: Question.Server) {
+fun ServerQuestion(question: Question.Server) {
     val other = question.before != null
     val no = { question.answer.complete(false); Unit }
     val yes = { question.answer.complete(true); Unit }

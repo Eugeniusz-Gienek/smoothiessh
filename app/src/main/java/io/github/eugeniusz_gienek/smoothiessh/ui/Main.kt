@@ -24,6 +24,8 @@ object Page {
     const val SETTINGS = "settings"
     const val IMPORT = "import"
     const val HANDOVER = "handover"
+    const val GUESTS = "guests"
+    const val GROUP = "group "
     const val SERVER = "server "
     const val SESSION = "session "
 }
@@ -59,6 +61,16 @@ fun Main(app: App) {
         if (incoming.isNotEmpty() && !go.now.startsWith(Page.SESSION)) go.home()
     }
 
+    val wanted by app.wanted.collectAsStateWithLifecycle()
+    LaunchedEffect(wanted) {
+        // It may be gone in the meantime
+        if (wanted != null && app.connections.find(wanted) != null && go.now != Page.SESSION + wanted) {
+            go.home()
+            go.go(Page.SESSION + wanted)
+        }
+        app.wanted.value = null
+    }
+
     fun connect(host: Host) {
         if (host.user.isEmpty()) {
             // From JuiceSSH, and not complete yet
@@ -79,6 +91,8 @@ fun Main(app: App) {
             page == Page.SETTINGS -> SettingsPage(app, go)
             page == Page.IMPORT -> ImportPage(app, go)
             page == Page.HANDOVER -> HandoverPage(app, go)
+            page == Page.GUESTS -> GuestsPage(app, go)
+            page.startsWith(Page.GROUP) -> GroupPage(app, go, page.removePrefix(Page.GROUP))
             page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER), ::connect)
             page.startsWith(Page.SESSION) -> {
                 val connection = connections.find { it.host.id == page.removePrefix(Page.SESSION) }

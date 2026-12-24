@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
 
     /** Files from another app */
     private fun take(intent: Intent) {
+        intent.getStringExtra(SERVER)?.let { app.wanted.value = it }
         val files = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
@@ -62,6 +63,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** The id of a server. Its terminals are opened, if it's connected */
+        const val SERVER = "server"
+
         /** Only then the volume keys have another meaning */
         var terminalVisible = false
     }

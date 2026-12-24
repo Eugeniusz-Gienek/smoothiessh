@@ -8,7 +8,18 @@
     <permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" android:label="JuiceSSH Open Sessions" android:protectionLevel="dangerous" />
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application>
+    <!-- And the visitor is another app that uses SmoothieSSH -->
+    <uses-permission android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.READ_CONNECTIONS" />
+    <uses-permission android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.OPEN_SESSIONS" />
+    <queries>
+        <package android:name="io.github.eugeniusz_gienek.smoothiessh" />
+    </queries>
+
+    <application android:label="Visitor">
+        <activity
+            android:name="io.github.eugeniusz_gienek.smoothiessh.Visitor"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <provider
             android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedJuiceSsh"
             android:authorities="com.sonelli.juicessh.api.v1"

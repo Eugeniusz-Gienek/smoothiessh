@@ -35,10 +35,13 @@ object JuiceSsh {
             key = key,
         )
 
-        fun isSaved(hosts: List<Host>): Boolean {
+        /** The same one here */
+        fun find(hosts: List<Host>): Host? {
             val own = host("", null, null)
-            return hosts.any { it.address.equals(own.address, ignoreCase = true) && it.port == own.port && it.title == own.title }
+            return hosts.find { it.address.equals(own.address, ignoreCase = true) && it.port == own.port && it.title == own.title }
         }
+
+        fun isSaved(hosts: List<Host>) = find(hosts) != null
     }
 
     /**

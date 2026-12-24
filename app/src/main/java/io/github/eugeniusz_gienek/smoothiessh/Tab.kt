@@ -33,13 +33,14 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
     @Volatile
     private var process: Int? = null
 
-    private val colors = connection.app.settings.colors
+    val colors = connection.app.settings.colors
     val emulator: TerminalEmulator = TerminalEmulatorFactory.create(
         defaultForeground = Color(colors.text),
         defaultBackground = Color(colors.background),
         onKeyboardInput = { if (running) outgoing.trySend(paste.outgoing(it)) },
         onResize = { sizes.trySend(it) },
         autoDetectUrls = true,
+        onBell = { connection.app.ringer.ring(connection, this) },
     ).also {
         it.applyColorScheme(colors.palette, colors.text, colors.background)
         // The terminal still writes with the black it was made with, and would come back to it after every full screen
@@ -84,7 +85,7 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
             val session = client.openSession() ?: throw Problem(R.string.problem_no_terminal)
             try {
                 val size = emulator.dimensions
-                if (!session.requestPty(TYPE, size.columns, size.rows, size.widthPixels, size.heightPixels)) throw Problem(R.string.problem_no_terminal)
+                if (!session.requestPty(connection.host.terminal ?: connection.app.settings.terminal, size.columns, size.rows, size.widthPixels, size.heightPixels)) throw Problem(R.string.problem_no_terminal)
                 val fine = if (folder == null) session.requestShell() else session.requestExec(Where.shellIn(folder))
                 if (!fine) throw Problem(R.string.problem_no_terminal)
                 running = true
@@ -158,8 +159,6 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
     }
 
     private companion object {
-        const val TYPE = "xterm-256color"
-
         // Out of the full screen, no marks for pasting, no mouse, usual arrow keys, cursor on, usual colours
         const val RESET = "\u001b[?1049l\u001b[?2004l\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1006l\u001b[?1l\u001b>\u001b[?25h\u001b[0m\r\n"
     }

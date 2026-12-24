@@ -5,6 +5,7 @@ package io.github.eugeniusz_gienek.smoothiessh.ui
 import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -31,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import io.github.eugeniusz_gienek.smoothiessh.R
@@ -216,6 +221,43 @@ fun Line(title: String, more: String?, modifier: Modifier = Modifier, start: (@C
         if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     end?.invoke()
+}
+
+/** One of several, in a menu. The one that's chosen is below the title */
+@Composable
+fun <T> Pick(title: String, all: List<T>, chosen: T, name: @Composable (T) -> String, more: String? = null, sides: Dp = 16.dp, change: (T) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clickable { open = true }.padding(horizontal = sides, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(name(chosen), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.Filled.ArrowDropDown, null)
+    }
+    DropdownMenu(open, { open = false }) {
+        for (one in all) {
+            Item(name(one), if (one == chosen) Icons.Filled.Check else null) {
+                open = false
+                change(one)
+            }
+        }
+    }
+}
+
+/** On or off */
+@Composable
+fun OnOff(title: String, more: String, on: Boolean, sides: Dp = 16.dp, change: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable { change(!on) }.padding(horizontal = sides, vertical = 8.dp),
+    Arrangement.spacedBy(16.dp),
+    Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        // The whole of it, as somebody has to decide something with that
+        Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Switch(on, change)
 }
 
 /** The terminal opens the keyboard. Where there's nothing to type, it has to go again */

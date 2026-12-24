@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
@@ -6,9 +6,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,9 +29,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FolderDelete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoveToInbox
@@ -38,6 +44,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -64,10 +71,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.Address
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.Group
 import io.github.eugeniusz_gienek.smoothiessh.Host
 import io.github.eugeniusz_gienek.smoothiessh.JuiceSsh
 import io.github.eugeniusz_gienek.smoothiessh.Key
 import io.github.eugeniusz_gienek.smoothiessh.R
+import io.github.eugeniusz_gienek.smoothiessh.Settings
 import java.util.UUID
 
 /** The first page: all the servers */
@@ -78,6 +87,9 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
     val connections by app.connections.list.collectAsStateWithLifecycle()
     val incoming by app.incoming.collectAsStateWithLifecycle()
     var delete by remember { mutableStateOf<Host?>(null) }
+    var deleteGroup by remember { mutableStateOf<Group?>(null) }
+    val groups = saved?.groups.orEmpty()
+    val group = groups.find { it.id == app.settings.group }
     val context = LocalContext.current
     val juiceSsh = remember { JuiceSsh.isThere(context) }
     NoKeyboard()
@@ -85,6 +97,11 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
         stringResource(R.string.app_name), null,
         actions = {
             More { close ->
+                if (group != null) {
+                    Item(stringResource(R.string.edit_group), Icons.Filled.Edit) { close(); go.go(Page.GROUP + group.id) }
+                    Item(stringResource(R.string.delete_group), Icons.Filled.FolderDelete) { close(); deleteGroup = group }
+                }
+                if (saved?.hosts.orEmpty().isNotEmpty()) Item(stringResource(R.string.new_group), Icons.Filled.CreateNewFolder) { close(); go.go(Page.GROUP) }
                 if (juiceSsh) Item(stringResource(R.string.import_juicessh), Icons.Filled.MoveToInbox) { close(); go.go(Page.IMPORT) }
                 Item(stringResource(R.string.keys), Icons.Filled.Key) { close(); go.go(Page.KEYS) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
@@ -111,8 +128,19 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                     TextButton({ go.go(Page.IMPORT) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 96.dp)) { Text(stringResource(R.string.import_juicessh)) }
                 }
             } else {
+                if (groups.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
+                        FilterChip(group == null, { app.settings.group = "" }, { Text(stringResource(R.string.all_groups)) })
+                        for (one in groups) FilterChip(group == one, { app.settings.group = one.id }, { Text(one.name) })
+                    }
+                }
+                val shown = if (group == null) hosts else hosts.filter { it.id in group.hosts }
+                if (shown.isEmpty() && group != null) {
+                    Nothing(stringResource(R.string.group_empty), null, Modifier.fillMaxWidth(), Icons.Filled.Dns)
+                    TextButton({ go.go(Page.GROUP + group.id) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.group_choose)) }
+                }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(hosts, { it.id }) { host ->
+                    items(shown, { it.id }) { host ->
                         val connection = connections.find { it.host.id == host.id }
                         ServerCard(
                             host, connection,
@@ -124,7 +152,9 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                             Item(stringResource(R.string.edit), Icons.Filled.Edit) { close(); go.go(Page.SERVER + host.id) }
                             Item(stringResource(R.string.duplicate), Icons.Filled.ContentCopy) {
                                 close()
-                                app.store.put(host.copy(id = UUID.randomUUID().toString()))
+                                val copy = host.copy(id = UUID.randomUUID().toString())
+                                app.store.put(copy)
+                                app.store.put(copy, groups.filter { host.id in it.hosts }.map { it.id }.toSet())
                             }
                             Item(stringResource(R.string.delete), Icons.Filled.Delete) { close(); delete = host }
                         }
@@ -137,6 +167,12 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
         Ask(stringResource(R.string.delete_server, host.title), stringResource(R.string.delete_server_more), stringResource(R.string.delete), { delete = null }, danger = true) {
             app.connections.find(host.id)?.let(app.connections::close)
             app.store.remove(host)
+        }
+    }
+    deleteGroup?.let { one ->
+        Ask(stringResource(R.string.delete_group_title, one.name), stringResource(R.string.delete_group_more), stringResource(R.string.delete), { deleteGroup = null }) {
+            app.store.remove(one)
+            app.settings.group = ""
         }
     }
 }
@@ -196,6 +232,14 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     // Not saveable: Android would write it down somewhere
     var password by remember(id) { mutableStateOf(old?.password.orEmpty()) }
     var key by rememberSaveable(id) { mutableStateOf(old?.key) }
+    var terminal by rememberSaveable(id) { mutableStateOf(old?.terminal) }
+    var agent by rememberSaveable(id) { mutableStateOf(old?.agent == true) }
+    val groups = saved?.groups.orEmpty()
+    // A new one goes into the group that's on the screen
+    var inside by rememberSaveable(id) {
+        mutableStateOf(app.store.saved.value?.groups.orEmpty().filter { if (old == null) it.id == app.settings.group else old.id in it.hosts }.map { it.id })
+    }
+    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent) }
 
     // Somebody may have pasted everything into the first field
     val read = Address.read(address)
@@ -206,14 +250,15 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     fun save(): Host {
         val host = (old ?: Host()).copy(
             address = read.host, port = finalPort ?: 22, user = finalUser, name = name.trim(),
-            password = password.ifEmpty { null }, key = key,
+            password = password.ifEmpty { null }, key = key, terminal = terminal, agent = agent,
         )
         app.store.put(host)
+        app.store.put(host, inside.toSet())
         return host
     }
 
-    Page(stringResource(if (old == null) R.string.new_server else R.string.edit_server), go::back) { inside ->
-        Column(Modifier.padding(inside).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+    Page(stringResource(if (old == null) R.string.new_server else R.string.edit_server), go::back) { padding ->
+        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             val plain = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
             OutlinedTextField(
                 address, { address = it }, Modifier.fillMaxWidth(),
@@ -243,6 +288,24 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
             TextButton({ go.go(Page.KEYS) }) {
                 Icon(Icons.Filled.Key, null)
                 Text(stringResource(R.string.manage_keys), Modifier.padding(start = 8.dp))
+            }
+            if (groups.isNotEmpty()) {
+                Text(stringResource(R.string.groups), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (one in groups) FilterChip(one.id in inside, { inside = if (one.id in inside) inside - one.id else inside + one.id }, { Text(one.name) })
+                }
+            }
+            if (!options) {
+                TextButton({ options = true }) {
+                    Icon(Icons.Filled.ExpandMore, null)
+                    Text(stringResource(R.string.more_options), Modifier.padding(start = 8.dp))
+                }
+            } else {
+                Pick(
+                    stringResource(R.string.terminal_type), listOf<String?>(null) + Settings.TERMINALS, terminal,
+                    { it ?: stringResource(R.string.terminal_type_usual, app.settings.terminal) }, stringResource(R.string.terminal_type_more), sides = 0.dp,
+                ) { terminal = it }
+                OnOff(stringResource(R.string.agent), stringResource(R.string.agent_more), agent, sides = 0.dp) { agent = it }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp, Alignment.End)) {
                 OutlinedButton({ save(); go.back() }, enabled = fine) { Text(stringResource(R.string.save)) }

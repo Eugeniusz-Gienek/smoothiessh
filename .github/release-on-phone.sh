@@ -52,6 +52,16 @@ tap "With a key of its own"
 tap "Add the key to 1 server"
 tap "Works. SmoothieSSH can log in now"
 picture release-key
+# And the other way round: another app comes in here
+for what in READ_CONNECTIONS OPEN_SESSIONS; do adb shell pm grant $app.test $app.api.v1.permission.$what; done
+adb shell am start -W -n $app.test/$app.Visitor
+tap "Log in"
+tap "Let it in"
+tap "Password of tester"
+adb shell input text "a%ssecret"
+tap "OK"
+tap "Ended with 3"
+picture release-visitor
 adb logcat -d -v time AndroidRuntime:E '*:S' | grep -q FATAL && exit 1
 adb shell am force-stop $app
 adb uninstall $app > /dev/null

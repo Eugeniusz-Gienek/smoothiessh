@@ -136,7 +136,7 @@ class Handover(private val app: App) {
         }
         if (!answer.there) return Step.Failed(if (answer.others.isEmpty()) Said(R.string.handover_silent) else Said(R.string.handover_refused, answer.others))
         val host = server.host(answer.user, null, key.id)
-        app.store.add(listOf(host))
+        app.store.add(mapOf(host to server.groups))
         set(server, Step.Working(Said(R.string.handover_trying)))
         return Step.Done(
             try {

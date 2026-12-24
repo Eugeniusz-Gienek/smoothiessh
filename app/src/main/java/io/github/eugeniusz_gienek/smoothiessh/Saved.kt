@@ -9,6 +9,8 @@ import java.util.UUID
  *
  * @property password null to ask for it every time
  * @property key the id of the key to log in with, null for a password only
+ * @property terminal what the terminal says it is, null for what's in the settings
+ * @property agent if this server may use the keys of the phone to log in to others
  */
 data class Host(
     val id: String = UUID.randomUUID().toString(),
@@ -18,17 +20,19 @@ data class Host(
     val user: String = "",
     val password: String? = null,
     val key: String? = null,
+    val terminal: String? = null,
+    val agent: Boolean = false,
 ) {
     val title get() = name.ifBlank { address }
     val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == 22) "" else ":$port"
 
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
-        .putOpt("password", password).putOpt("key", key)
+        .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent)
 
     companion object {
         fun from(json: JSONObject) = Host(
             json.getString("id"), json.getString("name"), json.getString("address"), json.getInt("port"),
-            json.getString("user"), json.text("password"), json.text("key"),
+            json.getString("user"), json.text("password"), json.text("key"), json.text("terminal"), json.optBoolean("agent"),
         )
     }
 }
@@ -73,18 +77,54 @@ data class Known(val server: String, val type: String, val key: String) {
     }
 }
 
+/**
+ * Servers that belong together. One can be in several groups.
+ *
+ * @property hosts their ids
+ */
+data class Group(val id: String = UUID.randomUUID().toString(), val name: String, val hosts: Set<String> = emptySet()) {
+    fun json() = JSONObject().put("id", id).put("name", name).put("hosts", JSONArray(hosts))
+
+    companion object {
+        fun from(json: JSONObject) = Group(
+            json.getString("id"), json.getString("name"),
+            json.getJSONArray("hosts").let { all -> (0 until all.length()).map(all::getString).toSet() },
+        )
+    }
+}
+
 /** Everything that's kept in the safe */
-data class Saved(val hosts: List<Host> = emptyList(), val keys: List<Key> = emptyList(), val known: List<Known> = emptyList()) {
+data class Saved(
+    val hosts: List<Host> = emptyList(),
+    val keys: List<Key> = emptyList(),
+    val known: List<Known> = emptyList(),
+    val groups: List<Group> = emptyList(),
+) {
     fun json() = JSONObject().put("version", 1)
         .put("hosts", JSONArray(hosts.map(Host::json)))
         .put("keys", JSONArray(keys.map(Key::json)))
         .put("known", JSONArray(known.map(Known::json)))
+        .put("groups", JSONArray(groups.map(Group::json)))
+
+    /** These servers also belong to the groups with these names. Those that aren't there yet are made */
+    fun grouped(names: Map<Host, List<String>>): Saved {
+        val all = groups.toMutableList()
+        for ((host, wanted) in names) {
+            for (name in wanted) {
+                val at = all.indexOfFirst { it.name.equals(name, ignoreCase = true) }
+                if (at < 0) all += Group(name = name, hosts = setOf(host.id)) else all[at] = all[at].copy(hosts = all[at].hosts + host.id)
+            }
+        }
+        return copy(groups = all.sortedBy { it.name.lowercase() })
+    }
 
     companion object {
         fun from(json: JSONObject) = Saved(
             json.getJSONArray("hosts").each(Host::from),
             json.getJSONArray("keys").each(Key::from),
             json.getJSONArray("known").each(Known::from),
+            // There were none in the first versions
+            json.optJSONArray("groups")?.each(Group::from).orEmpty(),
         )
     }
 }

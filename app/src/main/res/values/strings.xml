@@ -32,6 +32,21 @@
 
     <string name="no_user">%s · user name missing</string>
 
+    <!-- Groups of servers -->
+    <string name="groups">Groups</string>
+    <string name="new_group">New group</string>
+    <string name="edit_group">Edit this group</string>
+    <string name="delete_group">Delete this group</string>
+    <string name="delete_group_title">Delete the group %s?</string>
+    <string name="delete_group_more">Its servers stay where they are.</string>
+    <string name="group_name">Name of the group</string>
+    <string name="group_taken">There\'s already a group with this name</string>
+    <string name="group_servers">Servers in this group</string>
+    <string name="group_empty">No servers in this group yet</string>
+    <string name="group_choose">Choose servers</string>
+    <string name="groups_left">Your groups from JuiceSSH aren\'t here yet</string>
+    <string name="groups_bring">Bring them, too</string>
+
     <!-- From JuiceSSH -->
     <string name="import_juicessh">Bring servers over from JuiceSSH</string>
     <string name="from_juicessh">From JuiceSSH</string>
@@ -115,6 +130,12 @@
     <string name="password_more">Leave it empty to be asked every time</string>
     <string name="manage_keys">Create or import a key</string>
     <string name="save_and_connect">Save and connect</string>
+    <string name="more_options">More options</string>
+    <string name="terminal_type">Terminal type</string>
+    <string name="terminal_type_more">What the terminal tells the server it is ($TERM). Only change it if a server doesn\'t know the usual one</string>
+    <string name="terminal_type_usual">As in the settings (%s)</string>
+    <string name="agent">This server may use my keys</string>
+    <string name="agent_more">From there you can log in to your other servers with the keys of this phone (SSH agent forwarding). They don\'t leave the phone, but while you\'re connected, whoever is root there can log in with them, too. So only for servers you trust</string>
     <string name="show_password">Show what\'s typed</string>
 
     <!-- Keys -->
@@ -237,13 +258,43 @@
     <string name="screen_on_more">While a terminal is open</string>
     <string name="terminal_colors">Colours of the terminal</string>
     <string name="colors_more">For terminals you open from now on</string>
+    <string name="bell">Terminal bell</string>
+    <string name="bell_more">When a program on the server rings</string>
+    <string name="bell_off">Nothing happens</string>
+    <string name="bell_vibrate">Vibrate</string>
+    <string name="bell_notify">Notification, if I\'m not looking at that terminal</string>
+    <string name="bell_rings">Something rang the bell</string>
+    <string name="margin">Margin around the terminal</string>
+    <string name="margin_now">%d</string>
+    <string name="margin_more">If a screen protector or a case covers the edges</string>
+    <string name="guests">Other apps</string>
+    <string name="guests_page">What other apps did</string>
+    <string name="guests_page_more">Apps can ask to log in to your servers through SmoothieSSH</string>
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Black</string>
     <string name="colors_paper">Paper</string>
     <string name="about">SmoothieSSH %s</string>
     <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries.</string>
 
+    <!-- Other apps -->
+    <string name="guests_how">Another app can see the names, addresses and groups of your servers if you allow that in Android. It never gets a user name, a password or a key. If it wants to log in somewhere, you\'re asked, and everything it does there is written down here.</string>
+    <string name="guests_none">Nothing yet</string>
+    <string name="guest_now">Logged in to %s right now</string>
+    <string name="guest_logged_in">%1$s logged in to %2$s</string>
+    <string name="guest_refused">%1$s wasn\'t let in to %2$s</string>
+    <string name="guest_ran">%1$s ran a command on %2$s</string>
+    <string name="door_question">Let %1$s log in to %2$s?</string>
+    <string name="door_question_more">It can run any command there as %s, as long as it stays connected. You find what it did in the settings, under \"Other apps\".</string>
+    <string name="door_always">Don\'t ask again for this app until SmoothieSSH is closed</string>
+    <string name="door_yes">Let it in</string>
+    <string name="door_no">No</string>
+    <string name="permission_read">see your servers in SmoothieSSH</string>
+    <string name="permission_read_more">Names, addresses and groups. No user names, passwords or keys.</string>
+    <string name="permission_open">log in to your servers through SmoothieSSH</string>
+    <string name="permission_open_more">And run commands there. SmoothieSSH asks before that.</string>
+
     <!-- Notification -->
+    <string name="notification_guest">%1$s (%2$s)</string>
     <string name="notification_channel">Open connections</string>
     <string name="notification_title">Connected</string>
     <plurals name="disconnect_all">

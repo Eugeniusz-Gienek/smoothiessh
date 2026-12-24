@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,20 +17,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
+import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Settings
 import kotlin.math.roundToInt
@@ -50,6 +53,22 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         )
         OnOff(stringResource(R.string.volume_keys), stringResource(R.string.volume_keys_more), settings.volumeKeys) { settings.volumeKeys = it }
         OnOff(stringResource(R.string.screen_on), stringResource(R.string.screen_on_more), settings.screenOn) { settings.screenOn = it }
+        Title(stringResource(R.string.terminal))
+        val activity = LocalActivity.current as? MainActivity
+        Pick(stringResource(R.string.bell), Bell.entries, settings.bell, { stringResource(it.label) }, more = stringResource(R.string.bell_more)) {
+            settings.bell = it
+            if (it == Bell.NOTIFY) activity?.askForNotifications()
+        }
+        Pick(stringResource(R.string.terminal_type), Settings.TERMINALS, settings.terminal, { it }, more = stringResource(R.string.terminal_type_more)) { settings.terminal = it }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.margin), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.margin_now, settings.margin), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.margin_more), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Slider(
+            settings.margin.toFloat(), { settings.margin = it.roundToInt() }, Modifier.padding(horizontal = 20.dp).testTag("margin"),
+            valueRange = 0f..Settings.WIDEST_MARGIN.toFloat(), steps = Settings.WIDEST_MARGIN / 4 - 1,
+        )
         Title(stringResource(R.string.terminal_colors), stringResource(R.string.colors_more))
         for (colors in Colors.entries) {
             Row(Modifier.fillMaxWidth().clickable { settings.colors = colors }.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -60,6 +79,8 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
                 }
             }
         }
+        Title(stringResource(R.string.guests))
+        Line(stringResource(R.string.guests_page), stringResource(R.string.guests_page_more), Modifier.clickable { go.go(Page.GUESTS) })
         Title(stringResource(R.string.about, BuildConfig.VERSION_NAME), stringResource(R.string.about_more))
     }
 }
@@ -70,6 +91,3 @@ private fun Title(text: String, more: String? = null) = Column(Modifier.padding(
     if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-@Composable
-private fun OnOff(title: String, more: String, on: Boolean, change: (Boolean) -> Unit) =
-    Line(title, more, Modifier.clickable { change(!on) }.padding(end = 12.dp), end = { Switch(on, change) })

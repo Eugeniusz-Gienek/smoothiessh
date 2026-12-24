@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** Keeps the connections open while another app is on the screen */
@@ -24,17 +25,21 @@ class SessionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val connections = app.connections
+        val door = app.door
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, ID, notification(connections.list.value), type)
-        if (intent?.action == END) connections.list.value.forEach(connections::close)
+        ServiceCompat.startForeground(this, ID, notification(connections.list.value, door.guests.value), type)
+        if (intent?.action == END) {
+            connections.list.value.forEach(connections::close)
+            door.guests.value.forEach(door::leave)
+        }
         if (watching == null) {
             watching = app.scope.launch {
-                connections.list.collect {
-                    if (it.isEmpty()) {
+                combine(connections.list, door.guests) { own, guests -> own to guests }.collect { (own, guests) ->
+                    if (own.isEmpty() && guests.isEmpty()) {
                         ServiceCompat.stopForeground(this@SessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
                     } else {
-                        getSystemService(NotificationManager::class.java).notify(ID, notification(it))
+                        getSystemService(NotificationManager::class.java).notify(ID, notification(own, guests))
                     }
                 }
             }
@@ -47,7 +52,8 @@ class SessionService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(all: List<Connection>): Notification {
+    private fun notification(own: List<Connection>, guests: List<Door.Guest>): Notification {
+        val all = own.map { it.host.title } + guests.map { getString(R.string.notification_guest, it.connection.host.title, it.who) }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
@@ -56,7 +62,7 @@ class SessionService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(all.joinToString { it.host.title })
+            .setContentText(all.joinToString())
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)

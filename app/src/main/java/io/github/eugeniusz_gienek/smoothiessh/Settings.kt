@@ -18,12 +18,25 @@ class Settings(context: Context) {
     var volumeKeys by saved("volume keys", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var screenOn by saved("screen on", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var hiddenFiles by saved("hidden files", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    /** Around the terminal, in dp */
+    var margin by saved("margin", 0, SharedPreferences::getInt, SharedPreferences.Editor::putInt)
+
+    /** What terminals say they are, if the server has nothing else */
+    var terminal by saved("terminal type", TERMINALS.first(), { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)
+
+    /** The group of servers that's shown, empty for all */
+    var group by saved("group", "", { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)
+    private var bellName by saved("bell", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var colorsName by saved("colors", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var orderName by saved("order", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
 
     var colors: Colors
         get() = Colors.entries.find { it.name == colorsName } ?: Colors.SMOOTHIE
         set(value) { colorsName = value.name }
+
+    var bell: Bell
+        get() = Bell.entries.find { it.name == bellName } ?: Bell.OFF
+        set(value) { bellName = value.name }
 
     var order: Order
         get() = Order.entries.find { it.name == orderName } ?: Order.NAME
@@ -53,8 +66,15 @@ class Settings(context: Context) {
     companion object {
         const val SMALLEST = 6f
         const val BIGGEST = 30f
+        const val WIDEST_MARGIN = 32
+
+        /** The first one is what it really is. The others are for servers that don't know it, or want something simpler */
+        val TERMINALS = listOf("xterm-256color", "xterm-color", "xterm", "linux", "vt100")
     }
 }
+
+/** What happens when a program on the server rings */
+enum class Bell(val label: Int) { OFF(R.string.bell_off), VIBRATE(R.string.bell_vibrate), NOTIFY(R.string.bell_notify) }
 
 enum class Order { NAME, DATE, SIZE }
 

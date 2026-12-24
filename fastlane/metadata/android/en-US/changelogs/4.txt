@@ -1,0 +1,4 @@
+- Groups for your servers, also the ones you had in JuiceSSH
+- Terminal type for all servers or only for one, a terminal bell, and a margin around the terminal
+- A server can use the keys of your phone to log in to others, if you allow it (agent forwarding)
+- Other apps can use SmoothieSSH like they use JuiceSSH, if you let them in

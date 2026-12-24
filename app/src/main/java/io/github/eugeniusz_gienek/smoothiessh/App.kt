@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,14 @@ class App : Application() {
         private set
 
     val handover by lazy { Handover(this) }
+    val ringer by lazy { Ringer(this) }
+    val door by lazy { Door(this) }
+
+    /** The terminal somebody is looking at */
+    var shown: Tab? = null
+
+    /** The server whose terminals should be opened, as somebody tapped on a notification */
+    val wanted = MutableStateFlow<String?>(null)
 
     /** Files another app wants to send to a server. They wait here until somebody says where to */
     val incoming = MutableStateFlow<List<Uri>>(emptyList())
@@ -39,12 +48,16 @@ class App : Application() {
         store = Store(this, scope)
         connections = Connections(this)
         ready.start()
+        started.complete(Unit)
         // What was shared or opened the last time
         scope.launch(Dispatchers.IO) { File(cacheDir, SHARED).deleteRecursively() }
     }
 
     companion object {
         const val SHARED = "shared"
+
+        /** Android opens a [DoorProvider] before that */
+        val started = CompletableDeferred<Unit>()
     }
 }
 

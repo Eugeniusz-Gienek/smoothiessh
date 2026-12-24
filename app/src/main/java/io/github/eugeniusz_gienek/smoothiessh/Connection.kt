@@ -31,6 +31,7 @@ import org.connectbot.sshlib.HostKeyVerifier
 import org.connectbot.sshlib.KeyFingerprint
 import org.connectbot.sshlib.KeyboardInteractiveCallback
 import org.connectbot.sshlib.PublicKey
+import org.connectbot.sshlib.SessionExit
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
@@ -67,8 +68,12 @@ class Connections(private val app: App) {
     }
 }
 
-/** One login on a server, with the terminals and the file manager that share it */
-class Connection(val app: App, host: Host) {
+/**
+ * One login on a server, with the terminals and the file manager that share it.
+ *
+ * @param quiet if it's for another app, that has no use for a terminal
+ */
+class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
     var host = host
         internal set
 
@@ -108,6 +113,7 @@ class Connection(val app: App, host: Host) {
                 val client = login()
                 this@Connection.client = client
                 state.value = State.Connected
+                if (quiet) return@launch
                 if (tabs.value.isEmpty()) open() else tabs.value.forEach { it.start(client) }
             } catch (e: CancellationException) {
                 throw e
@@ -158,6 +164,26 @@ class Connection(val app: App, host: Host) {
             } finally {
                 session.close()
             }
+        }
+    }
+
+    /**
+     * For another app: it gets every line as soon as it's there, and there's no hurry.
+     *
+     * @return how the command ended, or -1 if the server doesn't say
+     */
+    suspend fun run(command: String, line: (String) -> Unit): Int = withContext(Dispatchers.Default) {
+        val session = (client ?: throw Problem(R.string.problem_lost)).openSession() ?: throw Problem(R.string.problem_server_refused)
+        try {
+            if (!session.requestExec(command)) throw Problem(R.string.problem_server_refused)
+            val errors = launch { drain(session.stderr) }
+            val lines = Lines(line)
+            for (part in session.stdout) lines.add(part)
+            lines.end()
+            errors.join()
+            (withTimeoutOrNull(2_000) { session.exitInfo.await() } as? SessionExit.Status)?.code?.toInt() ?: -1
+        } finally {
+            session.close()
         }
     }
 
@@ -218,6 +244,7 @@ class Connection(val app: App, host: Host) {
                 throw Problem(R.string.problem_no_answer)
             }
             check(attempt.await())
+            if (host.agent) client.enableAgentForwarding(Agent(app))
             // Before anything else, not to miss it
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 client.disconnectedFlow.collect { lost(client, it) }

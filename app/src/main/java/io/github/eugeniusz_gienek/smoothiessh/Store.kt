@@ -61,10 +61,25 @@ class Store(context: Context, private val scope: CoroutineScope) {
         saved.copy(hosts = if (saved.hosts.any { it.id == host.id }) saved.hosts.map { if (it.id == host.id) host else it } else saved.hosts + host)
     }
 
-    /** Several at once, all of them new */
-    fun add(hosts: List<Host>) = change { saved -> saved.copy(hosts = saved.hosts + hosts) }
+    /** Several at once, all of them new, with the names of their groups */
+    fun add(hosts: Map<Host, List<String>>) = change { saved -> saved.copy(hosts = saved.hosts + hosts.keys).grouped(hosts) }
 
-    fun remove(host: Host) = change { saved -> saved.copy(hosts = saved.hosts.filter { it.id != host.id }) }
+    fun remove(host: Host) = change { saved ->
+        saved.copy(hosts = saved.hosts.filter { it.id != host.id }, groups = saved.groups.map { it.copy(hosts = it.hosts - host.id) })
+    }
+
+    /** The groups these servers are in from now on, and only those */
+    fun put(host: Host, groups: Set<String>) = change { saved ->
+        saved.copy(groups = saved.groups.map { it.copy(hosts = if (it.id in groups) it.hosts + host.id else it.hosts - host.id) })
+    }
+
+    /** Servers that are there already get groups */
+    fun group(hosts: Map<Host, List<String>>) = change { saved -> saved.grouped(hosts) }
+
+    fun put(group: Group) = change { saved -> saved.copy(groups = (saved.groups.filter { it.id != group.id } + group).sortedBy { it.name.lowercase() }) }
+
+    /** Only the group, the servers stay */
+    fun remove(group: Group) = change { saved -> saved.copy(groups = saved.groups.filter { it.id != group.id }) }
 
     fun put(key: Key) = change { saved ->
         saved.copy(keys = if (saved.keys.any { it.id == key.id }) saved.keys.map { if (it.id == key.id) key else it } else saved.keys + key)

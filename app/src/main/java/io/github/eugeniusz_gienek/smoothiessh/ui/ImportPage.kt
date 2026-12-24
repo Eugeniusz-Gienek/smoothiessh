@@ -125,6 +125,16 @@ fun ImportPage(app: App, go: Navigation) {
         },
     ) { inside ->
         Column(Modifier.padding(inside).fillMaxSize()) {
+            // Those that came over before there were groups here, or without them
+            val without = there.filter { one ->
+                val host = one.find(hosts)
+                host != null && one.groups.any { name -> saved?.groups.orEmpty().none { it.name.equals(name, ignoreCase = true) && host.id in it.hosts } }
+            }
+            if (without.isNotEmpty()) {
+                Note(stringResource(R.string.groups_left)) {
+                    TextButton({ app.store.group(without.associate { it.find(hosts)!! to it.groups }) }) { Text(stringResource(R.string.groups_bring)) }
+                }
+            }
             problem?.let { Note(it.text()) { TextButton({ attempt++ }) { Text(stringResource(R.string.try_again)) } } }
             if (all == null) {
                 if (problem == null) Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -172,7 +182,7 @@ fun ImportPage(app: App, go: Navigation) {
     }
     if (asking) {
         LoginDialog(go, saved?.keys.orEmpty(), now.size, { asking = false }) { user, password, key ->
-            app.store.add(now.map { it.host(user, password, key) })
+            app.store.add(now.associate { it.host(user, password, key) to it.groups })
             chosen = chosen - now.map { it.id }.toSet()
             if (group != null && now.size == shown.size) group = null
         }

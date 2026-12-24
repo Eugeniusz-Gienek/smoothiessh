@@ -14,8 +14,12 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - **One login for everything**: several terminals and the files share the same connection
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
 - **Coming from JuiceSSH?** It brings your servers over, and JuiceSSH can open the door for it: see [below](#moving-from-juicessh)
+- **Groups** for your servers, and one server can be in several of them. The ones from JuiceSSH come along
 - A long press is the right mouse button: paste, copy, select
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
+- Some servers want another terminal type (`linux`, `vt100` and so on), so you can choose one for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
+- Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
+- [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
 - If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
 - Asks if a server is new and warns you if it's suddenly another one
 

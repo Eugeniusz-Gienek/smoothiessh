@@ -12,6 +12,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -19,6 +21,7 @@ import io.github.eugeniusz_gienek.smoothiessh.ui.clipboard
 import io.github.eugeniusz_gienek.smoothiessh.ui.copy
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,6 +66,11 @@ class ServerTest {
             app.connections.list.value.forEach(app.connections::close)
             saved.hosts.forEach(app.store::remove)
             saved.keys.forEach(app.store::remove)
+            saved.groups.forEach(app.store::remove)
+            app.settings.group = ""
+            app.settings.margin = 0
+            app.settings.bell = Bell.OFF
+            app.settings.terminal = Settings.TERMINALS.first()
         }
         activity = ActivityScenario.launch(MainActivity::class.java)
     }
@@ -96,9 +104,13 @@ class ServerTest {
 
     // Used from outside, as a finger would
 
-    private fun see(text: String, seconds: Int = 20): UiObject2 {
+    private fun see(text: String, seconds: Int = 20) = see(By.text(text), text, seconds)
+
+    private fun seePart(text: String) = see(By.textContains(text), text, 20)
+
+    private fun see(what: BySelector, text: String, seconds: Int): UiObject2 {
         repeat(seconds / 4) {
-            device.wait(Until.findObject(By.text(text)), 4_000)?.let { return it }
+            device.wait(Until.findObject(what), 4_000)?.let { return it }
             // It remembers what was there and doesn't always notice a change
             if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
         }
@@ -590,6 +602,13 @@ class ServerTest {
         assertEquals("root@192.168.0.1:2222", hosts["Router"]!!.subtitle)
         assertEquals("vpn.example.org:443", hosts["Far away"]!!.subtitle)
         assertEquals(null, hosts["Far away"]!!.key)
+        val groups = now { app.store.ready() }.groups.associate { group -> group.name to group.hosts.map { app.store.host(it)!!.title }.toSet() }
+        assertEquals(mapOf("Home" to setOf("Media box", "Router"), "Internet" to setOf("Far away"), "Rack" to setOf("Cinema", "Aquarium", "Vault", "Attic")), groups)
+        // As if they came from a version without groups
+        main { now { app.store.ready() }.groups.forEach(app.store::remove) }
+        tap("Bring them, too")
+        assertTrue(device.wait(Until.gone(By.text("Bring them, too")), 5_000))
+        assertEquals(setOf("Home", "Internet", "Rack"), now { app.store.ready() }.groups.map { it.name }.toSet())
         tapIcon("Back")
         see("vpn.example.org:443 · user name missing")
         picture("26-brought-over")
@@ -619,7 +638,7 @@ class ServerTest {
         picture("29-keys-on-servers")
         assertEquals(2, device.findObjects(By.text("Works. SmoothieSSH can log in now")).size)
         see("JuiceSSH didn't log in. Nothing was changed there.")
-        assertTrue(device.hasObject(By.textContains("Permission denied")))
+        seePart("Permission denied")
 
         val saved = now { app.store.ready() }
         val key = saved.keys.single()
@@ -636,6 +655,7 @@ class ServerTest {
         see("Stop")
         see("Add the key to 2 servers", 90)
         tap("To my servers")
+        tap("Rack")
         see("anna@10.0.2.2:2224")
         picture("30-servers-with-keys")
         assertEquals(2, now { app.store.ready() }.hosts.size)
@@ -647,5 +667,202 @@ class ServerTest {
         // The one from before had no new line at its end
         assertTrue("$lines", lines[0].startsWith("ssh-ed25519 ") && lines[0].endsWith(" laptop"))
         assertEquals(listOf(Authorize.line(key), ""), lines.drop(1))
+    }
+
+    @Test
+    fun m_groups() {
+        for (name in listOf("Kitchen", "Media box", "Router")) main { app.store.put(host { it.copy(name = name) }) }
+        see("Kitchen")
+        tapIcon("More")
+        tap("New group")
+        enter("Name of the group", "Home")
+        device.pressBack()
+        tap("Media box")
+        tap("Router")
+        picture("31-new-group")
+        tap("Save")
+        // It's the one that's shown now
+        see("Home")
+        see("Router")
+        assertFalse(device.hasObject(By.text("Kitchen")))
+        picture("32-group")
+        tap("All")
+        see("Kitchen")
+        tap("Home")
+
+        // A new server goes there, too
+        tap("Add a server")
+        enter("Address", "me@192.168.0.9")
+        device.pressBack()
+        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 2f)
+        tap("More options")
+        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 2f)
+        see("As in the settings (xterm-256color)")
+        picture("33-more-options")
+        tap("Terminal type")
+        tap("vt100")
+        tap("Save")
+        see("me@192.168.0.9")
+        val new = now { app.store.ready() }.hosts.single { it.user == "me" }
+        assertEquals("vt100", new.terminal)
+        assertFalse(new.agent)
+        assertEquals(3, now { app.store.ready() }.groups.single().hosts.size)
+
+        tapIcon("More")
+        tap("Edit this group")
+        tap("Router")
+        tap("Save")
+        see("Media box")
+        assertFalse(device.hasObject(By.text("Router")))
+        // Everything is still there after it was written down
+        val saved = now { app.store.ready() }
+        assertEquals(saved, Saved.from(JSONObject(saved.json().toString())))
+        // And so is what somebody had in a version before there were groups
+        val old = """{"version":1,"hosts":[{"id":"1","name":"Old one","address":"192.168.0.5","port":22,"user":"root","password":"x"},{"id":"2","name":"","address":"box","port":2222,"user":"me","key":"k"}],
+            "keys":[{"id":"k","name":"My phone","type":"ssh-ed25519","public":"AAAA","private":"p","locked":false}],"known":[{"server":"box:2222","type":"ssh-ed25519","key":"AAAA"}]}"""
+        val read = Saved.from(JSONObject(old))
+        assertEquals(listOf(Host("1", "Old one", "192.168.0.5", 22, "root", password = "x"), Host("2", "", "box", 2222, "me", key = "k")), read.hosts)
+        assertEquals(1, read.keys.size)
+        assertEquals(1, read.known.size)
+        assertTrue(read.groups.isEmpty())
+        tapIcon("More")
+        tap("Delete this group")
+        see("Delete the group Home?")
+        tap("Delete")
+        see("Kitchen")
+        see("Router")
+        assertTrue(now { app.store.ready() }.groups.isEmpty())
+        assertEquals(4, now { app.store.ready() }.hosts.size)
+    }
+
+    @Test
+    fun n_typeOfTerminal() {
+        fun type(connection: Connection): String {
+            type(connection.tab.value!!, "cd; echo \$TERM > term.txt\r")
+            Thread.sleep(1000)
+            return String(content(connection, "/home/tester/term.txt")).trim()
+        }
+        assertEquals("xterm-256color", type(connect(host())))
+        app.settings.terminal = "linux"
+        val linux = connect(host { it.copy(id = "linux") })
+        assertEquals("linux", type(linux))
+        assertEquals("vt100", type(connect(host { it.copy(id = "vt100", terminal = "vt100") })))
+        // Pasting is the same with all of them
+        val tab = linux.tab.value!!
+        type(tab, "rm -f linux.txt; nano -i linux.txt\r")
+        Thread.sleep(1500)
+        main { tab.paste(config) }
+        Thread.sleep(500)
+        type(tab, "\u000f\r")
+        Thread.sleep(500)
+        type(tab, "\u0018")
+        wait("the file") { now { linux.files.look("/home/tester/linux.txt") } != null }
+        assertEquals(config, String(content(linux, "/home/tester/linux.txt")))
+    }
+
+    @Test
+    fun o_bellAndMargin() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        val tab = connection.tab.value!!
+        tap("Kitchen")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        Thread.sleep(1500)
+        val before = tab.emulator.dimensions
+        main { app.settings.margin = 16 }
+        Thread.sleep(1500)
+        val after = tab.emulator.dimensions
+        assertTrue("$before $after", after.columns < before.columns && after.rows < before.rows)
+        type(tab, "clear; echo \"nothing at the edges\"\r")
+        picture("34-margin")
+
+        main { app.settings.bell = Bell.VIBRATE }
+        type(tab, "printf '\\a'\r")
+        Thread.sleep(1000)
+        main { app.settings.bell = Bell.NOTIFY }
+        // Whoever looks at it sees it anyway
+        type(tab, "printf '\\a'\r")
+        Thread.sleep(1500)
+        device.openNotification()
+        assertFalse(device.wait(Until.hasObject(By.text("Something rang the bell")), 3_000))
+        device.pressBack()
+        type(tab, "sleep 4; printf '\\a'\r")
+        device.pressHome()
+        Thread.sleep(6000)
+        device.openNotification()
+        see("Something rang the bell")
+        picture("35-bell")
+        tap("Something rang the bell")
+        assertTrue(device.wait(Until.hasObject(By.desc("Paste")), 10_000))
+        wait("the terminal") { app.shown === tab }
+    }
+
+    @Test
+    fun p_agent() {
+        val key = now { Keys.create(app, "My phone") }
+        main { app.store.put(key) }
+        val connection = connect(host { it.copy(agent = true) })
+        val other = connect(host { it.copy(id = "other") })
+        fun there(file: String) = "ssh-add -l > $file 2>&1; ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 tester@127.0.0.1 echo over there >> $file 2>/dev/null; echo end >> $file\r"
+        fun said(file: String): List<String> {
+            fun now() = runCatching { String(content(connection, "/home/tester/$file")) }.getOrDefault("").trim()
+            wait("the answer", 40) { now().endsWith("end") }
+            return now().lines()
+        }
+        type(connection.tab.value!!, "cd; mkdir -p .ssh; cp .ssh/authorized_keys before.txt 2>/dev/null; echo '${key.line}' >> .ssh/authorized_keys; ${there("with.txt")}")
+        val with = said("with.txt")
+        assertTrue("$with", "ED25519" in with[0] && "My" in with[0])
+        assertEquals(listOf("over there", "end"), with.drop(1))
+        // Only if somebody allowed it
+        type(other.tab.value!!, "cd; ${there("without.txt")}")
+        val without = said("without.txt")
+        assertFalse("$without", without.any { "ED25519" in it || it == "over there" })
+        type(connection.tab.value!!, "mv before.txt .ssh/authorized_keys 2>/dev/null || rm .ssh/authorized_keys\r")
+        Thread.sleep(500)
+    }
+
+    @Test
+    fun q_visitor() {
+        // The fingerprint is known after that
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        main {
+            app.connections.close(connection)
+            app.store.group(mapOf(connection.host to listOf("Home")))
+        }
+        device.executeShellCommand("am start -W -n ${app.packageName}.test/io.github.eugeniusz_gienek.smoothiessh.Visitor")
+        // Either to see them or to log in, Android decides what it asks first
+        seePart("your servers")
+        picture("36-android-asks")
+        allow(2)
+        see("Servers: Kitchen 10.0.2.2 2222")
+        see("Groups: Home 1")
+        tap("Log in")
+        see("Let Visitor log in to Kitchen?")
+        picture("37-visitor-asks")
+        tap("No")
+        see("Not let in")
+        assertTrue(app.door.guests.value.isEmpty())
+        tap("Log in")
+        tap("Don't ask again for this app until SmoothieSSH is closed")
+        tap("Let it in")
+        see("Goodbye")
+        for (text in listOf("Somebody else's session: There's no such session", "[tester]", "[zażółć 3 ]", "[]", "[last one]", "Ended with 3")) see(text)
+        assertFalse(device.hasObject(By.textContains("oops")))
+        picture("38-visitor")
+        wait("the end") { app.door.guests.value.isEmpty() }
+        // Without a question this time
+        tap("Log in")
+        assertTrue(device.wait(Until.gone(By.text("Let Visitor log in to Kitchen?")), 1_000))
+        wait("a second visit") { app.door.diary.entries.value.orEmpty().count { it.what == Diary.RAN } == 2 }
+        assertEquals(listOf(Diary.RAN, Diary.LOGGED_IN, Diary.RAN, Diary.LOGGED_IN, Diary.REFUSED), app.door.diary.entries.value!!.map { it.what })
+        device.pressBack()
+
+        tapIcon("More")
+        tap("Settings")
+        see("Terminal bell")
+        picture("39-settings")
+        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+        tap("What other apps did")
+        see("Visitor wasn't let in to Kitchen")
+        picture("40-what-other-apps-did")
     }
 }

@@ -13,6 +13,33 @@
     <!-- And this one if JuiceSSH should log in once more, to leave a key there -->
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" />
 
+    <!-- If the bell of a terminal should do that -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- What other apps need. Two groups, or Android would allow the second one together with the first -->
+    <permission-group
+        android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.group.READ"
+        android:description="@string/permission_read"
+        android:icon="@drawable/ic_notification"
+        android:label="@string/permission_read" />
+    <permission-group
+        android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.group.OPEN"
+        android:description="@string/permission_open"
+        android:icon="@drawable/ic_notification"
+        android:label="@string/permission_open" />
+    <permission
+        android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.READ_CONNECTIONS"
+        android:description="@string/permission_read_more"
+        android:label="@string/permission_read"
+        android:permissionGroup="io.github.eugeniusz_gienek.smoothiessh.api.v1.group.READ"
+        android:protectionLevel="dangerous" />
+    <permission
+        android:name="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.OPEN_SESSIONS"
+        android:description="@string/permission_open_more"
+        android:label="@string/permission_open"
+        android:permissionGroup="io.github.eugeniusz_gienek.smoothiessh.api.v1.group.OPEN"
+        android:protectionLevel="dangerous" />
+
     <!-- To see if there's an app that opens a file, and if JuiceSSH is there -->
     <queries>
         <provider android:authorities="com.sonelli.juicessh.api.v1" />
@@ -58,6 +85,43 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps SSH connections open that the user has started, until the user ends them" />
         </service>
+
+        <!-- For other apps, see docs/OTHER-APPS.md -->
+        <provider
+            android:name=".DoorProvider"
+            android:authorities="io.github.eugeniusz_gienek.smoothiessh.api.v1"
+            android:exported="true"
+            android:permission="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.READ_CONNECTIONS" />
+        <service
+            android:name=".ConnectionsService"
+            android:exported="true"
+            android:permission="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.OPEN_SESSIONS">
+            <intent-filter>
+                <action android:name="io.github.eugeniusz_gienek.smoothiessh.connectionpluginservice" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".CommandsService"
+            android:exported="true"
+            android:permission="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.OPEN_SESSIONS">
+            <intent-filter>
+                <action android:name="io.github.eugeniusz_gienek.smoothiessh.pluginservice" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name=".DoorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="io.github.eugeniusz_gienek.smoothiessh.api.v1.permission.OPEN_SESSIONS"
+            android:theme="@style/Theme.SmoothieSSH.Door"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="io.github.eugeniusz_gienek.smoothiessh.CONNECT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="ssh" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"
