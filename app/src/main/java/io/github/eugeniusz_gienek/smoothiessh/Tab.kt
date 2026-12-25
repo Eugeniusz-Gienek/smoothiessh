@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -21,8 +22,20 @@ import org.connectbot.terminal.TerminalDimensions
 import org.connectbot.terminal.TerminalEmulator
 import org.connectbot.terminal.TerminalEmulatorFactory
 
-/** A terminal */
-class Tab(private val connection: Connection, private val scope: CoroutineScope, val number: Int, private val folder: String?, private val first: Boolean) {
+/**
+ * A terminal.
+ *
+ * @param first if it came with the connection
+ * @param then what's run there after everything else, but only the first time
+ */
+class Tab(
+    private val connection: Connection,
+    private val scope: CoroutineScope,
+    val number: Int,
+    private val folder: String?,
+    private val first: Boolean,
+    private var then: Snippet? = null,
+) {
     private val paste = Paste()
     private val outgoing = Channel<ByteArray>(Channel.UNLIMITED)
     private val sizes = Channel<TerminalDimensions>(Channel.CONFLATED)
@@ -39,12 +52,37 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
     @Volatile
     private var process: Int? = null
 
+    /** Or on the phone */
+    @Volatile
+    private var program: Program? = null
+
+    /** Since it's on the screen for the first time. Before that, it only has a size that's usual somewhere else */
+    @Volatile
+    private var sized = false
+
+    /** When somebody has typed something for the last time */
+    @Volatile
+    private var typed = 0L
+
+    /** If it only shows why there's nothing in it any more */
+    @Volatile
+    private var over = false
+
     val colors = connection.app.settings.colors
     val emulator: TerminalEmulator = TerminalEmulatorFactory.create(
         defaultForeground = Color(colors.text),
         defaultBackground = Color(colors.background),
-        onKeyboardInput = { if (running) outgoing.trySend(paste.outgoing(it)) },
-        onResize = { sizes.trySend(it) },
+        onKeyboardInput = {
+            if (running) {
+                outgoing.trySend(paste.outgoing(it))
+            } else if (over && it.contentEquals(byteArrayOf('\r'.code.toByte()))) {
+                scope.launch { connection.close(this@Tab) }
+            }
+        },
+        onResize = {
+            sized = true
+            sizes.trySend(it)
+        },
         autoDetectUrls = true,
         onBell = { connection.app.ringer.ring(connection, this) },
     ).also {
@@ -56,8 +94,22 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
 
     fun paste(text: String) = emulator.pasteText(Paste.tidy(text))
 
-    fun start(client: SshClient) {
+    /** As if somebody had typed it, only faster */
+    fun enter(snippet: Snippet) {
+        paste(snippet.text)
+        if (snippet.enter) emulator.dispatchCharacter(0, '\r')
+    }
+
+    /** While something is running in it */
+    val alive get() = running
+
+    /** While it's running without the connection it began with, as with Mosh */
+    val apart = MutableStateFlow(false)
+
+    /** @param line what to talk to, if it's there already */
+    fun start(client: SshClient?, line: Line? = null) {
         val before = job
+        over = false
         job = scope.launch(Dispatchers.Default) {
             if (before != null) {
                 before.cancel()
@@ -67,18 +119,38 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
                 emulator.writeInput(RESET.toByteArray())
             }
             try {
-                run(client)
+                when (connection.host.kind) {
+                    Kind.SSH -> shell(client ?: throw Problem(R.string.problem_lost))
+                    Kind.MOSH -> mosh(client ?: throw Problem(R.string.problem_lost))
+                    Kind.TELNET -> telnet(line as TelnetLine? ?: connection.telnet())
+                    Kind.PHONE -> phone()
+                }
             } catch (e: CancellationException) {
+                line?.close()
                 throw e
             } catch (e: Exception) {
                 Log.w(Connection.TAG, "Terminal $number", e)
-                val said = e.said().text(connection.app)
-                emulator.writeInput("\r\n$said\r\n".toByteArray())
+                fail(e.said())
             }
         }
     }
 
-    private suspend fun run(client: SshClient) {
+    /** It can't go on, but what it says can still be read */
+    private suspend fun fail(why: Said) {
+        write(why)
+        write(Said(R.string.enter_closes))
+        over = true
+    }
+
+    /** Something SmoothieSSH says itself, in between */
+    private suspend fun write(what: Said) {
+        // A line that's too long for the screen would lose its end
+        withTimeoutOrNull(2_000) { while (!sized) delay(50) }
+        val text = Lines.wrap(what.text(connection.app), if (sized) emulator.dimensions.columns else NARROW)
+        emulator.writeInput("\r\n${text.joinToString("\r\n")}\r\n".toByteArray())
+    }
+
+    private suspend fun shell(client: SshClient) {
         connection.opening.lock()
         var locked = true
         val free = {
@@ -92,19 +164,10 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
             val session = client.openSession() ?: throw Problem(R.string.problem_no_terminal)
             try {
                 val size = emulator.dimensions
-                if (!session.requestPty(connection.host.terminal ?: connection.app.settings.terminal, size.columns, size.rows, size.widthPixels, size.heightPixels)) throw Problem(R.string.problem_no_terminal)
+                if (!session.requestPty(terminal, size.columns, size.rows, size.widthPixels, size.heightPixels)) throw Problem(R.string.problem_no_terminal)
                 val fine = if (folder == null) session.requestShell() else session.requestExec(Where.shellIn(folder))
                 if (!fine) throw Problem(R.string.problem_no_terminal)
-                written = 0
-                running = true
-                coroutineScope {
-                    launch {
-                        for (data in outgoing) {
-                            connection.typed()
-                            session.write(data)
-                        }
-                    }
-                    launch { for (new in sizes) session.resizeTerminal(new.columns, new.rows, new.widthPixels, new.heightPixels) }
+                talk(Shell(session), shared = true, Letters(letters)) {
                     launch { for (data in session.stderr) emulator.writeInput(data) }
                     launch {
                         try {
@@ -113,22 +176,9 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
                             free()
                         }
                     }
-                    // In the others it would only be there once more. With tmux, they'd all show the same
-                    connection.host.start?.takeIf { first && it.isNotBlank() }?.let { launch { begin(session, it) } }
-                    // It could have changed while all that was going on
-                    sizes.trySend(emulator.dimensions)
-                    for (data in session.stdout) {
-                        written = SystemClock.uptimeMillis()
-                        connection.heard()
-                        paste.watch(data)
-                        emulator.writeInput(data)
-                    }
-                    running = false
-                    ended(client, session)
-                    coroutineContext.cancelChildren()
                 }
+                ended(client, session)
             } finally {
-                running = false
                 process = null
                 session.close()
             }
@@ -137,12 +187,146 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
         }
     }
 
-    /** The prompt comes first. What's entered before that would be on the screen twice */
-    private suspend fun begin(session: SshSession, command: String) {
-        withTimeoutOrNull(5_000) {
-            while (written == 0L || SystemClock.uptimeMillis() - written < 400) delay(100)
+    /** It logs in with SSH and starts Mosh there. From then on, only Mosh is needed */
+    private suspend fun mosh(client: SshClient) {
+        val said = connection.mosh(client, folder)
+        val answer = Mosh.read(said)
+        // The same address the other connection has. A name could lead to another server
+        val address = client.remoteAddress?.address?.hostAddress
+        if (answer == null || address == null) {
+            Log.i(Connection.TAG, "No Mosh: $said")
+            val why = said.lines().lastOrNull { it.isNotBlank() }?.trim()
+            write(if (why == null) Said(R.string.no_mosh) else Said(R.string.no_mosh_why, why))
+            shell(client)
+            return
         }
-        session.write((command.trim() + "\r").toByteArray())
+        connection.app.phone.prepare()
+        val begun = SystemClock.elapsedRealtime()
+        val program = connection.app.phone.mosh(address, answer, Settings.TERMINALS.first(), emulator.dimensions)
+        try {
+            apart(true)
+            talk(program, shared = false, Letters(null)) {
+                launch { process = answer.process?.let { connection.child(it) } }
+            }
+            finished(program, begun)
+        } finally {
+            apart(false)
+            process = null
+            program.close()
+        }
+    }
+
+    private suspend fun telnet(line: TelnetLine) {
+        line.echo = { emulator.writeInput(it) }
+        val begun = SystemClock.elapsedRealtime()
+        try {
+            talk(line, shared = false, Letters(letters))
+        } finally {
+            line.close()
+        }
+        val broken = line.broken
+        val now = SystemClock.elapsedRealtime()
+        withContext(Dispatchers.Main) {
+            when {
+                broken != null -> connection.broke(Said(R.string.problem_lost))
+                // Nobody has typed "exit" or something like that, so it was the server's idea. Many old ones do that when
+                // it's quiet for a while, and some only say why they don't want anybody. That should stay on the screen
+                now - begun < BRIEF || now - typed > BRIEF -> connection.broke(Said(R.string.problem_hung_up))
+                else -> scope.launch { connection.close(this@Tab) }
+            }
+        }
+    }
+
+    /** On the phone itself */
+    private suspend fun phone() {
+        connection.app.phone.prepare()
+        val begun = SystemClock.elapsedRealtime()
+        val program = connection.app.phone.shell(folder, Settings.TERMINALS.first(), emulator.dimensions)
+        this.program = program
+        try {
+            talk(program, shared = false, Letters(null))
+            finished(program, begun)
+        } finally {
+            this.program = null
+            program.close()
+        }
+    }
+
+    /** A program on the phone has ended. Usually because somebody wanted that */
+    private suspend fun finished(program: Program, begun: Long) {
+        val exit = withTimeoutOrNull(3_000) { program.exit.await() }
+        if (exit != 0 && SystemClock.elapsedRealtime() - begun < BRIEF) {
+            fail(Said(R.string.problem_ended, exit ?: 0))
+        } else {
+            withContext(Dispatchers.Main) { scope.launch { connection.close(this@Tab) } }
+        }
+    }
+
+    private fun apart(now: Boolean) {
+        apart.value = now
+        connection.apart.value = connection.tabs.value.any { it.apart.value }
+    }
+
+    /** What the server is told about it */
+    private val terminal get() = connection.host.terminal ?: connection.app.settings.terminal
+    private val letters get() = connection.host.letters ?: connection.app.settings.letters
+
+    /**
+     * Connects the terminal with whatever is at the other end, until that has nothing more to say.
+     *
+     * @param shared if it's part of the connection, so it shows that this one is fine
+     * @param more what else goes on in the meantime
+     */
+    private suspend fun talk(line: Line, shared: Boolean, letters: Letters, more: CoroutineScope.() -> Unit = { }) {
+        written = 0
+        running = true
+        try {
+            coroutineScope {
+                launch {
+                    for (data in outgoing) {
+                        typed = SystemClock.elapsedRealtime()
+                        if (shared) connection.typed()
+                        line.write(letters.outgoing(data))
+                    }
+                }
+                launch { for (new in sizes) line.resize(new) }
+                more()
+                // In the others it would only be there once more. With tmux, they'd all show the same
+                val start = connection.host.start?.takeIf { first && it.isNotBlank() }
+                if (start != null || then != null) {
+                    launch {
+                        quiet()
+                        if (start != null) line.write(letters.outgoing((start.trim() + "\r").toByteArray()))
+                        then?.let {
+                            then = null
+                            if (start != null) quiet()
+                            enter(it)
+                        }
+                    }
+                }
+                // It could have changed while all that was going on
+                sizes.trySend(emulator.dimensions)
+                for (data in line.says) {
+                    written = SystemClock.uptimeMillis()
+                    if (shared) connection.heard()
+                    val text = letters.incoming(data)
+                    paste.watch(text)
+                    emulator.writeInput(text)
+                }
+                running = false
+                coroutineContext.cancelChildren()
+            }
+        } finally {
+            running = false
+        }
+    }
+
+    /** The prompt comes first. What's entered before that would be on the screen twice */
+    private suspend fun quiet() {
+        val since = SystemClock.uptimeMillis()
+        withTimeoutOrNull(5_000) {
+            while (written < since - 400 || SystemClock.uptimeMillis() - written < 400) delay(100)
+        }
     }
 
     /** It takes the server a moment to get the shell going */
@@ -173,6 +357,7 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
 
     /** Which folder it's in, or null if there's no way to know */
     suspend fun place(): Where.Place? {
+        program?.let { return it.folder()?.let { folder -> Where.Place(folder, true) } }
         val process = process ?: return null
         return connection.run(Where.place(process))?.let(Where::readPlace)
     }
@@ -189,6 +374,12 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
     }
 
     private companion object {
+        /** What ends sooner than that didn't really begin */
+        const val BRIEF = 5_000L
+
+        /** This fits everywhere */
+        const val NARROW = 40
+
         // Out of the full screen, no marks for pasting, no mouse, usual arrow keys, cursor on, usual colours
         const val RESET = "\u001b[?1049l\u001b[?2004l\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1006l\u001b[?1l\u001b>\u001b[?25h\u001b[0m\r\n"
     }

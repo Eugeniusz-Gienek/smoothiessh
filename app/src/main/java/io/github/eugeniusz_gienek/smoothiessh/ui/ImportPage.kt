@@ -57,6 +57,7 @@ import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.JuiceSsh
 import io.github.eugeniusz_gienek.smoothiessh.Key
+import io.github.eugeniusz_gienek.smoothiessh.Kind
 import io.github.eugeniusz_gienek.smoothiessh.Problem
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Said
@@ -117,7 +118,13 @@ fun ImportPage(app: App, go: Navigation) {
                     TextButton({ chosen = if (whole) chosen - shown.map { it.id }.toSet() else chosen + shown.map { it.id } }) {
                         Text(stringResource(if (whole) R.string.select_none else R.string.select_all))
                     }
-                    Button({ choosing = true }, Modifier.weight(1f), enabled = now.isNotEmpty()) {
+                    Button({
+                        // With Telnet one logs in in the terminal, so there's nothing to know about these
+                        val (ssh, telnet) = now.partition { it.kind.own?.ssh == true }
+                        app.store.add(telnet.associate { it.host("", null, null) to it.groups })
+                        chosen = chosen - telnet.map { it.id }.toSet()
+                        choosing = ssh.isNotEmpty()
+                    }, Modifier.weight(1f), enabled = now.isNotEmpty()) {
                         Text(pluralStringResource(R.plurals.import_these, now.size, now.size))
                     }
                 }
@@ -163,7 +170,7 @@ fun ImportPage(app: App, go: Navigation) {
                 heading(there, R.string.import_there)
                 items(there, { it.id }) { Line(it.name, about(it)) }
                 heading(others, R.string.import_others)
-                items(others, { it.id }) { Line(it.name, if (it.kind == JuiceSsh.Kind.TELNET) "Telnet · ${it.address}" else null) }
+                items(others, { it.id }) { Line(it.name, null) }
             }
         }
     }
@@ -195,8 +202,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.heading(servers: List
     }
 }
 
-internal fun about(server: JuiceSsh.Server) =
-    (listOf(server.address + if (server.port == 22) "" else ":${server.port}") + server.groups).joinToString(" · ")
+internal fun about(server: JuiceSsh.Server): String {
+    val kind = server.kind.own ?: Kind.SSH
+    return (listOfNotNull(kind.label.takeIf { kind != Kind.SSH }, server.address + if (server.port == kind.port) "" else ":${server.port}") + server.groups).joinToString(" · ")
+}
 
 /**
  * JuiceSSH keeps to itself how it logs in. Either it does that once more for us, or somebody has to know.

@@ -23,12 +23,43 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  # BusyBox, nano and Mosh for the phone, see native/build.sh. They're only built when something about that changes
+  NATIVE: |
+    app/src/main/jniLibs
+    app/src/main/assets/terminal
+    native/build/sources
+
 jobs:
+  native:
+    name: Native parts
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: echo "key=native-${{ hashFiles('native/*') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ${{ env.NATIVE }}
+          key: ${{ steps.key.outputs.key }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: native/build.sh
+
   build:
     name: Build, lint and tests
+    needs: native
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.NATIVE }}
+          key: ${{ needs.native.outputs.key }}
+          fail-on-cache-miss: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,8 +84,9 @@ jobs:
 
   phone:
     name: On a phone, with a server, Android ${{ matrix.android }}
+    needs: native
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +100,11 @@ jobs:
             target: google_apis
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.NATIVE }}
+          key: ${{ needs.native.outputs.key }}
+          fail-on-cache-miss: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -107,7 +144,7 @@ jobs:
 
   signed:
     name: Signed APK
-    needs: build
+    needs: [native, build]
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -124,6 +161,12 @@ jobs:
           echo "::warning::No signing secrets (SMOOTHIESSH_KEYSTORE_BASE64, SMOOTHIESSH_KEYSTORE_PASSWORD), so no signed APK"
       - uses: actions/checkout@v4
         if: steps.key.outputs.there
+      - uses: actions/cache/restore@v4
+        if: steps.key.outputs.there
+        with:
+          path: ${{ env.NATIVE }}
+          key: ${{ needs.native.outputs.key }}
+          fail-on-cache-miss: true
       - uses: actions/setup-java@v4
         if: steps.key.outputs.there
         with:
@@ -150,7 +193,9 @@ jobs:
           suffix=""
           [ "$GITHUB_REF_TYPE" = tag ] || suffix="-${GITHUB_SHA::7}"
           cp app/build/outputs/apk/release/app-release.apk "out/smoothiessh-${name}${suffix}.apk"
-          (cd out && sha256sum *.apk > SHA256SUMS)
+          # The sources of the programs in it that aren't ours. Their licences want them to be next to it
+          tar -cJf "out/smoothiessh-${name}${suffix}-programs-src.tar.xz" -C native/build sources
+          (cd out && sha256sum smoothiessh-* > SHA256SUMS)
           # The README says which key it is, and that has to be true
           key=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs out/*.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | head -n 1)
           echo "Signed with $key"

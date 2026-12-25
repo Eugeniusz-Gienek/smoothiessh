@@ -34,7 +34,7 @@ Both permissions are of the kind Android asks the user about, so request them fi
 
 `content://io.github.eugeniusz_gienek.smoothiessh.api.v1/` has three tables, only for reading:
 
-- `connections`: `id`, `modified`, `nickname`, `address`, `port`, `type` (always 0, SSH). `modified` is always 0.
+- `connections`: `id`, `modified`, `nickname`, `address`, `port`, `type` (always 0, SSH; servers with Telnet are left out, as nobody can run commands there). `modified` is always 0.
 - `connectiongroups`: `id`, `modified`, `name`
 - `connectiongroupmemberships`: `id`, `modified`, `group_id`, `connection_id`
 

@@ -38,7 +38,8 @@ class DoorProvider : ContentProvider() {
         database.execSQL("CREATE TABLE connection (id TEXT, modified INTEGER, nickname TEXT, address TEXT, port INTEGER, type INTEGER)")
         database.execSQL("CREATE TABLE connectiongroup (id TEXT, modified INTEGER, name TEXT)")
         database.execSQL("CREATE TABLE connectiongroupmembership (id TEXT, modified INTEGER, group_id TEXT, connection_id TEXT)")
-        for (host in saved.hosts) {
+        // Those that can't run commands would be of no use to them
+        for (host in saved.hosts) if (host.kind.ssh) {
             database.execSQL("INSERT INTO connection VALUES (?, 0, ?, ?, ?, 0)", arrayOf<Any>(host.id, host.name, host.address, host.port))
         }
         for (group in saved.groups) {

@@ -4,6 +4,7 @@
 
     <permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS" android:label="JuiceSSH Connections (read-only)" android:protectionLevel="dangerous" />
     <permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" android:label="JuiceSSH Connection Groups (read-only)" android:protectionLevel="dangerous" />
+    <permission android:name="com.sonelli.juicessh.api.v1.permission.READ_SNIPPETS" android:label="JuiceSSH Snippets (read-only)" android:protectionLevel="dangerous" />
 
     <permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" android:label="JuiceSSH Open Sessions" android:protectionLevel="dangerous" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -20,12 +21,23 @@
             android:name="io.github.eugeniusz_gienek.smoothiessh.Visitor"
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name="io.github.eugeniusz_gienek.smoothiessh.Opener"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name="io.github.eugeniusz_gienek.smoothiessh.HomeScreen"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="io.github.eugeniusz_gienek.home"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <provider
             android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedJuiceSsh"
             android:authorities="com.sonelli.juicessh.api.v1"
             android:exported="true"
             android:readPermission="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS">
             <path-permission android:pathPrefix="/connectiongroup" android:readPermission="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" />
+            <path-permission android:pathPrefix="/snippets" android:readPermission="com.sonelli.juicessh.api.v1.permission.READ_SNIPPETS" />
         </provider>
         <service
             android:name="io.github.eugeniusz_gienek.smoothiessh.PretendedSessions$Commands"

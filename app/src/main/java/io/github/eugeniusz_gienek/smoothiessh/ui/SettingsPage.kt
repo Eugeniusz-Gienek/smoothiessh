@@ -2,8 +2,11 @@ package io.github.eugeniusz_gienek.smoothiessh.ui
 
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
+import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,21 +53,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
 import io.github.eugeniusz_gienek.smoothiessh.Family
 import io.github.eugeniusz_gienek.smoothiessh.Language
+import io.github.eugeniusz_gienek.smoothiessh.Letters
 import io.github.eugeniusz_gienek.smoothiessh.Locking
 import io.github.eugeniusz_gienek.smoothiessh.Look
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Night
+import io.github.eugeniusz_gienek.smoothiessh.Phone
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Settings
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 @Composable
 fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settings), go::back) { inside ->
@@ -77,6 +85,8 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
     // Not only to open it: whoever turns it on should know that it works, and nobody else should turn it off
     val owner = rememberOwner(stringResource(R.string.lock_who), stringResource(R.string.lock_who_more)) { lock?.let { settings.lock = it } }
     fun Modifier.named(id: Int) = padding(horizontal = 20.dp).semantics { contentDescription = names.getValue(id) }
+    // From a terminal, it would stay
+    NoKeyboard()
     Column(Modifier.padding(inside).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Title(stringResource(R.string.look))
         Pick(
@@ -121,6 +131,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
             if (it == Bell.NOTIFY) activity?.askForNotifications()
         }
         Pick(stringResource(R.string.terminal_type), Settings.TERMINALS, settings.terminal, { it }, more = stringResource(R.string.terminal_type_more)) { settings.terminal = it }
+        Pick(stringResource(R.string.letters), Letters.ALL, settings.letters, { lettersName(it) }, more = stringResource(R.string.letters_more)) { settings.letters = it }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.margin), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.margin_now, settings.margin), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -141,6 +152,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
                 }
             }
         }
+        PhoneSettings(app)
         Title(stringResource(R.string.lock))
         val open = settings.lock != Locking.OFF && !app.lock.possible
         Pick(
@@ -163,12 +175,44 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         )
         Line(stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_more), Modifier.clickable { go.go(Page.RESTORE) })
         Title(stringResource(R.string.guests))
+        OnOff(stringResource(R.string.shelf), stringResource(R.string.shelf_more), settings.shelf) { settings.shelf = it }
         Line(stringResource(R.string.guests_page), stringResource(R.string.guests_page_more), Modifier.clickable { go.go(Page.GUESTS) })
         Title(stringResource(R.string.about, BuildConfig.VERSION_NAME), stringResource(R.string.about_more))
+        Line(stringResource(R.string.licences), null, Modifier.clickable { go.go(Page.LICENCES) })
     }
     if (lockMissing) {
         Ask(stringResource(R.string.lock_missing), stringResource(R.string.lock_missing_more), stringResource(R.string.lock_missing_set), { lockMissing = false }) {
             runCatching { activity?.startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }
+        }
+    }
+}
+
+/** About the terminal of the phone itself */
+@Composable
+private fun PhoneSettings(app: App) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var whole by remember { mutableStateOf(app.phone.wholeStorage) }
+    fun look() {
+        whole = app.phone.wholeStorage
+        scope.launch { app.phone.storageChanged() }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { look() }
+    // It's decided on a page of Android
+    LifecycleResumeEffect(Unit) {
+        look()
+        onPauseOrDispose { }
+    }
+    Title(stringResource(R.string.phone_terminal), stringResource(R.string.phone_terminal_more))
+    OnOff(stringResource(R.string.phone_listed), stringResource(R.string.phone_listed_more), app.settings.phoneListed) { app.settings.phoneListed = it }
+    OnOff(stringResource(R.string.phone_storage), stringResource(R.string.phone_storage_more, "~/" + Phone.STORAGE), whole) {
+        val own = "package:${context.packageName}".toUri()
+        app.lock.errand()
+        when {
+            Build.VERSION.SDK_INT >= 30 -> runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, own)) }
+                .onFailure { runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
+            whole -> context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, own))
+            else -> permission.launch(Phone.STORAGE_PERMISSIONS)
         }
     }
 }

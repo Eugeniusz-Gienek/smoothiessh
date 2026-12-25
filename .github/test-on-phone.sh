@@ -9,10 +9,19 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb logcat -G 16M; adb logcat -c
 mkdir -p pictures
-adb shell am instrument -w -r -e timeout_msec 420000 $app.test/androidx.test.runner.AndroidJUnitRunner | tee tests.txt
+# Only some of them, to get somewhere faster on a branch
+only=(); [ -f .github/only ] && only=(-e class "$(cat .github/only)")
+adb shell am instrument -w -r -e timeout_msec 420000 "${only[@]}" $app.test/androidx.test.runner.AndroidJUnitRunner | tee tests.txt
 adb pull /sdcard/Android/data/$app/files/pictures/. pictures/ || true
 adb logcat -d -v time SmoothieSSH:V SmoothieSSHTest:V AndroidRuntime:E '*:S' > pictures/log.txt || true
 grep 'MB/s' pictures/log.txt
+if [ ${#only[@]} -gt 0 ]; then
+    echo "::group::Pictures"
+    for picture in pictures/*.webp; do echo "PICTURE $(basename "$picture") $(base64 -w0 "$picture")"; done
+    echo "::endgroup::"
+    echo "::group::Log"; tail -n 400 pictures/log.txt; echo "::endgroup::"
+    grep -q '^OK (' tests.txt; exit
+fi
 # The backup the tests have made. The original age has to be able to open it, with the password from there
 mkdir -p backup && adb pull "$(adb shell 'ls /sdcard/Download/smoothiessh-*.age' | head -n 1 | tr -d '\r')" backup/backup.age
 python3 .github/open-backup.py backup/backup.age 'correct horse 7' > backup/backup.json

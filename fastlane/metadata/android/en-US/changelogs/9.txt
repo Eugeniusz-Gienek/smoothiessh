@@ -1,0 +1,9 @@
+Everything that was still missing from JuiceSSH, and more:
+- Mosh and Telnet
+- Port forwarding, also as a SOCKS5 proxy
+- Snippets, also from JuiceSSH
+- Widgets
+- Files as root, with sudo
+- Your servers in Android's file picker, for all other apps
+- A terminal of the phone itself with nano, vi and many small tools
+- Other encodings than UTF-8 for old servers

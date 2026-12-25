@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -69,6 +72,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Said
@@ -183,6 +187,18 @@ fun Ask(title: String, text: String, yes: String, no: () -> Unit, danger: Boolea
             click()
         }) { Text(yes, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
     },
+    dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
+)
+
+/** One with several fields. It gets smaller when the keyboard is there, so its buttons can always be seen */
+@Composable
+fun FormDialog(title: String, no: () -> Unit, yes: @Composable () -> Unit, form: @Composable ColumnScope.() -> Unit) = AlertDialog(
+    onDismissRequest = no,
+    modifier = Modifier.imePadding(),
+    properties = DialogProperties(decorFitsSystemWindows = false),
+    title = { Text(title) },
+    text = { Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), content = form) },
+    confirmButton = yes,
     dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
 )
 

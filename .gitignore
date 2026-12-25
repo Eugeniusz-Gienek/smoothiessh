@@ -14,3 +14,8 @@ local.properties
 
 .DS_Store
 *~
+
+# Built by native/build.sh
+/native/build
+/app/src/main/jniLibs
+/app/src/main/assets/terminal

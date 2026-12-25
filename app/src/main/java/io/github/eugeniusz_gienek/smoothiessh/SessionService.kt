@@ -13,8 +13,8 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -53,7 +53,7 @@ class SessionService : Service() {
     }
 
     /** Something new whenever one of them breaks or comes back */
-    private fun states(own: List<Connection>): Flow<Any> = if (own.isEmpty()) flowOf(own) else combine(own.map { it.state }) { it.toList() }
+    private fun states(own: List<Connection>): Flow<Any> = if (own.isEmpty()) flowOf(own) else combine(own.flatMap { listOf(it.state, it.apart) }) { it.toList() }
 
     override fun onDestroy() {
         watching?.cancel()
@@ -62,7 +62,7 @@ class SessionService : Service() {
 
     private fun notification(own: List<Connection>, guests: List<Door.Guest>): Notification {
         val all = own.map { it.host.title } + guests.map { app.getString(R.string.notification_guest, it.connection.host.title, it.who) }
-        val returning = own.isNotEmpty() && own.all { it.state.value is Connection.State.Returning }
+        val returning = own.isNotEmpty() && own.all { it.state.value is Connection.State.Returning && !it.apart.value }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, app.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )

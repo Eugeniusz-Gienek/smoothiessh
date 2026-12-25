@@ -14,9 +14,11 @@ No ads, no account, no tracking.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="160" alt="Servers in groups">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="A config pasted into nano">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Files, in the folder of the terminal">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="htop on an amber monitor">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Midnight Commander in DOS blue">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Settings with all the colours">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="nano on the phone itself">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Port forwarding">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="htop on an amber monitor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="160" alt="Midnight Commander in DOS blue">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="160" alt="Settings with all the colours">
 </p>
 
 ## What it does
@@ -24,12 +26,19 @@ No ads, no account, no tracking.
 - **Pasting that works**: a config with twenty lines ends up in nano or vim as it was, no strange commands, no staircase. It doesn't matter if it comes from the paste button or from the clipboard of your keyboard, and there's nothing to set up
 - **Files right where you are**: one tap opens the file manager in the folder your terminal is in, even inside of tmux. Save files to the phone, open them, send them to another app, or put files from the phone there. Other apps can share to SmoothieSSH, too
 - **One login for everything**: several terminals and the files share the same connection
+- **Mosh and Telnet**, not only SSH. With Mosh the terminal doesn't care about the tunnel, the other network or a night in your pocket, see [below](#mosh)
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
 - **Coming from JuiceSSH?** It brings your servers over, and JuiceSSH can open the door for it: see [below](#moving-from-juicessh)
+- **Port forwarding** in both directions, and a SOCKS5 proxy for apps that can use one. A web page that's only open behind the server is one tap away
+- **Files as root**: if you may use `sudo` on the server, so can the file manager
+- **Snippets** for the commands you need again and again. The ones from JuiceSSH come along
+- **A terminal of the phone itself**, without any server, with nano, vi and a lot of small tools. Its files are there for your other apps, too, see [below](#the-terminal-of-the-phone)
+- **Your servers in Android's file picker**: other apps can open a file on a server and save it there, as if it were on the phone
+- **Widgets**: all servers or a group of them, or a single one that runs a snippet if you like
 - **Groups** for your servers, and one server can be in several of them. The ones from JuiceSSH come along
 - A long press is the right mouse button: paste, copy, select
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
-- Some servers want another terminal type (`linux`, `vt100` and so on), so you can choose one for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
+- Some servers want another terminal type (`linux`, `vt100` and so on) or never heard of UTF-8, so you can choose that for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
 - It comes in raspberry, blueberry, kiwi, mango, blackcurrant, liquorice or the colours of your wallpaper, light, dark or really black, and the text can be bigger or smaller
 - **Retro colours**, too, for the app and for the terminal: a green, amber or white monitor, DOS blue, an old home computer, teletext, cyan and magenta, or a pocket LCD
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
@@ -38,10 +47,10 @@ No ads, no account, no tracking.
 - **App lock**: fingerprint, face or the PIN of your phone, at once or after a while in other apps. Connections stay open meanwhile
 - Search in your servers, by name, address, user or group
 - It speaks several languages, and it doesn't have to be the one of your phone
-- **Backup**: servers, passwords, keys, groups and settings in one file that's locked with your password, see [below](#backup)
+- **Backup**: servers, passwords, keys, groups, snippets and settings in one file that's locked with your password, see [below](#backup)
 - Asks if a server is new and warns you if it's suddenly another one
 
-Not in it: Mosh, Telnet, a terminal of the phone itself, port forwarding, snippets. I never used those in JuiceSSH. If you miss one of them, open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues).
+If there's something in JuiceSSH that you miss here, open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues).
 
 Nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). See [PRIVACY.md](PRIVACY.md).
 
@@ -75,7 +84,7 @@ Or on a computer: `apksigner verify --print-certs smoothiessh-*.apk` should show
 
 Nothing is typed into your terminal and nothing gets installed on the server. SmoothieSSH runs a small command next to the terminal over the same connection, and Linux tells it where your shell is. It works with OpenSSH and BusyBox. With `sudo -i` or `su` the terminal belongs to another user and Linux keeps that to itself, so you get the folder where you started that.
 
-The file manager can do what the user you log in with can do, not more.
+The file manager can do what the user you log in with can do, not more. If that one may use `sudo`, there's "As root (sudo)" in the menu of the file manager. It starts the server's own `sftp-server` with sudo, over the same connection, and nothing has to be set up for that. If sudo wants a password, it tries the one you log in with and asks you if that's not it. The word "root" stays at the top as long as you are.
 
 ## Staying connected
 
@@ -85,6 +94,30 @@ The command is typed into the first terminal of a connection, also after it came
 
 SmoothieSSH asks the server every half minute if it's still there, and right away when the phone gets into another network or when you come back to the app. If it has to log in again, it uses what's saved for this server. A password you only typed in is kept in the phone's memory until you disconnect, but never written down. If there's something else to enter, like a code, it waits until you look at that server. You can turn all of that off in the settings.
 
+## Mosh
+
+[Mosh](https://mosh.org) logs in with SSH, starts its own little server there and then talks to that one over UDP. Change the network, lose it for an hour, put the phone away: the terminal is still there. What you type shows up at once, even on a slow connection.
+
+The server needs `mosh-server` (it's in the package `mosh` nearly everywhere), and its firewall has to let UDP through, usually ports 60000 to 61000. You can choose other ones for a server. If Mosh doesn't start, you get a usual SSH terminal and it says why. If there's a blue line at the top about nothing being received, it's the firewall.
+
+Files and port forwarding still need SSH. That connection stays open next to it and comes back by itself.
+
+Two things that Mosh can't do, wherever you use it: scroll back, and forward the agent. For the first one there's tmux again.
+
+## The terminal of the phone
+
+It's in the menu of the first page. There's a shell with nano, vi, less, grep, sed, awk, tar, diff and about 120 other small tools ([BusyBox](https://busybox.net)), plus everything Android itself has. No root, no packages to install, it's not a Linux distribution. For that, there's [Termux](https://termux.dev).
+
+It has its own folder, and you can get to the files in there from everywhere: in Android's app "Files" and in every file picker it's "This phone's terminal", under SmoothieSSH. If you want it the other way round, so the terminal sees the downloads, photos and so on of the phone, turn on "All files of the phone" in the settings. Android asks you about that, and then they're in `~/storage`.
+
+## Files for other apps
+
+In Android's file picker, SmoothieSSH has a place called "Servers". Pick a file there, and another app can edit it and save it back to the server. That app only gets this one file and never knows anything about the server.
+
+It logs in by itself for that, so the password has to be saved or it has to be a key. When an app saves something, SmoothieSSH takes care of it until it's really on the server, also if the network is gone for a moment. If the server doesn't want it, you get a notification, and the file is in the folder of the phone's terminal, under "Not saved". Nothing gets lost.
+
+With the app lock on, it's locked, too. If you don't want any of that, turn it off in the settings.
+
 ## Moving from JuiceSSH
 
 JuiceSSH tells other apps the names and addresses of your servers, but never how you log in there. That's good, but not when you have fifty of them. So there are two ways:
@@ -92,7 +125,9 @@ JuiceSSH tells other apps the names and addresses of your servers, but never how
 - **With a key of its own.** You pick the servers. JuiceSSH opens them one after another and logs in as always, and SmoothieSSH runs one command there: it adds one line to `~/.ssh/authorized_keys`, the same thing `ssh-copy-id` does. Then it tries to log in by itself and tells you for every server if that works. You see the line before anything happens. Your passwords and keys never leave JuiceSSH, and it notes in its plugin log what was done.
 - **You enter the login**, once for all the servers that have the same one.
 
-If you don't want the key on a server any more, delete the line that ends with `SmoothieSSH` from `~/.ssh/authorized_keys` there. JuiceSSH can't run commands over Mosh, so for those servers only the second way works.
+If you don't want the key on a server any more, delete the line that ends with `SmoothieSSH` from `~/.ssh/authorized_keys` there. JuiceSSH can't run commands over Mosh, so for those servers only the second way works. They're Mosh servers here, too, and the ones with Telnet come along as well.
+
+Your snippets have their own button, on the page "Snippets".
 
 ## Backup
 
@@ -114,7 +149,7 @@ With agent forwarding, about one in twelve logins from one server to the next wa
 
 ## Building
 
-`./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.
+First `native/build.sh`, once: it builds BusyBox, nano and the small part that starts them, and fetches Mosh from ConnectBot. It needs Linux and the Android NDK and takes a few minutes. Then `./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.
 
 ## Bugs and ideas
 
@@ -122,4 +157,6 @@ Please open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues). 
 
 ## Licence
 
-[Apache License 2.0](LICENSE.txt). SSH and the terminal come from [ConnectBot](https://connectbot.org)'s libraries [cbssh](https://github.com/connectbot/cbssh) and [termlib](https://github.com/connectbot/termlib), and the interface to JuiceSSH from its [plugin library](https://github.com/Sonelli/juicessh-pluginlibrary), see [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE.txt). SSH and the terminal come from [ConnectBot](https://connectbot.org)'s libraries [cbssh](https://github.com/connectbot/cbssh) and [termlib](https://github.com/connectbot/termlib), and the interface to JuiceSSH from its [plugin library](https://github.com/Sonelli/juicessh-pluginlibrary).
+
+Three programs that aren't mine are in the APK and run on their own: BusyBox (GPL 2), nano and Mosh (GPL 3). Their sources, with the script that builds them, are attached to every release. See [NOTICE](NOTICE).

@@ -48,6 +48,39 @@ adb shell input keyevent KEYCODE_ENTER
 sleep 2
 picture release-again
 if [ "$(sudo cat /home/tester/release.txt)" != again ]; then echo "::error::The release build doesn't come back"; exit 1; fi
+# The file manager as root
+tap "Files"
+tap "More"
+tap "As root (sudo)"
+tap "root . Kitchen\|root . 10.0.2.2"
+picture release-sudo
+# What isn't Kotlin: the programs of the phone's terminal, and Mosh
+says() { # what the terminal has to say, after a command with spaces as %s
+    adb shell input text "$1"; adb shell input keyevent KEYCODE_ENTER; sleep 2
+    screen | grep -q "$2" || { echo "::error::The terminal doesn't say $2"; picture release-failed; adb logcat -d -v time SmoothieSSH:V AndroidRuntime:E '*:S' | tail -n 60; exit 1; }
+}
+adb shell am force-stop $app
+adb shell am start -W -n $app/.MainActivity
+tap "More"
+tap "Terminal of this phone"
+sleep 3
+says "busybox%secho%sphone-\$\(\(6*7\)\)" phone-42
+picture release-phone
+adb shell am force-stop $app
+adb shell am start -W -n $app/.MainActivity
+tap "Add a server"
+tap "Mosh"
+tap "Address"
+adb shell input text "tester@10.0.2.2:2224"
+adb shell input keyevent KEYCODE_BACK
+tap "Save and connect"
+tap "Yes, connect"
+tap "Password of tester"
+adb shell input text "a%ssecret"
+tap "OK"
+sleep 6
+says "ps%s-o%scomm=%s-p%s\\\$PPID" mosh-server
+picture release-mosh
 # The part that speaks with another app: JuiceSSH, or who pretends to be it, is still there from the tests
 adb shell am force-stop $app
 for what in READ_CONNECTIONS READ_CONNECTION_GROUPS OPEN_SESSIONS; do adb shell pm grant $app com.sonelli.juicessh.api.v1.permission.$what; done

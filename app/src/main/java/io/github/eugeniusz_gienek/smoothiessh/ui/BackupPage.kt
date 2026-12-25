@@ -56,10 +56,11 @@ import kotlinx.coroutines.launch
 
 /** "3 servers, 1 key", without what there's none of. Null if there's nothing at all */
 @Composable
-private fun count(servers: Int, keys: Int, groups: Int): String? = listOfNotNull(
+private fun count(servers: Int, keys: Int, groups: Int, snippets: Int): String? = listOfNotNull(
     if (servers > 0) pluralStringResource(R.plurals.count_servers, servers, servers) else null,
     if (keys > 0) pluralStringResource(R.plurals.count_keys, keys, keys) else null,
     if (groups > 0) pluralStringResource(R.plurals.count_groups, groups, groups) else null,
+    if (snippets > 0) pluralStringResource(R.plurals.count_snippets, snippets, snippets) else null,
 ).joinToString().ifEmpty { null }
 
 /** Everything in one file, locked with a password */
@@ -144,7 +145,7 @@ fun BackupPage(app: App, go: Navigation) {
             problem?.let { Note(it.text()) }
             Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.backup_how), style = MaterialTheme.typography.bodyMedium)
-                saved?.let { all -> count(all.hosts.size, all.keys.size, all.groups.size)?.let { Text(it, style = MaterialTheme.typography.titleMedium) } }
+                saved?.let { all -> count(all.hosts.size, all.keys.size, all.groups.size, all.snippets.size)?.let { Text(it, style = MaterialTheme.typography.titleMedium) } }
                 Text(stringResource(R.string.backup_password_how), style = MaterialTheme.typography.bodyMedium)
                 SecretField(
                     password, { password = it }, stringResource(R.string.backup_password), Modifier.fillMaxWidth(),
@@ -252,7 +253,7 @@ fun RestorePage(app: App, go: Navigation) {
                     val date = DateUtils.formatDateTime(context, opened.made, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
                     Text(stringResource(R.string.backup_from, date), style = MaterialTheme.typography.titleMedium)
                     val all = opened.saved
-                    count(all.hosts.size, all.keys.size, all.groups.size)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    count(all.hosts.size, all.keys.size, all.groups.size, all.snippets.size)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                     if (here.hosts.isEmpty() && here.keys.isEmpty()) {
                         Button({ replace(opened) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_bring)) }
                     } else {
@@ -272,7 +273,7 @@ fun RestorePage(app: App, go: Navigation) {
 @Composable
 private fun Both(here: Saved, backup: Saved, add: () -> Unit, replace: () -> Unit) {
     val together = remember(here, backup) { here.with(backup) }
-    val new = count(together.hosts.size - here.hosts.size, together.keys.size - here.keys.size, together.groups.size - here.groups.size)
+    val new = count(together.hosts.size - here.hosts.size, together.keys.size - here.keys.size, together.groups.size - here.groups.size, together.snippets.size - here.snippets.size)
     if (together == here) {
         Text(stringResource(R.string.backup_nothing_new))
     } else {

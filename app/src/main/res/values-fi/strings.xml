@@ -36,6 +36,101 @@
     <string name="nothing_found">Mitään ei löytynyt</string>
     <string name="nothing_found_more">Haku käy läpi nimet, osoitteet, käyttäjät ja ryhmät.</string>
 
+    <!-- Mosh, Telnet and other encodings -->
+    <string name="mosh_more">SSH kirjautuu, sitten Mosh ottaa ohjat. Kirjoittamasi näkyy heti, ja pääte kestää huonot verkot, verkon vaihtumisen ja pitkät tauot. Palvelimella täytyy olla mosh-server, ja sen palomuurin täytyy päästää UDP läpi (yleensä portit 60000–61000).</string>
+    <string name="telnet_more">Vain vanhoille laitteille, jotka eivät osaa muuta. Mitään ei salata: kuka tahansa matkan varrella voi lukea kaiken, myös salasanasi. Pääte on, mutta tiedostoja ei.</string>
+    <string name="mosh_server">Mosh-palvelimen komento</string>
+    <string name="mosh_server_more">Vain jos palvelin ei löydä sitä itse</string>
+    <string name="mosh_ports">Moshin UDP-portit</string>
+    <string name="mosh_ports_more">Yksi tai useita, kuten 60000:60010. Tyhjä tarkoittaa tavallisia</string>
+    <string name="no_mosh">Moshia ei voitu käynnistää palvelimella, joten tämä on tavallinen SSH-pääte.</string>
+    <string name="no_mosh_why">Moshia ei voitu käynnistää palvelimella, joten tämä on tavallinen SSH-pääte. Se sanoi: %s</string>
+    <string name="letters">Merkistö</string>
+    <string name="letters_more">UTF-8 on oikea melkein kaikkialla. Jos kirjaimet näyttävät vääriltä vanhalla palvelimella, merkistö on toinen</string>
+    <string name="enter_closes">Enter sulkee tämän päätteen.</string>
+
+    <!-- The terminal of the phone itself -->
+    <string name="phone">Tämä puhelin</string>
+    <string name="phone_more">Pääte ilman palvelinta</string>
+    <string name="phone_terminal">Tämän puhelimen pääte</string>
+    <string name="phone_terminal_more">Komentotulkki, jossa on nano, vi, less, grep, awk, tar ja monta muuta pientä työkalua, ilman palvelinta. Sen tiedostot ovat omassa kansiossaan. Muut sovellukset löytävät sen Androidin tiedostovalitsimesta ja Tiedostot-sovelluksesta nimellä SmoothieSSH.</string>
+    <string name="phone_listed">Näytä palvelinten luettelossa</string>
+    <string name="phone_listed_more">Muuten se on siellä vain auki ollessaan. Voit aina käynnistää sen valikosta</string>
+    <string name="phone_storage">Kaikki puhelimen tiedostot</string>
+    <string name="phone_storage_more">Kuvat, lataukset ja niin edelleen, polussa %s. Android kysyy sitä sinulta, ja se koskee vain tätä päätettä</string>
+
+    <!-- Ports that lead somewhere else -->
+    <string name="forwards">Porttien ohjaus</string>
+    <string name="forwards_more">Pääset johonkin, mikä on auki vain palvelimen takana, kuten verkkosivuun tai tietokantaan. Tai toisin päin.</string>
+    <string name="forward_add">Ohjaa portti</string>
+    <string name="forward_edit">Muuta ohjausta</string>
+    <string name="forward_here">Puhelimesta palvelimelle</string>
+    <string name="forward_here_more">Puhelimen portti johtaa osoitteeseen, johon palvelin pääsee</string>
+    <string name="forward_there">Palvelimelta puhelimeen</string>
+    <string name="forward_there_more">Palvelimen portti johtaa osoitteeseen, johon puhelin pääsee</string>
+    <string name="forward_anywhere">Kaikkialle (SOCKS5)</string>
+    <string name="forward_anywhere_more">Välityspalvelinta osaavat sovellukset pääsevät kaikkialle palvelimen kautta</string>
+    <string name="forward_phone">puhelin</string>
+    <string name="forward_server">palvelin</string>
+    <string name="forward_port_phone">Portti puhelimessa</string>
+    <string name="forward_port_server">Portti palvelimella</string>
+    <string name="forward_low">Android sallii vain portit 1024:stä ylöspäin</string>
+    <string name="forward_taken">Tämä portti on jo luettelossa</string>
+    <string name="forward_to_server">Osoite palvelimelta katsottuna</string>
+    <string name="forward_to_phone">Osoite puhelimesta katsottuna</string>
+    <string name="forward_to_port">Portti siellä</string>
+    <string name="forward_begin">Avaa aina</string>
+    <string name="forward_begin_more">Yhdessä yhteyden kanssa</string>
+    <string name="forward_others">Myös muille laitteille</string>
+    <string name="forward_others_here">Kuka tahansa puhelimesi kanssa samassa verkossa voi käyttää sitä</string>
+    <string name="forward_others_there">Kuka tahansa palvelimelle pääsevä voi käyttää sitä, jos palvelin sallii sen (GatewayPorts)</string>
+    <string name="forward_closed">Kiinni</string>
+    <string name="forward_opening">Avataan…</string>
+    <string name="forward_open">Auki</string>
+    <string name="forward_browser">Avaa selaimessa</string>
+
+    <!-- Commands to use again -->
+    <string name="snippets">Pikakomennot</string>
+    <string name="no_snippets">Ei vielä pikakomentoja</string>
+    <string name="no_snippets_more">Tallenna komennot, joita tarvitset yhä uudelleen. Sitten yksi napautus riittää jokaisessa päätteessä.</string>
+    <string name="snippet_add">Lisää pikakomento</string>
+    <string name="snippet_edit">Muuta pikakomentoa</string>
+    <string name="snippet_name">Nimi (valinnainen)</string>
+    <string name="snippet_text">Komento</string>
+    <string name="snippet_enter">Suorita heti</string>
+    <string name="snippet_enter_more">Muuten se vain kirjoitetaan, ja voit vielä muuttaa jotain</string>
+    <string name="delete_snippet">Poistetaanko %s?</string>
+    <string name="snippets_manage">Muuta pikakomentoja</string>
+    <string name="snippets_bring">Tuo pikakomennot JuiceSSH:sta</string>
+    <string name="snippets_brought">Uusia pikakomentoja: %1$d, JuiceSSH:ssa on %2$d</string>
+    <string name="snippets_none_there">JuiceSSH:ssa ei ole pikakomentoja</string>
+    <string name="snippets_not_allowed">Ilman tätä lupaa JuiceSSH ei kerro pikakomentojaan. Voit antaa luvan myös Androidin asetuksissa.</string>
+
+    <!-- Files for other apps, and with the rights of root -->
+    <string name="sudo">Pääkäyttäjänä (sudo)</string>
+    <string name="sudo_title">Sudon salasana</string>
+    <string name="shelf">Palvelinten tiedostot muissa sovelluksissa</string>
+    <string name="shelf_more">Androidin tiedostovalitsin ja Tiedostot-sovellus näyttävät palvelimesi, joten muut sovellukset voivat avata ja tallentaa siellä tiedostoja. Ne saavat vain sen, minkä valitset</string>
+    <string name="shelf_servers">Palvelimet</string>
+    <string name="shelf_phone">Tämän puhelimen pääte</string>
+    <string name="shelf_locked">SmoothieSSH on lukittu</string>
+    <string name="shelf_only_servers">Valitse ensin palvelin</string>
+    <string name="outbox_channel">Tiedostot, joita ei voitu tallentaa</string>
+    <string name="outbox_failed">%1$s ei tallentunut palvelimelle %2$s</string>
+    <string name="outbox_where">Se ei kadonnut: se on nyt tämän puhelimen päätteen kansiossa nimellä %s</string>
+    <string name="outbox_folder">Tallentamatta</string>
+
+    <!-- On the home screen -->
+    <string name="widget_servers">Palvelimet</string>
+    <string name="widget_servers_more">Kaikki palvelimet tai ryhmä, jokainen yhden napautuksen päässä</string>
+    <string name="widget_server">Palvelin</string>
+    <string name="widget_server_more">Avaa yhden palvelimen ja suorittaa siellä halutessasi pikakomennon</string>
+    <string name="widget_choose">Valitse palvelin</string>
+    <string name="widget_which">Mikä palvelin?</string>
+    <string name="widget_which_group">Mitkä palvelimet?</string>
+    <string name="widget_what">Entä sitten?</string>
+    <string name="widget_only_open">Avaa vain pääte</string>
+
     <!-- Groups of servers -->
     <string name="groups">Ryhmät</string>
     <string name="new_group">Uusi ryhmä</string>
@@ -68,7 +163,7 @@
     <string name="import_way_login">Annan kirjautumistiedot itse</string>
     <string name="import_way_login_more">Palvelimille, joilla on samat tiedot. Ota muut sen jälkeen.</string>
     <string name="import_there">Jo täällä</string>
-    <string name="import_others">Jätetty pois, koska ne eivät ole SSH-yhteyksiä</string>
+    <string name="import_others">Puhelin itse. SmoothieSSH:ssa on sille aina pääte</string>
     <plurals name="import_these">
         <item quantity="one">Tuo %d palvelin</item>
         <item quantity="other">Tuo %d palvelinta</item>
@@ -310,7 +405,9 @@
     <string name="colors_teletext">Teksti-TV</string>
     <string name="colors_cga">Syaani ja magenta</string>
     <string name="colors_lcd">Tasku-LCD</string>
-    <string name="about_more">Vapaa ja avoin. SSH ja pääte tulevat ConnectBotin kirjastoista.</string>
+    <string name="about_more">Vapaa ja avoin. SSH ja pääte tulevat ConnectBotin kirjastoista. BusyBox, nano ja Mosh ovat mukana omina ohjelminaan GNU GPL -lisenssillä.</string>
+    <string name="licences">Lisenssit</string>
+    <string name="licences_more">Nämä ohjelmat ovat osa SmoothieSSH:ta, mutta muut ovat tehneet ne. Niiden lähdekoodi on jokaisen julkaisun liitteenä GitHubissa.</string>
 
     <!-- App lock -->
     <string name="lock">Sovelluksen lukitus</string>
@@ -383,6 +480,10 @@
         <item quantity="one">%d ryhmä</item>
         <item quantity="other">%d ryhmää</item>
     </plurals>
+    <plurals name="count_snippets">
+        <item quantity="one">%d pikakomento</item>
+        <item quantity="other">%d pikakomentoa</item>
+    </plurals>
 
     <!-- Other apps -->
     <string name="guests_how">Toinen sovellus voi nähdä palvelintesi nimet, osoitteet ja ryhmät, jos sallit sen Androidissa. Se ei koskaan saa käyttäjänimeä, salasanaa tai avainta. Jos se haluaa kirjautua jonnekin, sinulta kysytään, ja kaikki, mitä se siellä tekee, merkitään tänne.</string>
@@ -414,7 +515,7 @@
     <string name="problem_unknown_host">Tässä osoitteessa ei ole palvelinta. Onko se kirjoitettu oikein, ja onko puhelin verkossa?</string>
     <string name="problem_no_route">Puhelin ei saa yhteyttä tähän palvelimeen. Onko se päällä, ja onko puhelin oikeassa verkossa?</string>
     <string name="problem_no_answer">Palvelin ei vastaa. Onko se päällä, ja onko puhelin oikeassa verkossa?</string>
-    <string name="problem_refused">Palvelin löytyy, mutta tässä portissa ei ole SSH:ta</string>
+    <string name="problem_refused">Palvelin löytyy, mutta mikään ei vastaa tässä portissa</string>
     <string name="problem_lost">Yhteys katkesi</string>
     <string name="problem_not_trusted">Ei yhdistetty, koska palvelimen avainta ei hyväksytty</string>
     <string name="problem_nothing_in_common">Palvelin tuntee vain vanhoja menetelmiä, jotka eivät ole enää turvallisia: %s</string>
@@ -430,5 +531,16 @@
     <string name="problem_server_refused">Palvelin kieltäytyi kertomatta syytä</string>
     <string name="problem_exists">%s on jo olemassa</string>
     <string name="problem_phone_file">Puhelimessa olevaa tiedostoa ei voi avata</string>
+    <string name="problem_phone_not_allowed">Android ei päästä tätä sovellusta sinne</string>
+    <string name="problem_hung_up">Palvelin sulki yhteyden</string>
+    <string name="problem_ended">Se päättyi odottamatta (%d)</string>
+    <string name="problem_forward_here">Puhelimen porttia %d ei voi avata. Ehkä toinen sovellus käyttää sitä jo</string>
+    <string name="problem_forward_there">Palvelin ei avaa porttia %d. Ehkä se on jo varattu tai sitä ei sallita</string>
+    <string name="problem_no_sudo">Et voi käyttää sudoa tällä palvelimella</string>
+    <string name="problem_no_sudo_why">Et voi käyttää sudoa tällä palvelimella. Se sanoo: %s</string>
+    <string name="problem_no_sftp_program">Palvelimella ei ole siihen tarvittavaa ohjelmaa (sftp-server)</string>
+    <string name="problem_sudo_cancelled">Ilman salasanaa kaikki jää ennalleen</string>
+    <string name="problem_server_gone">Tämä palvelin ei ole enää SmoothieSSH:ssa</string>
+    <string name="problem_connect_once">Yhdistä siihen kerran SmoothieSSH:ssa ja anna sen muistaa salasana</string>
     <string name="problem_phone_full">Puhelimessa ei ole tarpeeksi tilaa</string>
 </resources>

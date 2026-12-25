@@ -14,13 +14,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.Host
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
+import io.github.eugeniusz_gienek.smoothiessh.Phone
+import io.github.eugeniusz_gienek.smoothiessh.Snippet
 
 /** The pages of the app, as text so they survive when Android ends the app in the background */
 object Page {
     const val SERVERS = "servers"
     const val KEYS = "keys"
+    const val SNIPPETS = "snippets"
+    const val LICENCES = "licences"
     const val SETTINGS = "settings"
     const val IMPORT = "import"
     const val HANDOVER = "handover"
@@ -63,26 +68,34 @@ fun Main(app: App) {
         if (incoming.isNotEmpty() && !go.now.startsWith(Page.SESSION)) go.home()
     }
 
-    val wanted by app.wanted.collectAsStateWithLifecycle()
-    LaunchedEffect(wanted) {
-        // It may be gone in the meantime
-        if (wanted != null && app.connections.find(wanted) != null && go.now != Page.SESSION + wanted) {
-            go.home()
-            go.go(Page.SESSION + wanted)
-        }
-        app.wanted.value = null
-    }
-
-    fun connect(host: Host) {
-        if (host.user.isEmpty()) {
+    fun connect(host: Host, snippet: Snippet? = null) {
+        if (host.kind.ssh && host.user.isEmpty()) {
             // From JuiceSSH, and not complete yet
             go.go(Page.SERVER + host.id)
             return
         }
-        app.connections.open(host)
+        app.connections.open(host, snippet)
         activity?.askForNotifications()
         go.home()
         go.go(Page.SESSION + host.id)
+    }
+
+    val wanted by app.wanted.collectAsStateWithLifecycle()
+    LaunchedEffect(wanted) {
+        val now = wanted ?: return@LaunchedEffect
+        val host = if (now.server == Phone.ID) app.phone.host() else app.store.ready().hosts.find { it.id == now.server }
+        val snippet = now.snippet?.let { id -> app.store.ready().snippets.find { it.id == id } }
+        val open = app.connections.find(now.server)
+        when {
+            // It may be gone in the meantime
+            open == null && (host == null || !now.connect) -> Unit
+            now.connect && host != null && (snippet != null || open == null || open.state.value !is Connection.State.Connected) -> connect(host, snippet)
+            go.now != Page.SESSION + now.server -> {
+                go.home()
+                go.go(Page.SESSION + now.server)
+            }
+        }
+        app.wanted.value = null
     }
 
     BackHandler(go.deep) { go.back() }
@@ -90,6 +103,8 @@ fun Main(app: App) {
         val page = go.now
         when {
             page == Page.KEYS -> KeysPage(app, go)
+            page == Page.LICENCES -> LicencesPage(app, go)
+            page == Page.SNIPPETS -> SnippetsPage(app, go)
             page == Page.SETTINGS -> SettingsPage(app, go)
             page == Page.IMPORT -> ImportPage(app, go)
             page == Page.HANDOVER -> HandoverPage(app, go)
@@ -97,12 +112,12 @@ fun Main(app: App) {
             page == Page.BACKUP -> BackupPage(app, go)
             page == Page.RESTORE -> RestorePage(app, go)
             page.startsWith(Page.GROUP) -> GroupPage(app, go, page.removePrefix(Page.GROUP))
-            page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER), ::connect)
+            page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER)) { connect(it) }
             page.startsWith(Page.SESSION) -> {
                 val connection = connections.find { it.host.id == page.removePrefix(Page.SESSION) }
                 if (connection != null) SessionPage(app, go, connection) else LaunchedEffect(page) { go.home() }
             }
-            else -> ServersPage(app, go, ::connect)
+            else -> ServersPage(app, go) { connect(it) }
         }
     }
 }

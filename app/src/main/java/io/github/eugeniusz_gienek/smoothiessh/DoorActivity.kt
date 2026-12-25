@@ -59,7 +59,7 @@ class DoorActivity : OwnActivity() {
             }
         }
         lifecycleScope.launch {
-            val found = app.store.ready().hosts.find { it.id == id }
+            val found = app.store.ready().hosts.find { it.id == id && it.kind.ssh }
             host = found
             if (found == null) finish() else if (app.door.trusts(packageName)) login(who, uid)
         }

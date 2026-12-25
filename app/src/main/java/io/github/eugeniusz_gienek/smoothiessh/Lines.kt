@@ -28,8 +28,20 @@ class Lines(private val line: (String) -> Unit) {
         open.reset()
     }
 
-    private companion object {
-        const val LF: Byte = 10
-        const val LONGEST = 64 * 1024
+    companion object {
+        private const val LF: Byte = 10
+        private const val LONGEST = 64 * 1024
+
+        /** Lines that are no longer than that, unless a single word is */
+        fun wrap(text: String, width: Int): List<String> = text.lines().flatMap { line ->
+            line.split(' ').fold(listOf("")) { all, word ->
+                val last = all.last()
+                when {
+                    last.isEmpty() -> all.dropLast(1) + word
+                    last.length + 1 + word.length <= width -> all.dropLast(1) + "$last $word"
+                    else -> all + word
+                }
+            }
+        }
     }
 }

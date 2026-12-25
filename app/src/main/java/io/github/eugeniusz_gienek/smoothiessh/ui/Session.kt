@@ -6,14 +6,16 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,19 +23,18 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Folder
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -61,8 +63,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -94,6 +96,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.Kind
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Question
 import io.github.eugeniusz_gienek.smoothiessh.R
@@ -138,6 +141,11 @@ fun SessionPage(app: App, go: Navigation, connection: Connection) {
 @Composable
 private fun Terminals(app: App, go: Navigation, connection: Connection, state: Connection.State, tab: Tab?, asking: Boolean) {
     val tabs by connection.tabs.collectAsStateWithLifecycle()
+    // With Mosh, a terminal is fine without the connection it began with
+    val apart = tab?.apart?.collectAsStateWithLifecycle()?.value == true
+    val ssh = connection.host.kind.ssh
+    var snippets by remember { mutableStateOf(false) }
+    var forwards by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val view = LocalView.current
     val screenOn = app.settings.screenOn
@@ -178,14 +186,17 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                 Text(connection.host.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val connected = state is Connection.State.Connected
-            IconButton({ connection.browser.show(tab) }, enabled = connected) { Icon(Icons.Filled.Folder, stringResource(R.string.files)) }
+            val files = connection.host.kind != Kind.TELNET
+            if (files) IconButton({ connection.browser.show(tab) }, enabled = connected || apart) { Icon(Icons.Filled.Folder, stringResource(R.string.files)) }
             More(keepKeyboard = true) { close ->
                 Item(stringResource(R.string.new_terminal), Icons.Filled.Add, connected) { close(); connection.open() }
-                Item(stringResource(R.string.files), Icons.Filled.Folder, connected) { close(); connection.browser.show(tab) }
-                Item(stringResource(R.string.paste), Icons.Filled.ContentPaste, connected) { close(); paste() }
+                if (files) Item(stringResource(R.string.files), Icons.Filled.Folder, connected || apart) { close(); connection.browser.show(tab) }
+                Item(stringResource(R.string.paste), Icons.Filled.ContentPaste, connected || apart) { close(); paste() }
+                Item(stringResource(R.string.snippets), Icons.Filled.Code, connected || apart) { close(); snippets = true }
+                if (ssh) Item(stringResource(R.string.forwards), Icons.Filled.SwapHoriz, connected) { close(); forwards = true }
                 if (tabs.size > 1 && tab != null) Item(stringResource(R.string.close_terminal), Icons.Filled.Close) { close(); connection.close(tab) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
-                Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
+                Item(stringResource(if (connection.host.kind == Kind.PHONE) R.string.close else R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
             }
         }
         // Where the keyboard is going to be, not where it's at the moment. So the terminal changes its size only once, and
@@ -194,8 +205,8 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
             Column(Modifier.fillMaxSize()) {
                 val modifiers = remember(connection) { Modifiers() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (tab != null) key(tab) { Screen(app, tab, modifiers, state is Connection.State.Connected, ::paste) }
-                    when (state) {
+                    if (tab != null) key(tab) { Screen(app, tab, modifiers, state is Connection.State.Connected || apart, ::paste) }
+                    if (!apart) when (state) {
                         // The question is in the same place
                         is Connection.State.Connecting -> if (!asking) Cover {
                             CircularProgressIndicator()
@@ -208,7 +219,7 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                             Text(state.why.text())
                             Button({ connection.connect() }) { Text(stringResource(R.string.reconnect)) }
                             Row {
-                                TextButton({ go.go(Page.SERVER + connection.host.id) }) { Text(stringResource(R.string.edit_server)) }
+                                if (connection.host.kind != Kind.PHONE) TextButton({ go.go(Page.SERVER + connection.host.id) }) { Text(stringResource(R.string.edit_server)) }
                                 TextButton({ app.connections.close(connection) }) { Text(stringResource(R.string.close)) }
                             }
                         }
@@ -219,6 +230,8 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
             }
         }
     }
+    if (snippets && tab != null) SnippetSheet(app, go, tab) { snippets = false }
+    if (forwards) ForwardSheet(app, connection) { forwards = false }
 }
 
 /** Over the terminal, so what was written last can still be read */

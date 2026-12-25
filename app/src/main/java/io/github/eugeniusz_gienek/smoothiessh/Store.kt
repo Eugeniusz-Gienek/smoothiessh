@@ -5,6 +5,12 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import android.util.Log
+import java.io.File
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,12 +22,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Servers, keys and passwords, in one file that's encrypted with a key of the phone's own safe (Android Keystore). That
@@ -90,6 +90,13 @@ class Store(context: Context, private val scope: CoroutineScope) {
     fun put(key: Key) = change { saved ->
         saved.copy(keys = if (saved.keys.any { it.id == key.id }) saved.keys.map { if (it.id == key.id) key else it } else saved.keys + key)
     }
+
+    fun put(snippet: Snippet) = change { saved -> saved.copy(snippets = (saved.snippets.filter { it.id != snippet.id } + snippet).sortedBy { it.title.lowercase() }) }
+
+    fun remove(snippet: Snippet) = change { saved -> saved.copy(snippets = saved.snippets.filter { it.id != snippet.id }) }
+
+    /** From JuiceSSH, only what isn't here */
+    fun add(snippets: List<Snippet>) = change { saved -> saved.copy(snippets = saved.snippets.with(snippets)) }
 
     fun remove(key: Key) = change { saved ->
         saved.copy(keys = saved.keys.filter { it.id != key.id }, hosts = saved.hosts.map { if (it.key == key.id) it.copy(key = null) else it })

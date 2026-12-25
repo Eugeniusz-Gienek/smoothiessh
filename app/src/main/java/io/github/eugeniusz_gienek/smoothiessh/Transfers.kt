@@ -137,7 +137,7 @@ class Transfers(private val connection: Connection, private val scope: Coroutine
             throw e
         } catch (e: Exception) {
             // Without a connection there's no point in trying the others
-            if (connection.client == null) throw e
+            if (!connection.works) throw e
             transfer.change { it.copy(problems = it.problems + (name to e.said())) }
         }
     }

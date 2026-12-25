@@ -1,9 +1,70 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.Normalizer
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * How to get there.
+ *
+ * @property port the usual one
+ * @property ssh if there's an SSH connection, with everything that comes with it, like files
+ */
+enum class Kind(val port: Int, val ssh: Boolean, val label: String) {
+    SSH(22, true, "SSH"), MOSH(22, true, "Mosh"), TELNET(23, false, "Telnet"),
+
+    /** No server at all, but the phone itself. There's only one of it, see [Phone] */
+    PHONE(0, false, ""),
+}
+
+/**
+ * A door from here to somewhere behind the server, or the other way round.
+ *
+ * @property port where somebody has to knock: on the phone, or on the server if it's [Way.THERE]
+ * @property address where that leads to, seen from the other end. Nothing for [Way.ANYWHERE]
+ * @property begin if it's opened together with the connection
+ * @property others if other devices may use it, too, and not only the one it's on
+ */
+data class Forward(
+    val id: String = UUID.randomUUID().toString(),
+    val way: Way = Way.HERE,
+    val port: Int,
+    val address: String = "",
+    val to: Int = 0,
+    val begin: Boolean = true,
+    val others: Boolean = false,
+) {
+    /** What ssh calls -L, -R and -D */
+    enum class Way { HERE, THERE, ANYWHERE }
+
+    fun json() = JSONObject().put("id", id).put("way", way.name).put("port", port).put("address", address).put("to", to).put("begin", begin).put("others", others)
+
+    companion object {
+        /** Names for the one who's asked */
+        val OWN = setOf("localhost", "127.0.0.1", "::1")
+
+        fun from(json: JSONObject) = Forward(
+            json.getString("id"), Way.valueOf(json.getString("way")), json.getInt("port"), json.getString("address"), json.getInt("to"),
+            json.getBoolean("begin"), json.getBoolean("others"),
+        )
+    }
+}
+
+/**
+ * A command somebody needs again and again.
+ *
+ * @property enter if it's run right away. Otherwise it's only written, and there's still time to change something
+ */
+data class Snippet(val id: String = UUID.randomUUID().toString(), val name: String = "", val text: String, val enter: Boolean = true) {
+    val title get() = name.ifBlank { text.trim().lineSequence().first() }
+
+    fun json() = JSONObject().put("id", id).put("name", name).put("text", text).put("enter", enter)
+
+    companion object {
+        fun from(json: JSONObject) = Snippet(json.getString("id"), json.getString("name"), json.getString("text"), json.getBoolean("enter"))
+    }
+}
 
 /**
  * A server somebody saved.
@@ -13,6 +74,9 @@ import java.util.UUID
  * @property terminal what the terminal says it is, null for what's in the settings
  * @property agent if this server may use the keys of the phone to log in to others
  * @property start what's entered in the first terminal right after logging in, null for nothing
+ * @property letters the encoding of the server, null for what's in the settings
+ * @property mosh the command that starts Mosh there, null for the usual one
+ * @property moshPorts one, or several like 60000:60010, null for the usual ones
  */
 data class Host(
     val id: String = UUID.randomUUID().toString(),
@@ -25,20 +89,29 @@ data class Host(
     val terminal: String? = null,
     val agent: Boolean = false,
     val start: String? = null,
+    val kind: Kind = Kind.SSH,
+    val letters: String? = null,
+    val mosh: String? = null,
+    val moshPorts: String? = null,
+    val forwards: List<Forward> = emptyList(),
 ) {
     val title get() = name.ifBlank { address }
-    val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == 22) "" else ":$port"
+    val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == kind.port) "" else ":$port"
 
     /** Nobody would want both */
-    fun isLike(other: Host) = address.equals(other.address, ignoreCase = true) && port == other.port && user == other.user && title == other.title
+    fun isLike(other: Host) = address.equals(other.address, ignoreCase = true) && port == other.port && user == other.user && title == other.title && kind == other.kind
 
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
         .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent).putOpt("start", start)
+        .put("kind", kind.name).putOpt("letters", letters).putOpt("mosh", mosh).putOpt("moshPorts", moshPorts).put("forwards", JSONArray(forwards.map(Forward::json)))
 
     companion object {
         fun from(json: JSONObject) = Host(
             json.getString("id"), json.getString("name"), json.getString("address"), json.getInt("port"),
             json.getString("user"), json.text("password"), json.text("key"), json.text("terminal"), json.optBoolean("agent"), json.text("start"),
+            // These came later
+            Kind.entries.find { it.name == json.optString("kind") } ?: Kind.SSH, json.text("letters"), json.text("mosh"), json.text("moshPorts"),
+            json.optJSONArray("forwards")?.each(Forward::from).orEmpty(),
         )
     }
 }
@@ -105,12 +178,14 @@ data class Saved(
     val keys: List<Key> = emptyList(),
     val known: List<Known> = emptyList(),
     val groups: List<Group> = emptyList(),
+    val snippets: List<Snippet> = emptyList(),
 ) {
     fun json() = JSONObject().put("version", 1)
         .put("hosts", JSONArray(hosts.map(Host::json)))
         .put("keys", JSONArray(keys.map(Key::json)))
         .put("known", JSONArray(known.map(Known::json)))
         .put("groups", JSONArray(groups.map(Group::json)))
+        .put("snippets", JSONArray(snippets.map(Snippet::json)))
 
     /**
      * The servers somebody is looking for. Every word has to be somewhere: in the name, the address, the user or the name of
@@ -155,6 +230,7 @@ data class Saved(
             keys + newKeys,
             known + other.known.filter { one -> known.none { it.server == one.server } },
             all.sortedBy { it.name.lowercase() },
+            snippets.with(other.snippets),
         )
     }
 
@@ -165,9 +241,13 @@ data class Saved(
             json.getJSONArray("known").each(Known::from),
             // There were none in the first versions
             json.optJSONArray("groups")?.each(Group::from).orEmpty(),
+            json.optJSONArray("snippets")?.each(Snippet::from).orEmpty(),
         )
     }
 }
+
+/** Without those that are here already, whatever they're called */
+fun List<Snippet>.with(others: List<Snippet>) = (this + others.filter { one -> none { it.id == one.id || it.text.trim() == one.text.trim() } }).sortedBy { it.title.lowercase() }
 
 private val marks = Regex("\\p{Mn}+")
 

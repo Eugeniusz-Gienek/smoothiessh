@@ -31,6 +31,26 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
         scope.launch { connection.transfers.changed.collect { if (it == folder) refresh() } }
     }
 
+    /** If root is at work here, with sudo */
+    var root by mutableStateOf(false)
+        private set
+
+    fun become(root: Boolean) {
+        scope.launch {
+            loading = true
+            try {
+                (connection.files as ServerFiles).become(root)
+                this@Browser.root = root
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                loading = false
+                problem = e.said()
+            }
+        }
+    }
+
     /** Always begins where the terminal is */
     fun show(tab: Tab?) {
         visible = true

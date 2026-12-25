@@ -26,3 +26,21 @@ notices and licences are in their own repositories:
   https://github.com/ktorio/ktor
   https://github.com/tink-crypto/tink-java
   https://github.com/ronhombre/KyberKotlin
+
+Programs of their own in the APK
+--------------------------------
+
+These aren't part of SmoothieSSH's own code. They're in the APK as separate programs, and SmoothieSSH only starts them.
+Their sources, the changes made to them and the script that builds them (native/build.sh) are attached to every release as
+smoothiessh-<version>-programs-src.tar.xz. Their licences are in the app, too: Settings, Licences.
+
+BusyBox (https://busybox.net), Copyright Erik Andersen, Rob Landley, Denys Vlasenko and others, under the GNU General Public
+License, version 2. Changed by native/script.c, so its shell can start scripts on Android.
+
+GNU nano (https://www.nano-editor.org), Copyright Free Software Foundation, Inc., Benno Schulenberg and others, under the GNU
+General Public License, version 3 or later. It contains ncurses (https://invisible-island.net/ncurses/), Copyright Thomas E.
+Dickey and Free Software Foundation, Inc., under the X11 licence. The descriptions of terminals come from ncurses, too.
+
+Mosh (https://mosh.org), Copyright Keith Winstein and others, under the GNU General Public License, version 3 or later, as
+built by ConnectBot (https://github.com/connectbot/mosh4android). It contains OpenSSL and Abseil (Apache License 2.0),
+Protocol Buffers (BSD licence) and ncurses.

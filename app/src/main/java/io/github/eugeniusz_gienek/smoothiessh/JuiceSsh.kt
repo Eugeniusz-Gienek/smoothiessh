@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.util.Log
+import io.github.eugeniusz_gienek.smoothiessh.Kind as Protocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -19,6 +20,7 @@ object JuiceSsh {
     private const val SERVERS = "$DOOR.permission.READ_CONNECTIONS"
     private const val GROUPS = "$DOOR.permission.READ_CONNECTION_GROUPS"
     val PERMISSIONS = arrayOf(SERVERS, GROUPS)
+    const val SNIPPETS = "$DOOR.permission.READ_SNIPPETS"
     const val LOGIN = "$DOOR.permission.OPEN_SESSIONS"
 
     /** @property groups the names of the groups it's in */
@@ -33,6 +35,7 @@ object JuiceSsh {
             user = user.trim().ifEmpty { read.user.orEmpty() },
             password = password,
             key = key,
+            kind = kind.own ?: Protocol.SSH,
         )
 
         /** The same one here */
@@ -47,10 +50,14 @@ object JuiceSsh {
     /**
      * In the order JuiceSSH numbers them.
      *
-     * @property usable if it's something for SmoothieSSH. Servers with Mosh have SSH, too
+     * @property own what it is here. The terminal of the phone itself is always there, nobody has to save it
      * @property commands if JuiceSSH can run commands there for somebody else
      */
-    enum class Kind(val usable: Boolean, val commands: Boolean) { SSH(true, true), MOSH(true, false), LOCAL(false, false), TELNET(false, false) }
+    enum class Kind(val own: Protocol?, val commands: Boolean) {
+        SSH(Protocol.SSH, true), MOSH(Protocol.MOSH, false), LOCAL(null, false), TELNET(Protocol.TELNET, false);
+
+        val usable get() = own != null
+    }
 
     /** The name Android knows it by, null if it's not on this phone */
     fun app(context: Context): String? = context.packageManager.resolveContentProvider(DOOR, 0)?.packageName
@@ -74,11 +81,19 @@ object JuiceSsh {
             val address = row.text("address")
             Server(
                 id, row.text("name").ifBlank { address }, address,
-                port = row.text("port").toIntOrNull()?.takeIf { it in 1..65535 } ?: 22,
+                port = row.text("port").toIntOrNull()?.takeIf { it in 1..65535 } ?: if (row.text("type") == "3") 23 else 22,
                 kind = Kind.entries.getOrNull(row.text("type").toIntOrNull() ?: 0) ?: Kind.SSH,
                 groups = groups[id].orEmpty(),
             )
         }
+    }
+
+    /** The commands somebody saved there */
+    suspend fun snippets(context: Context): List<Snippet> = withContext(Dispatchers.IO) {
+        rows(context, "snippets", "name COLLATE NOCASE ASC", arrayOf("id", "rowid AS _id", "modified", "name", "content")) {
+            // JuiceSSH runs them right away. If there's a new line at the end or not makes no difference
+            Snippet(name = it.text("name").trim(), text = it.text("content").replace("\r\n", "\n").trim('\n'))
+        }.filter { it.text.isNotBlank() }
     }
 
     private fun groups(context: Context): Map<String, List<String>> {

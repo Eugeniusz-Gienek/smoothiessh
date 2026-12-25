@@ -38,6 +38,8 @@ public class PretendedJuiceSsh extends ContentProvider {
         database.execSQL("INSERT INTO connectiongroup VALUES ('g1', 0, 'Home'), ('g2', 0, 'Internet'), ('g3', 0, 'Rack')");
         database.execSQL("INSERT INTO connectiongroupmembership VALUES ('m1', 0, 'g1', 'c1'), ('m2', 0, 'g1', 'c3'), ('m3', 0, 'g2', 'c4'), ('m4', 0, 'gone', 'c1')");
         database.execSQL("INSERT INTO connectiongroupmembership SELECT 'm' || id, 0, 'g3', id FROM connection WHERE port = 2224");
+        database.execSQL("CREATE TABLE snippet (id TEXT, modified INTEGER, name TEXT, content TEXT)");
+        database.execSQL("INSERT INTO snippet VALUES ('s1', 0, 'Disk space', 'df -h'), ('s2', 0, 'Update', 'sudo apt update\nsudo apt upgrade\n')");
         return true;
     }
 

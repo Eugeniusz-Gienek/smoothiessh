@@ -8,9 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.core.content.edit
-import org.json.JSONObject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
+import org.json.JSONObject
 
 /** What can be set up, and what the app remembers about how it was used last */
 class Settings(context: Context) {
@@ -39,6 +39,15 @@ class Settings(context: Context) {
 
     /** What terminals say they are, if the server has nothing else */
     var terminal by saved("terminal type", TERMINALS.first(), { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)
+
+    /** The encoding of the servers, if one has nothing else. See [Letters] */
+    var letters by saved("letters", Letters.UTF, { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)
+
+    /** If other apps can get at the files of the servers, in Android's file picker */
+    var shelf by saved("shelf", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+    /** If the terminal of the phone itself is in the list of servers, even if it isn't open */
+    var phoneListed by saved("phone listed", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 
     /** The group of servers that's shown, empty for all */
     var group by saved("group", "", { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)

@@ -32,7 +32,7 @@ class MainActivity : OwnActivity() {
 
     /** Files from another app */
     private fun take(intent: Intent) {
-        intent.getStringExtra(SERVER)?.let { app.wanted.value = it }
+        intent.getStringExtra(SERVER)?.let { app.wanted.value = Wanted(it) }
         val files = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()

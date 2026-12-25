@@ -15,11 +15,24 @@
     <!-- Only for those who come from JuiceSSH and want to bring their servers along. It asks before that -->
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTIONS" />
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_CONNECTION_GROUPS" />
+    <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.READ_SNIPPETS" />
     <!-- And this one if JuiceSSH should log in once more, to leave a key there -->
     <uses-permission android:name="com.sonelli.juicessh.api.v1.permission.OPEN_SESSIONS" />
 
     <!-- If the bell of a terminal should do that -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Only if somebody wants to have the photos, downloads and so on in the terminal of the phone. Nothing else uses it -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"
+        tools:ignore="ScopedStorage" />
 
     <!-- What other apps need. Two groups, or Android would allow the second one together with the first -->
     <permission-group
@@ -62,6 +75,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/languages"
+        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmoothieSSH"
         tools:targetApi="33">
@@ -92,6 +106,65 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps SSH connections open that the user has started, until the user ends them" />
         </service>
+
+        <!-- Files of the servers and of the phone's terminal, for Android's file picker. Only Android itself may ask for them -->
+        <provider
+            android:name=".Shelf"
+            android:authorities="io.github.eugeniusz_gienek.smoothiessh.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+        <!-- For the home screen -->
+        <receiver
+            android:name=".ServersWidget"
+            android:exported="false"
+            android:label="@string/widget_servers">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_servers" />
+        </receiver>
+        <receiver
+            android:name=".ServerWidget"
+            android:exported="false"
+            android:label="@string/widget_server">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_server" />
+        </receiver>
+        <service
+            android:name=".WidgetLines"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity
+            android:name=".WidgetActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".JumpActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <service
+            android:name=".OutboxService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- For other apps, see docs/OTHER-APPS.md -->
         <provider

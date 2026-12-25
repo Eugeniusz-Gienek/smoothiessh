@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,6 +90,7 @@ import io.github.eugeniusz_gienek.smoothiessh.ChosenFolder
 import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.DownloadFolder
 import io.github.eugeniusz_gienek.smoothiessh.OneFile
+import io.github.eugeniusz_gienek.smoothiessh.Kind
 import io.github.eugeniusz_gienek.smoothiessh.Order
 import io.github.eugeniusz_gienek.smoothiessh.Paths
 import io.github.eugeniusz_gienek.smoothiessh.R
@@ -182,7 +184,11 @@ fun FilesPage(app: App, connection: Connection) {
                     title = {
                         Column {
                             Text(folder?.let { Paths.name(it) } ?: stringResource(R.string.files), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(connection.host.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(
+                                if (browser.root) "root · ${connection.host.title}" else connection.host.title, maxLines = 1, style = MaterialTheme.typography.bodySmall,
+                                // Nobody should forget about that
+                                color = if (browser.root) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     },
                     navigationIcon = { BackButton { browser.visible = false } },
@@ -205,6 +211,12 @@ fun FilesPage(app: App, connection: Connection) {
                                 { Text(stringResource(R.string.show_hidden)) }, { close(); settings.hiddenFiles = !settings.hiddenFiles },
                                 leadingIcon = { Checkbox(settings.hiddenFiles, null) },
                             )
+                            if (connection.host.kind.ssh && connection.host.user != "root") {
+                                DropdownMenuItem(
+                                    { Text(stringResource(R.string.sudo)) }, { close(); browser.become(!browser.root) },
+                                    enabled = state is Connection.State.Connected, leadingIcon = { Checkbox(browser.root, null) },
+                                )
+                            }
                         }
                     },
                 )
@@ -232,7 +244,7 @@ fun FilesPage(app: App, connection: Connection) {
         bottomBar = { if (transfers.isNotEmpty()) Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding()) { for (one in transfers.takeLast(3)) TransferLine(connection, one) } },
     ) { inside ->
         Column(Modifier.padding(inside).fillMaxSize()) {
-            if (folder != null) Steps(folder) { browser.go(it) }
+            if (folder != null) Steps(folder, app.phone.home.path.takeIf { connection.host.kind == Kind.PHONE }) { browser.go(it) }
             if (browser.unsure) Note(stringResource(R.string.unsure_place))
             (state as? Connection.State.Lost)?.let { Note(it.why.text()) { TextButton({ connection.connect() }) { Text(stringResource(R.string.reconnect)) } } }
             if (state is Connection.State.Returning) Note(stringResource(R.string.returning)) { TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) } }
@@ -392,11 +404,11 @@ private fun about(context: Context, file: RemoteFile): String {
 
 /** The way to the folder, each step of it can be tapped */
 @Composable
-private fun Steps(path: String, go: (String) -> Unit) {
+private fun Steps(path: String, home: String?, go: (String) -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Paths.steps(path).forEachIndexed { i, (name, to) ->
+        Paths.steps(path, home).forEachIndexed { i, (name, to) ->
             if (i > 1) Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 name, Modifier.clickable { go(to) }.padding(horizontal = 6.dp, vertical = 10.dp),
@@ -407,7 +419,7 @@ private fun Steps(path: String, go: (String) -> Unit) {
 }
 
 @Composable
-private fun Sheet(no: () -> Unit, content: @Composable (() -> Unit) -> Unit) = ModalBottomSheet(no, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+fun Sheet(no: () -> Unit, content: @Composable ColumnScope.(() -> Unit) -> Unit) = ModalBottomSheet(no, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Column(Modifier.padding(bottom = 16.dp)) { content(no) }
 }
 

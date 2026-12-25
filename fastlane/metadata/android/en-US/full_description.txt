@@ -1,24 +1,31 @@
-I've used JuiceSSH for years, but nobody works on it any more. And two things always bothered me: pasting a config into nano made a mess of it, and there was no way to get a file from the server to the phone, even though SSH can do that by itself. So this is an SSH client where both just work, and it can bring your servers over from JuiceSSH.
+I've used JuiceSSH for years, but nobody works on it any more. And two things always bothered me: pasting a config into nano made a mess of it, and there was no way to get a file from the server to the phone, even though SSH can do that by itself. So this is an SSH client where both just work. It can do what JuiceSSH did, and it can bring your servers over from there.
 
 <b>What it does</b>
 
 <ul>
 <li>Pasting that works: a config with twenty lines ends up in nano or vim as it was</li>
 <li>Files right where you are: one tap opens the folder your terminal is in, even inside of tmux. Save files to the phone, open or share them, or put files from the phone there</li>
+<li>Mosh and Telnet, too, not only SSH</li>
 <li>Comes back by itself after a tunnel or a change from Wi-Fi to mobile data. With tmux everything goes on where it was</li>
 <li>Several terminals and the files share one login</li>
+<li>Port forwarding in both directions, and a SOCKS5 proxy</li>
+<li>Files as root, if you may use sudo on the server</li>
+<li>Snippets for commands you need again and again</li>
+<li>Your servers in Android's file picker: other apps can open files there and save them back</li>
+<li>A terminal of the phone itself with nano, vi and many small tools. Its files are there for your other apps, too</li>
+<li>Widgets for all servers, a group or a single one</li>
 <li>Keys: make one on the phone or import what you have</li>
 <li>Groups, search, and a command after login for each server</li>
 <li>App lock with your fingerprint, your face or the PIN of the phone</li>
 <li>Backup of everything in one file that's locked with your password. It's an open format (age), so you can open it on a computer, too</li>
 <li>A long press is the right mouse button. Ctrl, Alt, Esc, Tab, arrows and F1 to F12 are above the keyboard</li>
-<li>Agent forwarding, terminal type, bell and margin, as in JuiceSSH</li>
+<li>Agent forwarding, terminal type, encoding, bell and margin, as in JuiceSSH</li>
 <li>Colours: fruits, your wallpaper, or old screens like a green or amber monitor, DOS blue or teletext</li>
 <li>Translated. Follows your phone's language, or pick one just for the app</li>
 </ul>
 
 <b>What it doesn't have</b>
 
-Mosh, Telnet, a terminal of the phone itself, port forwarding, snippets. And no ads, no account, no tracking.
+No ads, no account, no tracking.
 
-Nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). SSH and the terminal come from ConnectBot's libraries.
+Nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). SSH and the terminal come from ConnectBot's libraries. BusyBox, nano and Mosh are in it as programs of their own.

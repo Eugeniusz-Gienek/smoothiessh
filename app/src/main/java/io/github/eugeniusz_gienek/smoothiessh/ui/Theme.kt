@@ -1,6 +1,7 @@
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
 import android.app.UiModeManager
+import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.activity.ComponentActivity
@@ -31,15 +32,18 @@ val wallpaperWorks = Build.VERSION.SDK_INT >= 31
 fun colors(look: Look, dark: Boolean = look.dark ?: isNight()): ColorScheme {
     val context = LocalContext.current
     val black = context.app.settings.black
-    return remember(look, dark, black) {
-        val scheme = when {
-            look != Look.WALLPAPER -> scheme(look, dark)!!
-            !wallpaperWorks -> scheme(Look.RASPBERRY, dark)!!
-            dark -> dynamicDarkColorScheme(context)
-            else -> dynamicLightColorScheme(context)
-        }
-        if (dark && black && look.dark == null) scheme.black() else scheme
+    return remember(look, dark, black) { plainColors(context, look, dark, black) }
+}
+
+/** Also for what isn't on a page of the app */
+fun plainColors(context: Context, look: Look, dark: Boolean, black: Boolean): ColorScheme {
+    val scheme = when {
+        look != Look.WALLPAPER -> scheme(look, dark)!!
+        !wallpaperWorks -> scheme(Look.RASPBERRY, dark)!!
+        dark -> dynamicDarkColorScheme(context)
+        else -> dynamicLightColorScheme(context)
     }
+    return if (dark && black && look.dark == null) scheme.black() else scheme
 }
 
 @Composable

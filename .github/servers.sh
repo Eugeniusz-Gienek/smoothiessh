@@ -3,7 +3,7 @@
 # Port 2222, user "tester" with the password "a secret"
 set -eu
 sudo apt-get update -qq
-sudo apt-get install -y -qq openssh-server nano python3-pil fish age tmux dropbear-bin mc > /dev/null
+sudo apt-get install -y -qq openssh-server nano python3-pil fish age tmux dropbear-bin mc mosh inetutils-telnetd curl > /dev/null
 sudo useradd -m -s /bin/bash tester && echo 'tester:a secret' | sudo chpasswd
 echo 'tester ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/tester > /dev/null
 echo 'PS1="\[\e[32m\]\u@kitchen\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ "' | sudo tee -a /home/tester/.bashrc > /dev/null
@@ -58,5 +58,15 @@ sudo /usr/sbin/sshd -f /etc/ssh/test -E /tmp/sshd.log
 # And a small one, as on many routers
 sudo mkdir -p /etc/dropbear
 sudo setsid nohup dropbear -R -F -E -p 2225 > /tmp/dropbear.log 2>&1 < /dev/null &
+# For sudo in the file manager: tester needs no password for it, berta does, and carl may not do that at all
+for user in berta carl; do sudo useradd -m -s /bin/bash $user; echo "$user:a secret" | sudo chpasswd; done
+echo 'berta ALL=(ALL) ALL' | sudo tee /etc/sudoers.d/berta > /dev/null
+echo 'only for root' | sudo install -m 600 /dev/stdin /root/secret.txt
+# A page that's only open behind the server
+mkdir -p /tmp/page && echo 'a page behind the server' > /tmp/page/index.html
+setsid nohup python3 -m http.server 8088 --bind 127.0.0.1 --directory /tmp/page > /tmp/page.log 2>&1 < /dev/null &
+# And one with Telnet, as in the old days
+sudo setsid nohup systemd-socket-activate --inetd -a -l 2323 "$(command -v telnetd || echo /usr/sbin/telnetd)" > /tmp/telnetd.log 2>&1 < /dev/null &
 sleep 2
-sudo ss -ltnp | grep -E ':(2222|2225) '
+command -v mosh-server
+sudo ss -ltnp | grep -E ':(2222|2225|2323|8088) '

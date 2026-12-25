@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +28,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.FolderDelete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoveToInbox
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Settings
@@ -46,6 +48,8 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -55,6 +59,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,13 +84,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.Address
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.Forward
 import io.github.eugeniusz_gienek.smoothiessh.Group
 import io.github.eugeniusz_gienek.smoothiessh.Host
 import io.github.eugeniusz_gienek.smoothiessh.JuiceSsh
 import io.github.eugeniusz_gienek.smoothiessh.Key
+import io.github.eugeniusz_gienek.smoothiessh.Kind
+import io.github.eugeniusz_gienek.smoothiessh.Letters
+import io.github.eugeniusz_gienek.smoothiessh.Mosh
+import io.github.eugeniusz_gienek.smoothiessh.Phone
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Settings
 import java.util.UUID
+import org.json.JSONArray
 
 /** The first page: all the servers */
 @Composable
@@ -125,8 +138,10 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                     Item(stringResource(R.string.delete_group), Icons.Filled.FolderDelete) { close(); deleteGroup = group }
                 }
                 if (there) Item(stringResource(R.string.new_group), Icons.Filled.CreateNewFolder) { close(); go.go(Page.GROUP) }
+                Item(stringResource(R.string.phone_terminal), Icons.Filled.PhoneAndroid) { close(); open(app.phone.host()) }
                 if (juiceSsh) Item(stringResource(R.string.import_juicessh), Icons.Filled.MoveToInbox) { close(); go.go(Page.IMPORT) }
                 Item(stringResource(R.string.keys), Icons.Filled.Key) { close(); go.go(Page.KEYS) }
+                Item(stringResource(R.string.snippets), Icons.Filled.Code) { close(); go.go(Page.SNIPPETS) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
             }
         },
@@ -138,6 +153,9 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
         },
     ) { inside ->
         val hosts = saved?.hosts ?: return@Page
+        val phone = connections.find { it.host.id == Phone.ID }
+        // It isn't a server, so usually it's only there while it's open
+        val phoneShown = search == null && (phone != null || app.settings.phoneListed)
         Column(Modifier.padding(inside).fillMaxSize()) {
             if (broken) Note(stringResource(R.string.safe_broken))
             if (incoming.isNotEmpty()) {
@@ -146,6 +164,7 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                 }
             }
             if (hosts.isEmpty()) {
+                if (phoneShown) Box(Modifier.padding(12.dp, 4.dp)) { PhoneCard(app, phone) { open(app.phone.host()) } }
                 Nothing(stringResource(R.string.no_servers), stringResource(R.string.no_servers_more), Modifier.weight(1f).fillMaxWidth(), Icons.Filled.Dns)
                 Column(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (juiceSsh) TextButton({ go.go(Page.IMPORT) }) { Text(stringResource(R.string.import_juicessh)) }
@@ -166,6 +185,7 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                     TextButton({ go.go(Page.GROUP + group.id) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.group_choose)) }
                 }
                 LazyColumn(Modifier.weight(1f).imePadding(), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (phoneShown && group == null) item(Phone.ID) { PhoneCard(app, phone) { open(app.phone.host()) } }
                     items(shown, { it.id }) { host ->
                         val connection = connections.find { it.host.id == host.id }
                         ServerCard(
@@ -203,16 +223,37 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
     }
 }
 
+/** The terminal of the phone itself */
+@Composable
+private fun PhoneCard(app: App, connection: Connection?, click: () -> Unit) = ServerCard(connection?.host ?: app.phone.host(), connection, click) { close ->
+    if (connection != null) {
+        Item(stringResource(R.string.close), Icons.Filled.Close) { close(); app.connections.close(connection) }
+    }
+    DropdownMenuItem(
+        { Text(stringResource(R.string.phone_listed)) }, { close(); app.settings.phoneListed = !app.settings.phoneListed },
+        leadingIcon = { Checkbox(app.settings.phoneListed, null) },
+    )
+}
+
 @Composable
 private fun ServerCard(host: Host, connection: Connection?, click: () -> Unit, menu: @Composable androidx.compose.foundation.layout.ColumnScope.(() -> Unit) -> Unit) = Card(
     Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
 ) {
-    val state = connection?.state?.collectAsStateWithLifecycle()?.value
+    val apart = connection?.apart?.collectAsStateWithLifecycle()?.value == true
+    // Mosh doesn't care if the other connection is gone
+    val state = connection?.state?.collectAsStateWithLifecycle()?.value?.let { if (apart) Connection.State.Connected else it }
     Line(
         host.title,
         when (state) {
-            null -> if (host.user.isEmpty()) stringResource(R.string.no_user, host.subtitle) else host.subtitle
+            null -> {
+                val address = if (host.kind == Kind.SSH) host.subtitle else "${host.kind.label} · ${host.subtitle}"
+                when {
+                    host.kind == Kind.PHONE -> stringResource(R.string.phone_more)
+                    host.kind.ssh && host.user.isEmpty() -> stringResource(R.string.no_user, address)
+                    else -> address
+                }
+            }
             is Connection.State.Connecting -> stringResource(R.string.connecting, host.title)
             is Connection.State.Connected -> stringResource(R.string.connected)
             is Connection.State.Returning -> stringResource(R.string.returning)
@@ -256,6 +297,13 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     var address by rememberSaveable(id) { mutableStateOf(old?.address.orEmpty()) }
     var port by rememberSaveable(id) { mutableStateOf((old?.port ?: 22).toString()) }
     var user by rememberSaveable(id) { mutableStateOf(old?.user.orEmpty()) }
+    var kind by rememberSaveable(id) { mutableStateOf(old?.kind ?: Kind.SSH) }
+    var letters by rememberSaveable(id) { mutableStateOf(old?.letters) }
+    var mosh by rememberSaveable(id) { mutableStateOf(old?.mosh.orEmpty()) }
+    var moshPorts by rememberSaveable(id) { mutableStateOf(old?.moshPorts.orEmpty()) }
+    // As text, so it survives when the page is left for a moment
+    var forwardsText by rememberSaveable(id) { mutableStateOf(JSONArray(old?.forwards.orEmpty().map(Forward::json)).toString()) }
+    val forwards = remember(forwardsText) { JSONArray(forwardsText).let { all -> (0 until all.length()).map { Forward.from(all.getJSONObject(it)) } } }
     var name by rememberSaveable(id) { mutableStateOf(old?.name.orEmpty()) }
     // Not saveable: Android would write it down somewhere
     var password by remember(id) { mutableStateOf(old?.password.orEmpty()) }
@@ -268,19 +316,23 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     var inside by rememberSaveable(id) {
         mutableStateOf(app.store.saved.value?.groups.orEmpty().filter { if (old == null) it.id == app.settings.group else old.id in it.hosts }.map { it.id })
     }
-    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent || start.isNotEmpty()) }
+    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent || start.isNotEmpty() || letters != null || mosh.isNotEmpty() || moshPorts.isNotEmpty() || forwards.isNotEmpty()) }
 
     // Somebody may have pasted everything into the first field
     val read = Address.read(address)
     val finalUser = user.trim().ifEmpty { read.user.orEmpty() }
     val finalPort = if (read.port != null) read.port else port.trim().toIntOrNull()?.takeIf { it in 1..65535 }
-    val fine = read.host.isNotEmpty() && finalUser.isNotEmpty() && finalPort != null
+    val portsFine = kind != Kind.MOSH || moshPorts.isBlank() || Mosh.ports(moshPorts)
+    val fine = read.host.isNotEmpty() && (finalUser.isNotEmpty() || !kind.ssh) && finalPort != null && portsFine
 
     fun save(): Host {
+        val ssh = kind.ssh
         val host = (old ?: Host()).copy(
-            address = read.host, port = finalPort ?: 22, user = finalUser, name = name.trim(),
-            password = password.ifEmpty { null }, key = key, terminal = terminal, agent = agent,
-            start = start.trim().ifEmpty { null },
+            address = read.host, port = finalPort ?: kind.port, user = if (ssh) finalUser else "", name = name.trim(),
+            password = password.ifEmpty { null }.takeIf { ssh }, key = key.takeIf { ssh }, terminal = terminal.takeIf { kind != Kind.MOSH }, agent = agent && kind == Kind.SSH,
+            start = start.trim().ifEmpty { null }.takeIf { ssh }, kind = kind, letters = letters.takeIf { kind != Kind.MOSH },
+            mosh = mosh.trim().ifEmpty { null }.takeIf { kind == Kind.MOSH }, moshPorts = moshPorts.trim().ifEmpty { null }.takeIf { kind == Kind.MOSH },
+            forwards = if (ssh) forwards else emptyList(),
         )
         app.store.put(host)
         app.store.put(host, inside.toSet())
@@ -290,6 +342,22 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     Page(stringResource(if (old == null) R.string.new_server else R.string.edit_server), go::back) { padding ->
         Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             val plain = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                val all = Kind.entries.filter { it != Kind.PHONE }
+                for (one in all) {
+                    SegmentedButton(kind == one, {
+                        // If somebody has chosen the port, it stays
+                        if (port == kind.port.toString()) port = one.port.toString()
+                        kind = one
+                    }, SegmentedButtonDefaults.itemShape(all.indexOf(one), all.size)) { Text(one.label) }
+                }
+            }
+            if (kind != Kind.SSH) {
+                Text(
+                    stringResource(if (kind == Kind.MOSH) R.string.mosh_more else R.string.telnet_more), style = MaterialTheme.typography.bodySmall,
+                    color = if (kind == Kind.TELNET) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedTextField(
                 address, { address = it }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.server_address)) },
@@ -297,7 +365,7 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                 singleLine = true, keyboardOptions = plain,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                if (kind.ssh) OutlinedTextField(
                     user.ifEmpty { read.user.orEmpty() }, { user = it }, Modifier.weight(1f),
                     label = { Text(stringResource(R.string.server_user)) }, singleLine = true, keyboardOptions = plain,
                     // It came from JuiceSSH without one
@@ -314,10 +382,12 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                 label = { Text(stringResource(R.string.server_name)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
-            LoginWith(saved?.keys.orEmpty(), key, { key = it }, password) { password = it }
-            TextButton({ go.go(Page.KEYS) }) {
-                Icon(Icons.Filled.Key, null)
-                Text(stringResource(R.string.manage_keys), Modifier.padding(start = 8.dp))
+            if (kind.ssh) {
+                LoginWith(saved?.keys.orEmpty(), key, { key = it }, password) { password = it }
+                TextButton({ go.go(Page.KEYS) }) {
+                    Icon(Icons.Filled.Key, null)
+                    Text(stringResource(R.string.manage_keys), Modifier.padding(start = 8.dp))
+                }
             }
             if (groups.isNotEmpty()) {
                 Text(stringResource(R.string.groups), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -331,21 +401,41 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                     Text(stringResource(R.string.more_options), Modifier.padding(start = 8.dp))
                 }
             } else {
-                OutlinedTextField(
+                // With Telnet, nobody knows when somebody is logged in
+                if (kind.ssh) OutlinedTextField(
                     start, { start = it }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.start)) }, supportingText = { Text(stringResource(R.string.start_more)) },
                     singleLine = true, keyboardOptions = plain.copy(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                 )
-                if (start.isEmpty()) {
+                if (kind.ssh && start.isEmpty()) {
                     // The one that's worth it for everybody, and that nobody knows by heart
                     AssistChip({ start = TMUX }, { Text(TMUX, fontFamily = FontFamily.Monospace) })
                     Text(stringResource(R.string.start_tmux), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Pick(
+                // Mosh is always the same one, and doesn't know about agents
+                if (kind != Kind.MOSH) Pick(
                     stringResource(R.string.terminal_type), listOf<String?>(null) + Settings.TERMINALS, terminal,
                     { it ?: stringResource(R.string.terminal_type_usual, app.settings.terminal) }, stringResource(R.string.terminal_type_more), sides = 0.dp,
                 ) { terminal = it }
-                OnOff(stringResource(R.string.agent), stringResource(R.string.agent_more), agent, sides = 0.dp) { agent = it }
+                if (kind != Kind.MOSH) {
+                    Pick(
+                        stringResource(R.string.letters), listOf<String?>(null) + Letters.ALL, letters,
+                        { it?.let { name -> lettersName(name) } ?: stringResource(R.string.terminal_type_usual, lettersName(app.settings.letters)) }, stringResource(R.string.letters_more), sides = 0.dp,
+                    ) { letters = it }
+                } else {
+                    OutlinedTextField(
+                        mosh, { mosh = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.mosh_server)) }, placeholder = { Text(Mosh.SERVER) },
+                        supportingText = { Text(stringResource(R.string.mosh_server_more)) }, singleLine = true, keyboardOptions = plain,
+                    )
+                    OutlinedTextField(
+                        moshPorts, { moshPorts = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.mosh_ports)) }, placeholder = { Text("60000:61000") },
+                        supportingText = { Text(stringResource(R.string.mosh_ports_more)) }, isError = !portsFine, singleLine = true, keyboardOptions = plain,
+                    )
+                }
+                if (kind == Kind.SSH) OnOff(stringResource(R.string.agent), stringResource(R.string.agent_more), agent, sides = 0.dp) { agent = it }
+                if (kind.ssh) {
+                    ForwardList(forwards) { all -> forwardsText = JSONArray(all.map(Forward::json)).toString() }
+                }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp, Alignment.End)) {
                 OutlinedButton({ save(); go.back() }, enabled = fine) { Text(stringResource(R.string.save)) }
@@ -356,6 +446,18 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
 }
 
 private const val TMUX = "tmux new -A -s phone"
+
+/** Hardly anybody knows them by their numbers */
+fun lettersName(name: String) = when (name) {
+    "ISO-8859-1" -> "Latin 1 (ISO-8859-1)"
+    "ISO-8859-2" -> "Latin 2 (ISO-8859-2)"
+    "ISO-8859-15" -> "Latin 9 (ISO-8859-15)"
+    "windows-1250" -> "Windows-1250"
+    "windows-1252" -> "Windows-1252"
+    "IBM437" -> "DOS (CP437)"
+    "IBM852" -> "DOS Latin 2 (CP852)"
+    else -> name
+}
 
 /** With a password or with one of the keys */
 @Composable

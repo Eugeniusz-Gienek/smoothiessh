@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.eugeniusz_gienek.smoothiessh"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -57,6 +57,11 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Some of them are programs. Android has to unpack them, or there would be no file to start
+            useLegacyPackaging = true
+            keepDebugSymbols += setOf("**/libpty.so", "**/libbusybox.so", "**/libnano.so", "**/libmosh-client.so")
+        }
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "META-INF/versions/9/OSGI-INF/**")
     }
 

@@ -38,6 +38,101 @@
     <string name="nothing_found">Aucun résultat</string>
     <string name="nothing_found_more">La recherche porte sur les noms, adresses, utilisateurs et groupes.</string>
 
+    <!-- Mosh, Telnet and other encodings -->
+    <string name="mosh_more">SSH ouvre la session, puis Mosh prend le relais. Ce que vous tapez apparaît aussitôt, et le terminal résiste aux mauvais réseaux, aux changements de réseau et aux longues pauses. Il faut mosh-server sur le serveur, et un pare-feu qui laisse passer UDP (d’habitude les ports 60000 à 61000).</string>
+    <string name="telnet_more">Seulement pour de vieux appareils qui ne connaissent rien d’autre. Rien n’est chiffré : quiconque est sur le chemin peut tout lire, votre mot de passe aussi. Il y a un terminal, mais pas de fichiers.</string>
+    <string name="mosh_server">Commande du serveur Mosh</string>
+    <string name="mosh_server_more">Seulement si le serveur ne le trouve pas de lui-même</string>
+    <string name="mosh_ports">Ports UDP pour Mosh</string>
+    <string name="mosh_ports_more">Un seul, ou plusieurs comme 60000:60010. Vide pour les ports habituels</string>
+    <string name="no_mosh">Mosh n’a pas pu démarrer sur le serveur, c’est donc un terminal SSH ordinaire.</string>
+    <string name="no_mosh_why">Mosh n’a pas pu démarrer sur le serveur, c’est donc un terminal SSH ordinaire. Message : %s</string>
+    <string name="letters">Encodage</string>
+    <string name="letters_more">UTF-8 convient presque partout. Si des lettres s’affichent mal sur un vieux serveur, c’en est un autre</string>
+    <string name="enter_closes">Entrée ferme ce terminal.</string>
+
+    <!-- The terminal of the phone itself -->
+    <string name="phone">Ce téléphone</string>
+    <string name="phone_more">Terminal sans serveur</string>
+    <string name="phone_terminal">Terminal de ce téléphone</string>
+    <string name="phone_terminal_more">Un shell avec nano, vi, less, grep, awk, tar et beaucoup d’autres petits outils, sans aucun serveur. Ses fichiers sont dans un dossier à part. Les autres applications le trouvent dans le sélecteur de fichiers d’Android et dans l’application Fichiers, sous le nom SmoothieSSH.</string>
+    <string name="phone_listed">L’afficher dans la liste des serveurs</string>
+    <string name="phone_listed_more">Sinon, il n’y est que tant qu’il est ouvert. Vous pouvez toujours le lancer depuis le menu</string>
+    <string name="phone_storage">Tous les fichiers du téléphone</string>
+    <string name="phone_storage_more">Photos, téléchargements, etc., sous %s. Android vous le demande, et cela ne vaut que pour ce terminal</string>
+
+    <!-- Ports that lead somewhere else -->
+    <string name="forwards">Redirection de ports</string>
+    <string name="forwards_more">Accédez à ce qui n’est ouvert que derrière le serveur, comme une page web ou une base de données. Ou l’inverse.</string>
+    <string name="forward_add">Rediriger un port</string>
+    <string name="forward_edit">Modifier la redirection</string>
+    <string name="forward_here">Du téléphone au serveur</string>
+    <string name="forward_here_more">Un port de ce téléphone mène à une adresse que le serveur peut joindre</string>
+    <string name="forward_there">Du serveur au téléphone</string>
+    <string name="forward_there_more">Un port du serveur mène à une adresse que le téléphone peut joindre</string>
+    <string name="forward_anywhere">Partout (SOCKS5)</string>
+    <string name="forward_anywhere_more">Les applications qui savent utiliser un proxy accèdent à tout par le serveur</string>
+    <string name="forward_phone">téléphone</string>
+    <string name="forward_server">serveur</string>
+    <string name="forward_port_phone">Port du téléphone</string>
+    <string name="forward_port_server">Port du serveur</string>
+    <string name="forward_low">Android n’autorise que les ports à partir de 1024</string>
+    <string name="forward_taken">Ce port est déjà dans la liste</string>
+    <string name="forward_to_server">Adresse vue du serveur</string>
+    <string name="forward_to_phone">Adresse vue du téléphone</string>
+    <string name="forward_to_port">Port de destination</string>
+    <string name="forward_begin">Toujours l’ouvrir</string>
+    <string name="forward_begin_more">En même temps que la connexion</string>
+    <string name="forward_others">Aussi pour d’autres appareils</string>
+    <string name="forward_others_here">Quiconque est sur le même réseau que votre téléphone peut l’utiliser</string>
+    <string name="forward_others_there">Quiconque peut joindre le serveur peut l’utiliser, si le serveur le permet (GatewayPorts)</string>
+    <string name="forward_closed">Fermé</string>
+    <string name="forward_opening">Ouverture…</string>
+    <string name="forward_open">Ouvert</string>
+    <string name="forward_browser">Ouvrir dans le navigateur</string>
+
+    <!-- Commands to use again -->
+    <string name="snippets">Extraits</string>
+    <string name="no_snippets">Pas encore d’extraits</string>
+    <string name="no_snippets_more">Enregistrez les commandes dont vous avez sans cesse besoin. Un appui suffira alors dans chaque terminal.</string>
+    <string name="snippet_add">Ajouter un extrait</string>
+    <string name="snippet_edit">Modifier l’extrait</string>
+    <string name="snippet_name">Nom (facultatif)</string>
+    <string name="snippet_text">Commande</string>
+    <string name="snippet_enter">L’exécuter aussitôt</string>
+    <string name="snippet_enter_more">Sinon, elle est seulement écrite et vous pouvez encore la modifier</string>
+    <string name="delete_snippet">Supprimer %s ?</string>
+    <string name="snippets_manage">Modifier les extraits</string>
+    <string name="snippets_bring">Importer les extraits de JuiceSSH</string>
+    <string name="snippets_brought">Nouveaux extraits : %1$d, il y en a %2$d dans JuiceSSH</string>
+    <string name="snippets_none_there">Il n’y a pas d’extraits dans JuiceSSH</string>
+    <string name="snippets_not_allowed">Sans cette autorisation, JuiceSSH ne donne pas ses extraits. Vous pouvez aussi l’accorder dans les paramètres d’Android.</string>
+
+    <!-- Files for other apps, and with the rights of root -->
+    <string name="sudo">En tant que root (sudo)</string>
+    <string name="sudo_title">Mot de passe pour sudo</string>
+    <string name="shelf">Fichiers des serveurs dans d’autres applications</string>
+    <string name="shelf_more">Le sélecteur de fichiers d’Android et l’application Fichiers montrent vos serveurs, pour que d’autres applications puissent y ouvrir et y enregistrer des fichiers. Elles ne reçoivent que ce que vous choisissez</string>
+    <string name="shelf_servers">Serveurs</string>
+    <string name="shelf_phone">Terminal de ce téléphone</string>
+    <string name="shelf_locked">SmoothieSSH est verrouillé</string>
+    <string name="shelf_only_servers">Choisissez d’abord un serveur</string>
+    <string name="outbox_channel">Fichiers qui n’ont pas pu être enregistrés</string>
+    <string name="outbox_failed">%1$s n’a pas pu être enregistré sur %2$s</string>
+    <string name="outbox_where">Rien n’est perdu : il est maintenant dans le dossier du terminal de ce téléphone, sous %s</string>
+    <string name="outbox_folder">Non enregistrés</string>
+
+    <!-- On the home screen -->
+    <string name="widget_servers">Serveurs</string>
+    <string name="widget_servers_more">Tous les serveurs ou un groupe, chacun à un appui</string>
+    <string name="widget_server">Serveur</string>
+    <string name="widget_server_more">Ouvre un serveur et y exécute un extrait si vous voulez</string>
+    <string name="widget_choose">Choisir un serveur</string>
+    <string name="widget_which">Quel serveur ?</string>
+    <string name="widget_which_group">Quels serveurs ?</string>
+    <string name="widget_what">Et ensuite ?</string>
+    <string name="widget_only_open">Seulement ouvrir un terminal</string>
+
     <!-- Groups of servers -->
     <string name="groups">Groupes</string>
     <string name="new_group">Nouveau groupe</string>
@@ -72,7 +167,7 @@
     <string name="import_way_login">Je saisis les identifiants</string>
     <string name="import_way_login_more">Pour les serveurs qui ont les mêmes. Prenez les autres ensuite.</string>
     <string name="import_there">Déjà ici</string>
-    <string name="import_others">Laissés de côté, car ce n’est pas du SSH</string>
+    <string name="import_others">Le téléphone lui-même. SmoothieSSH a toujours un terminal pour lui</string>
     <plurals name="import_these">
         <item quantity="one">Importer %d serveur</item>
         <item quantity="many">Importer %d de serveurs</item>
@@ -323,7 +418,9 @@
     <string name="colors_teletext">Télétexte</string>
     <string name="colors_cga">Cyan et magenta</string>
     <string name="colors_lcd">LCD de poche</string>
-    <string name="about_more">Libre et open source. SSH et le terminal viennent des bibliothèques de ConnectBot.</string>
+    <string name="about_more">Libre et open source. SSH et le terminal viennent des bibliothèques de ConnectBot. BusyBox, nano et Mosh sont fournis comme programmes à part, sous la GNU GPL.</string>
+    <string name="licences">Licences</string>
+    <string name="licences_more">Ces programmes font partie de SmoothieSSH, mais ce sont d’autres qui les ont faits. Leur code source est joint à chaque version sur GitHub.</string>
 
     <!-- App lock -->
     <string name="lock">Verrouillage de l’application</string>
@@ -399,6 +496,11 @@
         <item quantity="many">%d de groupes</item>
         <item quantity="other">%d groupes</item>
     </plurals>
+    <plurals name="count_snippets">
+        <item quantity="one">%d extrait</item>
+        <item quantity="many">%d d’extraits</item>
+        <item quantity="other">%d extraits</item>
+    </plurals>
 
     <!-- Other apps -->
     <string name="guests_how">Une autre application peut voir les noms, adresses et groupes de vos serveurs si vous l’autorisez dans Android. Elle ne reçoit jamais de nom d’utilisateur, de mot de passe ni de clé. Si elle veut se connecter quelque part, on vous le demande, et tout ce qu’elle y fait est noté ici.</string>
@@ -431,7 +533,7 @@
     <string name="problem_unknown_host">Il n’y a pas de serveur à cette adresse. Est-elle bien écrite, et votre téléphone est-il en ligne ?</string>
     <string name="problem_no_route">Votre téléphone ne peut pas joindre ce serveur. Est-il allumé, et votre téléphone est-il sur le bon réseau ?</string>
     <string name="problem_no_answer">Le serveur ne répond pas. Est-il allumé, et votre téléphone est-il sur le bon réseau ?</string>
-    <string name="problem_refused">Le serveur est là, mais il n’y a pas de SSH sur ce port</string>
+    <string name="problem_refused">Le serveur est là, mais rien ne répond sur ce port</string>
     <string name="problem_lost">La connexion est coupée</string>
     <string name="problem_not_trusted">Pas de connexion, car la clé du serveur n’a pas été acceptée</string>
     <string name="problem_nothing_in_common">Le serveur ne connaît que d’anciennes méthodes qui ne sont plus sûres : %s</string>
@@ -447,5 +549,16 @@
     <string name="problem_server_refused">Le serveur a refusé sans dire pourquoi</string>
     <string name="problem_exists">Il y a déjà quelque chose qui s’appelle %s</string>
     <string name="problem_phone_file">Impossible d’ouvrir le fichier sur le téléphone</string>
+    <string name="problem_phone_not_allowed">Android ne laisse pas cette application y accéder</string>
+    <string name="problem_hung_up">Le serveur a fermé la connexion</string>
+    <string name="problem_ended">Cela s’est terminé de façon inattendue (%d)</string>
+    <string name="problem_forward_here">Le port %d du téléphone ne peut pas être ouvert. Une autre application l’utilise peut-être déjà</string>
+    <string name="problem_forward_there">Le serveur n’ouvre pas le port %d. Il est peut-être déjà pris, ou ce n’est pas permis</string>
+    <string name="problem_no_sudo">Vous ne pouvez pas utiliser sudo sur ce serveur</string>
+    <string name="problem_no_sudo_why">Vous ne pouvez pas utiliser sudo sur ce serveur. Message : %s</string>
+    <string name="problem_no_sftp_program">Il manque au serveur le programme nécessaire pour cela (sftp-server)</string>
+    <string name="problem_sudo_cancelled">Sans le mot de passe, tout reste comme avant</string>
+    <string name="problem_server_gone">Ce serveur n’est plus dans SmoothieSSH</string>
+    <string name="problem_connect_once">Connectez-vous-y une fois dans SmoothieSSH et laissez-le retenir le mot de passe</string>
     <string name="problem_phone_full">Il n’y a pas assez de place sur le téléphone</string>
 </resources>

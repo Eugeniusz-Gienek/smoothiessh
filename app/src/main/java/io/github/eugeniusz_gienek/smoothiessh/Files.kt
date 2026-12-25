@@ -1,5 +1,8 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +21,6 @@ import org.connectbot.sshlib.SftpOpenFlag
 import org.connectbot.sshlib.SftpStatusCode
 import org.connectbot.sshlib.getOrNull
 import org.connectbot.sshlib.getOrThrow
-import java.io.InputStream
-import java.io.OutputStream
 
 /**
  * A file or folder on the server.
@@ -32,35 +33,99 @@ data class RemoteFile(val path: String, val folder: Boolean, val link: Boolean, 
     val hidden get() = name.startsWith('.')
 }
 
+/** Files somewhere: on a server, or on the phone itself */
+interface Files {
+    /** Where one is right after logging in */
+    suspend fun home(): String
+
+    /** Only the path: without links and dots in it */
+    suspend fun real(path: String): String
+
+    suspend fun list(folder: String): List<RemoteFile>
+
+    /** null if there's nothing with this path */
+    suspend fun look(path: String): RemoteFile?
+
+    suspend fun newFolder(path: String)
+
+    suspend fun rename(from: String, to: String)
+
+    /** A folder with everything in it, but never what a link leads to */
+    suspend fun delete(file: RemoteFile)
+
+    /** Reads a whole file */
+    suspend fun read(path: String, out: OutputStream, progress: (Long) -> Unit)
+
+    /** For reading parts of a file */
+    suspend fun reader(path: String): Reader
+
+    /**
+     * Writes a file.
+     *
+     * One that exists already isn't touched before the new one is there completely.
+     *
+     * @param replace if there has to be one already. Otherwise there mustn't
+     */
+    suspend fun write(path: String, replace: Boolean, input: InputStream, progress: (Long) -> Unit)
+
+    interface Reader {
+        val size: Long
+
+        /** Less than what was asked for only at the end of the file */
+        suspend fun read(at: Long, size: Int): ByteArray
+
+        suspend fun close()
+    }
+}
+
 /** The files on the server, over the connection the terminals use, too */
-class Files(private val connection: Connection) {
+class ServerFiles(private val connection: Connection) : Files {
     private val opening = Mutex()
     private var open: SftpClient? = null
     private var owner: Any? = null
+    private var asRoot = false
+
+    /** If root does it, and not the one who's logged in. See [become] */
+    @Volatile
+    var root = false
+        private set
 
     private suspend fun sftp(): SftpClient = opening.withLock {
         val client = connection.client ?: throw Problem(R.string.problem_lost)
-        val before = open?.takeIf { it.isOpen && owner === client }
+        val before = open?.takeIf { it.isOpen && owner === client && asRoot == root }
         before ?: try {
             open?.close()
-            client.openSftp().getOrThrow().also {
-                owner = client
-                open = it
-            }
+            val new = if (root) connection.sudo.open(client) else client.openSftp().getOrThrow()
+            owner = client
+            asRoot = root
+            open = new
+            new
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: Problem) {
             throw e
         } catch (e: Exception) {
             throw Problem(Said(R.string.problem_no_sftp), e)
         }
     }
 
-    /** Where one is right after logging in */
-    suspend fun home(): String = work { it.realpath(".").getOrThrow() }
+    /** With sudo, or without it again. If that's not possible, it stays as it is */
+    suspend fun become(root: Boolean) {
+        val before = this.root
+        this.root = root
+        try {
+            work { }
+        } catch (e: Throwable) {
+            this.root = before
+            throw e
+        }
+    }
 
-    /** Only the path: without links and dots in it */
-    suspend fun real(path: String): String = work { it.realpath(path).getOrThrow() }
+    override suspend fun home(): String = work { it.realpath(".").getOrThrow() }
 
-    suspend fun list(folder: String): List<RemoteFile> = work { sftp ->
+    override suspend fun real(path: String): String = work { it.realpath(path).getOrThrow() }
+
+    override suspend fun list(folder: String): List<RemoteFile> = work { sftp ->
         val all = sftp.listdir(folder).getOrThrow().filter { it.filename != "." && it.filename != ".." }
         coroutineScope {
             all.map { entry ->
@@ -75,21 +140,20 @@ class Files(private val connection: Connection) {
         }
     }
 
-    suspend fun look(path: String): RemoteFile? = work { sftp ->
+    override suspend fun look(path: String): RemoteFile? = work { sftp ->
         val own = sftp.lstat(path).getOrNull() ?: return@work null
         if (isLink(own)) file(path, sftp.stat(path).getOrNull() ?: own, true) else file(path, own, false)
     }
 
-    suspend fun newFolder(path: String) = work { it.mkdir(path).getOrThrow() }
+    override suspend fun newFolder(path: String) = work { it.mkdir(path).getOrThrow() }
 
-    suspend fun rename(from: String, to: String) = work {
+    override suspend fun rename(from: String, to: String) = work {
         // Some servers would simply replace it
         if (it.lstat(to).getOrNull() != null) throw Problem(R.string.problem_exists, Paths.name(to))
         it.rename(from, to).getOrThrow()
     }
 
-    /** A folder with everything in it, but never what a link leads to */
-    suspend fun delete(file: RemoteFile): Unit = work { sftp ->
+    override suspend fun delete(file: RemoteFile): Unit = work { sftp ->
         if (file.folder && !file.link) {
             for (inside in list(file.path)) delete(inside)
             sftp.rmdir(file.path).getOrThrow()
@@ -99,10 +163,10 @@ class Files(private val connection: Connection) {
     }
 
     /**
-     * Reads a file. Asks for many parts at once: with one after the other, most of the time would be spent waiting for
+     * Asks for many parts at once: with one after the other, most of the time would be spent waiting for
      * the server's answers.
      */
-    suspend fun read(path: String, out: OutputStream, progress: (Long) -> Unit) = work { sftp ->
+    override suspend fun read(path: String, out: OutputStream, progress: (Long) -> Unit) = work { sftp ->
         val handle = sftp.open(path, setOf(SftpOpenFlag.READ)).getOrThrow()
         try {
             coroutineScope {
@@ -130,11 +194,33 @@ class Files(private val connection: Connection) {
         }
     }
 
+    override suspend fun reader(path: String): Files.Reader = work { sftp ->
+        val handle = sftp.open(path, setOf(SftpOpenFlag.READ)).getOrThrow()
+        val length = sftp.fstat(handle).getOrNull()?.size ?: 0
+        object : Files.Reader {
+            override val size = length
+
+            override suspend fun read(at: Long, size: Int): ByteArray = withContext(Dispatchers.Default) {
+                coroutineScope {
+                    val parts = (0 until size step PART).map { async { part(sftp, handle, at + it, minOf(PART, size - it)) } }.awaitAll()
+                    ByteArrayOutputStream(size).also { all -> parts.takeWhileInclusive { it.size == PART }.forEach(all::write) }.toByteArray()
+                }
+            }
+
+            override suspend fun close() {
+                withContext(NonCancellable + Dispatchers.Default) { sftp.close(handle) }
+            }
+        }
+    }
+
+    /** What's behind a part that isn't complete doesn't belong to it any more */
+    private inline fun <T> List<T>.takeWhileInclusive(good: (T) -> Boolean): List<T> = indexOfFirst { !good(it) }.let { if (it < 0) this else take(it + 1) }
+
     /** Servers may give less than what they were asked for. Less than a whole part is only returned at the end of the file */
-    private suspend fun part(sftp: SftpClient, handle: SftpFileHandle, at: Long): ByteArray {
+    private suspend fun part(sftp: SftpClient, handle: SftpFileHandle, at: Long, size: Int = PART): ByteArray {
         var all = ByteArray(0)
-        while (all.size < PART) {
-            val data = sftp.read(handle, at + all.size, PART - all.size).getOrThrow()
+        while (all.size < size) {
+            val data = sftp.read(handle, at + all.size, size - all.size).getOrThrow()
             connection.heard()
             if (data == null || data.isEmpty()) break
             all = if (all.isEmpty()) data else all + data
@@ -143,13 +229,11 @@ class Files(private val connection: Connection) {
     }
 
     /**
-     * Writes a file.
-     *
      * One that exists already isn't touched before the new one is there completely, so nothing is lost if the connection
      * breaks in the middle. Only if it would belong to somebody else afterwards, or if nothing may be created next to it,
      * it's written to directly.
      */
-    suspend fun write(path: String, replace: Boolean, input: InputStream, progress: (Long) -> Unit) = work { sftp ->
+    override suspend fun write(path: String, replace: Boolean, input: InputStream, progress: (Long) -> Unit) = work { sftp ->
         if (!replace) {
             val handle = sftp.open(path, setOf(SftpOpenFlag.WRITE, SftpOpenFlag.CREATE, SftpOpenFlag.EXCLUDE)).getOrThrow()
             fill(sftp, handle, path, input, progress)

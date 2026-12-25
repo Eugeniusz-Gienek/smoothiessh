@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+
 /**
  * Finds out which folder a terminal is in, without typing anything into it and without anything to set up on the server.
  *
@@ -19,6 +20,11 @@ object Where {
             """if [ "${'$'}q" = "${'$'}PPID" ] && [ "${'$'}p" != "${'$'}${'$'}" ]; then """ +
             """case ${'$'}(readlink ${'$'}d/fd/0) in /dev/pts/*|/dev/tty*) echo ${'$'}p;; esac; fi; done 2>/dev/null"""
 
+    private const val CHILDREN =
+        """for d in /proc/[0-9]*; do """ +
+            """while read -r k v x; do case ${'$'}k in PPid:) [ "${'$'}v" != "${'$'}1" ] || echo ${'$'}{d#/proc/}; break;; esac; done < ${'$'}d/status; """ +
+            """done 2>/dev/null"""
+
     // The program in the foreground knows best: it can be another shell, or an editor. With tmux it's only the window to
     // it, and tmux has to be asked itself
     private const val PLACE =
@@ -33,6 +39,9 @@ object Where {
     fun terminals() = command(TERMINALS)
 
     fun readTerminals(answer: String): Set<Int> = answer.lines().mapNotNull { it.trim().toIntOrNull() }.toSet()
+
+    /** The command that lists what this process has started. The answer looks the same */
+    fun children(process: Int) = command(CHILDREN) + " " + process
 
     /** The command that tells where the terminal with this process is */
     fun place(process: Int) = command(PLACE) + " " + process

@@ -4,7 +4,10 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
+import java.io.ByteArrayOutputStream
+import java.security.KeyPair
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -14,10 +17,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
@@ -30,7 +32,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.connectbot.sshlib.AuthHandler
@@ -47,8 +48,6 @@ import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshClientConfig
 import org.connectbot.sshlib.SshKeys
 import org.connectbot.sshlib.SshSigning
-import java.io.ByteArrayOutputStream
-import java.security.KeyPair
 
 /** All connections that are open, or were and may come back */
 class Connections(private val app: App) {
@@ -58,8 +57,21 @@ class Connections(private val app: App) {
     fun find(id: String?) = state.value.find { it.host.id == id }
 
     /** The connection to this server: the one there is, or a new one */
-    fun open(host: Host): Connection {
+    /** @param snippet what to run there, in a new terminal */
+    fun open(host: Host, snippet: Snippet? = null): Connection {
         find(host.id)?.let {
+            if (it.host.kind != host.kind) {
+                // It's something else altogether now
+                close(it)
+                return@let
+            }
+            if (snippet != null) {
+                if (it.works) {
+                    it.open(then = snippet)
+                    return it
+                }
+                it.then = snippet
+            }
             when (it.state.value) {
                 is Connection.State.Lost -> it.connect(host)
                 is Connection.State.Returning -> if (it.host == host) it.hurry() else it.connect(host)
@@ -68,6 +80,7 @@ class Connections(private val app: App) {
             return it
         }
         val connection = Connection(app, host)
+        connection.then = snippet
         state.update { it + connection }
         SessionService.start(app)
         connection.connect()
@@ -83,9 +96,12 @@ class Connections(private val app: App) {
 /**
  * One login on a server, with the terminals and the file manager that share it.
  *
+ * Not all of them have SSH: the terminals of the phone itself need no connection, and with Telnet each has its own one.
+ * With Mosh there is one, but its terminals don't care if it's gone for a while.
+ *
  * @param quiet if it's for another app, that has no use for a terminal
  */
-class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
+class Connection(val app: App, host: Host, val quiet: Boolean = false) {
     var host = host
         internal set
 
@@ -97,7 +113,8 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         /** It broke, and comes back by itself as soon as that's possible */
         data class Returning(val why: Said) : State
 
-        data class Lost(val why: Said) : State
+        /** @property passing if it's worth to try it again later, without anybody doing something about it */
+        data class Lost(val why: Said, val passing: Boolean = true) : State
     }
 
     private val scope = CoroutineScope(SupervisorJob(app.scope.coroutineContext.job) + Dispatchers.Main.immediate)
@@ -121,7 +138,15 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
 
     /** If there's somebody who could answer a question */
     val watched = MutableStateFlow(false)
-    val files = Files(this)
+    val sudo = Sudo(this)
+    val files: Files = if (host.kind == Kind.PHONE) PhoneFiles(app.phone) else ServerFiles(this)
+    val forwards = Forwards(this, scope)
+
+    /** While there are terminals that go on without this connection */
+    val apart = MutableStateFlow(false)
+
+    /** If something can be done with it: files, or another terminal */
+    val works get() = client != null || (!host.kind.ssh && state.value is State.Connected)
     val transfers = Transfers(this, scope)
     val browser = Browser(this, scope)
 
@@ -129,8 +154,13 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
     val opening = Mutex()
     private var count = 0
 
+    /** What to run as soon as it's connected */
+    var then: Snippet? = null
+
     /** What somebody typed in to log in here. As long as the connection is open, it isn't asked for again */
-    private var password: String? = null
+    var password: String? = null
+        get() = field ?: host.password
+        private set
     private var unlocked: Pair<Key, KeyPair>? = null
 
     /** While it's logging in without anybody having asked for that */
@@ -167,12 +197,18 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         state.value = State.Connecting
         login = scope.launch {
             try {
-                enter(login(byItself = false))
+                when (host.kind) {
+                    Kind.PHONE -> arrive(null)
+                    Kind.TELNET -> arrive(telnet())
+                    else -> enter(login(byItself = false))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "No connection", e)
-                state.value = State.Lost(e.said())
+                // Nobody expects that any more when it works some other time
+                then = null
+                state.value = State.Lost(e.said(), (e as? Problem)?.passing != false)
             }
         }
     }
@@ -205,7 +241,77 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         }
         if (quiet) return
         watching = scope.launch { watch(client) }
-        if (tabs.value.isEmpty()) open(first = true) else tabs.value.forEach { it.start(client) }
+        forwards.enter(client)
+        begin { tabs.value.forEach { if (!it.apart.value) it.start(client) } }
+    }
+
+    /**
+     * There's no connection that all terminals share.
+     *
+     * @param line the one for the first terminal that has none
+     */
+    private fun arrive(line: Line?) {
+        state.value = State.Connected
+        val waiting = tabs.value.filter { !it.alive }
+        begin(line) {
+            waiting.forEachIndexed { i, tab -> tab.start(null, line.takeIf { i == 0 }) }
+            if (waiting.isEmpty()) line?.close()
+        }
+    }
+
+    /** The first terminal, or those that were there already. And what somebody wants to have run in one */
+    private fun begin(line: Line? = null, again: () -> Unit) {
+        val then = then
+        this.then = null
+        if (tabs.value.isNotEmpty()) {
+            again()
+            if (then != null) open(then = then)
+        } else if (then != null && !host.start.isNullOrBlank()) {
+            // With tmux, there can be anything in the first one, like an editor
+            open(first = true, line = line)
+            open(then = then)
+        } else {
+            open(first = true, line = line, then = then)
+        }
+    }
+
+    /** A new connection for a terminal */
+    suspend fun telnet(): TelnetLine {
+        var line: TelnetLine? = null
+        try {
+            withContext(Dispatchers.IO) { line = TelnetLine.open(host.address, host.port, host.terminal ?: app.settings.terminal) }
+            return line!!
+        } catch (e: CancellationException) {
+            line?.close()
+            throw e
+        }
+    }
+
+    /** Without SSH, the terminals notice that themselves. The first one that does tells it for all of them */
+    fun broke(why: Said) {
+        if (!host.kind.ssh && state.value is State.Connected) state.value = State.Lost(why)
+    }
+
+    /** Starts Mosh on the server. Returns what that says */
+    suspend fun mosh(client: SshClient, folder: String?): String = withContext(Dispatchers.Default) {
+        val said = StringBuffer()
+        withTimeoutOrNull(20_000) {
+            val session = client.openSession() ?: return@withTimeoutOrNull
+            try {
+                if (!session.requestExec(Mosh.command(host.mosh, host.moshPorts, folder))) return@withTimeoutOrNull
+                val errors = launch { for (part in session.stderr) said.append(String(part)) }
+                for (part in session.stdout) {
+                    said.append(String(part))
+                    // It closes everything itself after that. But if it doesn't, it's nobody's business any more
+                    if (Mosh.read(said.toString())?.process != null) break
+                }
+                withTimeoutOrNull(1_000) { errors.join() }
+                errors.cancel()
+            } finally {
+                session.close()
+            }
+        }
+        said.toString()
     }
 
     /**
@@ -225,7 +331,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
                 trying = SystemClock.uptimeMillis()
                 try {
                     // Somebody may have changed something about it in the meantime
-                    app.store.host(host.id)?.let { host = it }
+                    app.store.host(host.id)?.let { host = it.copy(kind = host.kind) }
                     enter(login(byItself = true))
                     return@launch
                 } catch (e: CancellationException) {
@@ -239,6 +345,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
                         continue
                     }
                     if (asked || (e is Problem && !e.passing)) {
+                        then = null
                         state.value = State.Lost(e.said())
                         return@launch
                     }
@@ -276,6 +383,9 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         }
     }
 
+    /** For a connection nobody has looked after for a while */
+    suspend fun answers(): Boolean = client?.let { isThere(it, 5_000) } == true
+
     /** With a lot on its way, the answer can take a while. But then something else arrives in the meantime */
     private suspend fun isThere(client: SshClient, patience: Long): Boolean {
         val answer = scope.async(Dispatchers.Default) {
@@ -312,12 +422,12 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
      *
      * @param first if it's the one that comes with the connection
      */
-    fun open(folder: String? = null, first: Boolean = false): Tab? {
-        val client = client ?: return null
-        val new = Tab(this, scope, ++count, folder, first)
+    fun open(folder: String? = null, first: Boolean = false, line: Line? = null, then: Snippet? = null): Tab? {
+        if (!works) return null
+        val new = Tab(this, scope, ++count, folder, first, then)
         tabs.update { it + new }
         tab.value = new
-        new.start(client)
+        new.start(client, line)
         return new
     }
 
@@ -380,6 +490,15 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         }
     }
 
+    /** What this process has started, if there's exactly one */
+    suspend fun child(process: Int): Int? {
+        for (pause in listOf(200L, 800L, 2_000L)) {
+            delay(pause)
+            run(Where.children(process))?.let(Where::readTerminals)?.singleOrNull()?.let { return it }
+        }
+        return null
+    }
+
     /** The processes of all the terminals on the server */
     suspend fun terminals(): Set<Int>? = run(Where.terminals())?.let(Where::readTerminals)
 
@@ -392,6 +511,8 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         listening?.cancel()
         password = null
         unlocked = null
+        sudo.forget()
+        forwards.lost()
         val client = client
         this.client = null
         app.scope.launch {
@@ -408,6 +529,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         this.client = null
         watching?.cancel()
         listening?.cancel()
+        forwards.lost()
         app.scope.launch(Dispatchers.Default) { runCatching { client.disconnect() } }
         val why = Said(R.string.problem_lost)
         // On a train, the server can't do anything about it. But one that throws everybody out doesn't get any better by trying
@@ -505,9 +627,14 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         }
     }
 
+    /** @throws Problem if somebody said "Cancel" */
+    suspend fun askForSudo(wrong: Boolean): String = ask(
+        Question.Secret(Said(R.string.sudo_title), Said(R.string.password_of, host.user), shown = false, keep = false, wrong = wrong),
+    ) { it.answer.await() }?.text ?: throw Problem(R.string.problem_sudo_cancelled)
+
     private suspend fun authenticate(client: SshClient) {
         val pair = app.store.key(host.key)?.let { unlock(it) }
-        var password = this.password ?: host.password
+        var password = this.password
         var typed: Question.Secret.Answer? = null
         for (attempt in 1..TRIES) {
             // null if somebody said "Cancel"
