@@ -6,18 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import org.json.JSONObject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /** What can be set up, and what the app remembers about how it was used last */
 class Settings(context: Context) {
     private val file: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val all = mutableListOf<Setting<*>>()
 
     /** Of the terminal, in sp */
     var textSize by saved("text size", 12f, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
     var volumeKeys by saved("volume keys", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var screenOn by saved("screen on", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var hiddenFiles by saved("hidden files", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
     /** Around the terminal, in dp */
     var margin by saved("margin", 0, SharedPreferences::getInt, SharedPreferences.Editor::putInt)
 
@@ -29,6 +32,9 @@ class Settings(context: Context) {
     private var bellName by saved("bell", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var colorsName by saved("colors", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var orderName by saved("order", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
+    /** When the last backup was made, or 0. Of this phone, so it isn't part of one */
+    var lastBackup by Setting("last backup", 0L, SharedPreferences::getLong, SharedPreferences.Editor::putLong)
 
     var colors: Colors
         get() = Colors.entries.find { it.name == colorsName } ?: Colors.SMOOTHIE
@@ -46,20 +52,55 @@ class Settings(context: Context) {
         textSize = (textSize + by).coerceIn(SMALLEST, BIGGEST)
     }
 
-    /** A setting that Compose notices when it changes */
-    private fun <T> saved(
+    /** For a backup */
+    fun json() = JSONObject().also { json -> all.forEach { it.put(json) } }
+
+    /** From a backup. What isn't in there, or is something else, stays as it is */
+    fun take(json: JSONObject) {
+        all.forEach { it.take(json) }
+        textSize = textSize.coerceIn(SMALLEST, BIGGEST)
+        margin = margin.coerceIn(0, WIDEST_MARGIN)
+    }
+
+    /** One that's part of a backup */
+    private fun <T : Any> saved(
         name: String,
         usual: T,
         read: SharedPreferences.(String, T) -> T,
         write: SharedPreferences.Editor.(String, T) -> SharedPreferences.Editor,
-    ) = object : ReadWriteProperty<Settings, T> {
+    ) = Setting(name, usual, read, write).also { all += it }
+
+    /** Compose notices when it changes */
+    private inner class Setting<T : Any>(
+        private val name: String,
+        private val usual: T,
+        read: SharedPreferences.(String, T) -> T,
+        private val write: SharedPreferences.Editor.(String, T) -> SharedPreferences.Editor,
+    ) : ReadWriteProperty<Settings, T> {
         private var value by mutableStateOf(file.read(name, usual))
 
         override fun getValue(thisRef: Settings, property: KProperty<*>) = value
 
-        override fun setValue(thisRef: Settings, property: KProperty<*>, value: T) {
-            this.value = value
-            file.edit { write(name, value) }
+        override fun setValue(thisRef: Settings, property: KProperty<*>, value: T) = set(value)
+
+        private fun set(new: T) {
+            value = new
+            file.edit { write(name, new) }
+        }
+
+        fun put(json: JSONObject) {
+            // It would become 12.300000190734863 otherwise
+            json.put(name, (value as? Float)?.toString()?.toDouble() ?: value)
+        }
+
+        fun take(json: JSONObject) {
+            val new: Any = when (usual) {
+                is Float -> (json.opt(name) as? Number)?.toFloat()
+                is Int -> (json.opt(name) as? Number)?.toInt()
+                else -> json.opt(name)
+            } ?: return
+            @Suppress("UNCHECKED_CAST")
+            if (new::class == usual::class) set(new as T)
         }
     }
 

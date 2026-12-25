@@ -3,7 +3,7 @@
 # Port 2222, user "tester" with the password "a secret"
 set -eu
 sudo apt-get update -qq
-sudo apt-get install -y -qq openssh-server nano python3-pil fish > /dev/null
+sudo apt-get install -y -qq openssh-server nano python3-pil fish age > /dev/null
 sudo useradd -m -s /bin/bash tester && echo 'tester:a secret' | sudo chpasswd
 echo 'tester ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/tester > /dev/null
 echo 'PS1="\[\e[32m\]\u@kitchen\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ "' | sudo tee -a /home/tester/.bashrc > /dev/null

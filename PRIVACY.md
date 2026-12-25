@@ -22,6 +22,10 @@ To find out which folder your terminal is in, SmoothieSSH runs a small command o
 
 If you let JuiceSSH leave a key for SmoothieSSH, one command runs on each server you picked for that. It adds the key to `~/.ssh/authorized_keys` and reads the user name and the public keys of the server, so SmoothieSSH recognizes it. Nothing else is read or changed.
 
+## Backups
+
+A backup is only made when you tell it to, and it goes to the place you choose. If that's a folder of a cloud app, that app gets the file. It contains everything SmoothieSSH has saved, including passwords and private keys, encrypted with the password you choose for it (age format, scrypt and ChaCha20-Poly1305). That password isn't saved anywhere. If your phone has a screen lock, you have to unlock it once more before a backup is made.
+
 ## Other apps
 
 Another app can only see the names, addresses, ports and groups of your servers if you allow that when Android asks you. If it wants to log in to one of them through SmoothieSSH, you're asked again. Then it can run commands on that server and gets what they say. It never gets user names, passwords or keys.

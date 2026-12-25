@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.eugeniusz_gienek.smoothiessh"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -74,6 +74,8 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar)
     implementation(libs.sshlib)
+    // It's part of sshlib anyway. The cipher for backups needs no protobuf
+    implementation(libs.tink) { exclude(group = "com.google.protobuf") }
     implementation(libs.termlib)
     implementation(libs.coroutines)
     implementation(libs.androidx.core)

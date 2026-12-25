@@ -5,6 +5,8 @@ desugar = "2.1.5"
 # SSH and the terminal, both from ConnectBot
 sshlib = "0.6.16"
 termlib = "0.4.0"
+# As in sshlib
+tink = "1.24.0"
 composeBom = "2026.12.00"
 material3 = "1.5.0"
 activityCompose = "1.13.0"
@@ -21,6 +23,7 @@ uiautomator = "2.3.0"
 desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 sshlib = { module = "org.connectbot.sshlib:sshlib", version.ref = "sshlib" }
 termlib = { module = "org.connectbot:termlib", version.ref = "termlib" }
+tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

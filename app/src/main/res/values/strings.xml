@@ -24,7 +24,7 @@
     <string name="disconnect">Disconnect</string>
     <string name="delete_server">Delete %s?</string>
     <string name="delete_server_more">It\'s only removed from this phone.</string>
-    <string name="safe_broken">Your phone couldn\'t decrypt the saved servers and keys any more. They have to be added again.</string>
+    <string name="safe_broken">Your phone couldn\'t decrypt the saved servers and keys any more. Bring back a backup, or add them again.</string>
     <plurals name="incoming_choose">
         <item quantity="one">Choose the server for your file</item>
         <item quantity="other">Choose the server for your %d files</item>
@@ -275,6 +275,59 @@
     <string name="colors_paper">Paper</string>
     <string name="about">SmoothieSSH %s</string>
     <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries.</string>
+
+    <!-- Backup -->
+    <string name="backup">Backup</string>
+    <string name="backup_make">Make a backup</string>
+    <string name="backup_never">There\'s none yet</string>
+    <string name="backup_last">The last one: %s</string>
+    <string name="backup_restore">Bring back a backup</string>
+    <string name="backup_restore_more">On a new phone, or if something got lost</string>
+    <string name="backup_how">One file with all your servers and their passwords, your keys, groups, fingerprints and settings. You choose where it goes. Best to keep it somewhere else than on this phone.</string>
+    <string name="backup_password_how">It\'s locked with this password, and without it nobody can open the file. There\'s no way to reset it. A few words are better than a short one, and write it down somewhere.</string>
+    <string name="backup_password">Password for the backup</string>
+    <string name="backup_password_again">Once more</string>
+    <string name="backup_password_short">At least %d characters</string>
+    <string name="backup_password_differs">That\'s not the same</string>
+    <string name="backup_save">Save the backup</string>
+    <string name="backup_locking">Locking it…</string>
+    <string name="backup_done">Your backup is saved</string>
+    <string name="backup_done_more">%s\n\nIt\'s in the age format. On a computer, \"age -d\" opens it, too.</string>
+    <string name="backup_who">Is it you?</string>
+    <string name="backup_who_more">The backup contains all your passwords and keys</string>
+    <string name="backup_choose">Choose the file</string>
+    <string name="backup_choose_more">The name usually ends with .age</string>
+    <string name="backup_open">Open it</string>
+    <string name="backup_opening">Opening it…</string>
+    <string name="backup_from">Backup from %s</string>
+    <string name="backup_wrong">That\'s not the password of this backup</string>
+    <string name="backup_bring">Bring everything back</string>
+    <string name="backup_nothing_new">Everything in it is here already</string>
+    <string name="backup_add">Add what\'s missing here</string>
+    <string name="backup_add_more">New: %s. What you have on this phone stays as it is.</string>
+    <string name="backup_details">servers in groups, fingerprints</string>
+    <string name="backup_replace">Replace everything here</string>
+    <string name="backup_replace_more">What\'s on this phone now is deleted, including keys that aren\'t in the backup. You get exactly what\'s in the backup, with its settings.</string>
+    <string name="backup_replace_sure">Replace everything?</string>
+    <string name="backup_brought">It\'s all back</string>
+    <string name="backup_again">Android closed SmoothieSSH before it was finished. Please do it once more.</string>
+    <string name="backup_unknown">That\'s not a backup of SmoothieSSH</string>
+    <string name="backup_newer">This backup comes from a newer SmoothieSSH. Update this one first.</string>
+    <string name="backup_damaged">This backup is damaged. Something is missing in the file, or it was changed.</string>
+    <string name="backup_memory">This phone doesn\'t have enough memory to do that</string>
+    <string name="backup_not_written">The file didn\'t arrive the way it was sent. Try another place.</string>
+    <plurals name="count_servers">
+        <item quantity="one">%d server</item>
+        <item quantity="other">%d servers</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d key</item>
+        <item quantity="other">%d keys</item>
+    </plurals>
+    <plurals name="count_groups">
+        <item quantity="one">%d group</item>
+        <item quantity="other">%d groups</item>
+    </plurals>
 
     <!-- Other apps -->
     <string name="guests_how">Another app can see the names, addresses and groups of your servers if you allow that in Android. It never gets a user name, a password or a key. If it wants to log in somewhere, you\'re asked, and everything it does there is written down here.</string>

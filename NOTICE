@@ -4,6 +4,9 @@ Copyright 2026 Eugeniusz-Gienek
 SmoothieSSH contains ConnectBot SSH (https://github.com/connectbot/cbssh) and ConnectBot Terminal
 (https://github.com/connectbot/termlib), Copyright Kenny Root and others, under the Apache License 2.0.
 
+Backups are encrypted with Tink (https://github.com/tink-crypto/tink-java), Copyright Google LLC, under the Apache License
+2.0. Their format is the one of age (https://c2sp.org/age).
+
 The interface files in app/src/main/aidl come from JuiceSSH's plugin library
 (https://github.com/Sonelli/juicessh-pluginlibrary), by Sonelli, under the Apache License 2.0.
 

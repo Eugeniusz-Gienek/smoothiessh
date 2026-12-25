@@ -124,8 +124,9 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
             }
             if (hosts.isEmpty()) {
                 Nothing(stringResource(R.string.no_servers), stringResource(R.string.no_servers_more), Modifier.weight(1f).fillMaxWidth(), Icons.Filled.Dns)
-                if (juiceSsh) {
-                    TextButton({ go.go(Page.IMPORT) }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 96.dp)) { Text(stringResource(R.string.import_juicessh)) }
+                Column(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (juiceSsh) TextButton({ go.go(Page.IMPORT) }) { Text(stringResource(R.string.import_juicessh)) }
+                    TextButton({ go.go(Page.RESTORE) }) { Text(stringResource(R.string.backup_restore)) }
                 }
             } else {
                 if (groups.isNotEmpty()) {

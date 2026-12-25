@@ -26,6 +26,9 @@ data class Host(
     val title get() = name.ifBlank { address }
     val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == 22) "" else ":$port"
 
+    /** Nobody would want both */
+    fun isLike(other: Host) = address.equals(other.address, ignoreCase = true) && port == other.port && user == other.user && title == other.title
+
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
         .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent)
 
@@ -116,6 +119,27 @@ data class Saved(
             }
         }
         return copy(groups = all.sortedBy { it.name.lowercase() })
+    }
+
+    /** What's here together with what's only in the other one. If something is in both, it stays the way it is here */
+    fun with(other: Saved): Saved {
+        // The same thing may have been added here once more, so it has another id
+        val sameKeys = other.keys.associate { one -> one.id to keys.find { it.id == one.id || it.public == one.public }?.id }
+        val sameHosts = other.hosts.associate { one -> one.id to hosts.find { it.id == one.id || it.isLike(one) }?.id }
+        val newKeys = other.keys.filter { sameKeys[it.id] == null }
+        val newHosts = other.hosts.filter { sameHosts[it.id] == null }.map { it.copy(key = it.key?.let { id -> sameKeys[id] ?: id }) }
+        val all = groups.toMutableList()
+        for (group in other.groups) {
+            val inside = group.hosts.map { sameHosts[it] ?: it }.toSet()
+            val at = all.indexOfFirst { it.id == group.id || it.name.equals(group.name, ignoreCase = true) }
+            if (at < 0) all += group.copy(hosts = inside) else all[at] = all[at].copy(hosts = all[at].hosts + inside)
+        }
+        return Saved(
+            hosts + newHosts,
+            keys + newKeys,
+            known + other.known.filter { one -> known.none { it.server == one.server } },
+            all.sortedBy { it.name.lowercase() },
+        )
     }
 
     companion object {

@@ -1,0 +1,2 @@
+- Backup: servers, passwords, keys, groups and settings in one file, locked with your password
+- Bring it back on a new phone, or add only what's missing

@@ -13,6 +13,14 @@ adb shell am instrument -w -r $app.test/androidx.test.runner.AndroidJUnitRunner 
 adb pull /sdcard/Android/data/$app/files/pictures/. pictures/ || true
 adb logcat -d -v time SmoothieSSH:V SmoothieSSHTest:V AndroidRuntime:E '*:S' > pictures/log.txt || true
 grep 'MB/s' pictures/log.txt
+# The backup the tests have made. The original age has to be able to open it, with the password from there
+mkdir -p backup && adb pull "$(adb shell 'ls /sdcard/Download/smoothiessh-*.age' | head -n 1 | tr -d '\r')" backup/backup.age
+python3 .github/open-backup.py backup/backup.age 'correct horse 7' > backup/backup.json
+if ! python3 -c 'import json; b = json.load(open("backup/backup.json")); assert sorted(h["name"] for h in b["hosts"]) == ["Router", "Zażółć box"] and "OPENSSH PRIVATE KEY" in b["keys"][0]["private"], b.keys()'; then
+    echo "::error::age can't open the backup"; opened=1
+else
+    echo "age opens the backup"; opened=0
+fi
 (.github/release-on-phone.sh); release=$?
 if [ "${GITHUB_REF_NAME:-main}" != main ]; then
     echo "::group::Pictures"
@@ -24,4 +32,4 @@ if ! grep -q '^OK (' tests.txt; then
     echo "::group::Server"; sudo tail -n 50 /tmp/sshd.log; echo "::endgroup::"
     exit 1
 fi
-exit $release
+exit $((release + opened))

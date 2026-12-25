@@ -25,6 +25,8 @@ object Page {
     const val IMPORT = "import"
     const val HANDOVER = "handover"
     const val GUESTS = "guests"
+    const val BACKUP = "backup"
+    const val RESTORE = "restore"
     const val GROUP = "group "
     const val SERVER = "server "
     const val SESSION = "session "
@@ -92,6 +94,8 @@ fun Main(app: App) {
             page == Page.IMPORT -> ImportPage(app, go)
             page == Page.HANDOVER -> HandoverPage(app, go)
             page == Page.GUESTS -> GuestsPage(app, go)
+            page == Page.BACKUP -> BackupPage(app, go)
+            page == Page.RESTORE -> RestorePage(app, go)
             page.startsWith(Page.GROUP) -> GroupPage(app, go, page.removePrefix(Page.GROUP))
             page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER), ::connect)
             page.startsWith(Page.SESSION) -> {

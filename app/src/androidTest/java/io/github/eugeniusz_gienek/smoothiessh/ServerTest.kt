@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -69,6 +70,8 @@ class ServerTest {
             saved.groups.forEach(app.store::remove)
             app.settings.group = ""
             app.settings.margin = 0
+            app.settings.lastBackup = 0
+            app.settings.textSize = 12f
             app.settings.bell = Bell.OFF
             app.settings.terminal = Settings.TERMINALS.first()
         }
@@ -118,8 +121,20 @@ class ServerTest {
     }
 
     private fun tap(text: String) {
-        see(text).click()
+        steady { see(text).click() }
         device.waitForIdle()
+    }
+
+    /** A page can be drawn once more between finding something and touching it */
+    private fun <T> steady(what: () -> T): T {
+        repeat(4) {
+            try {
+                return what()
+            } catch (_: StaleObjectException) {
+                Thread.sleep(300)
+            }
+        }
+        return what()
     }
 
     /** One with this description. If there are several, the one at the top: Android has a "Back" at the bottom, too */
@@ -129,7 +144,7 @@ class ServerTest {
     }
 
     private fun tapIcon(description: String) {
-        icon(description).click()
+        steady { icon(description).click() }
         device.waitForIdle()
     }
 
@@ -864,5 +879,109 @@ class ServerTest {
         tap("What other apps did")
         see("Visitor wasn't let in to Kitchen")
         picture("40-what-other-apps-did")
+    }
+
+    /** In Android's own window for files */
+    private fun inFiles(text: String) = see(By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)), text, 20).also {
+        it.click()
+        device.waitForIdle()
+    }
+
+    @Test
+    fun r_backup() {
+        val secret = "correct horse 7"
+        device.executeShellCommand("rm -f /sdcard/Download/smoothiessh-*")
+        val key = now { Keys.create(app, "My phone") }
+        val media = Host(name = "Zażółć box", address = "192.168.0.11", user = "root", password = "tajne \"hasło\"", terminal = "linux", agent = true)
+        main {
+            app.store.put(key)
+            app.store.add(mapOf(media to listOf("Home"), Host(name = "Router", address = "192.168.0.1", user = "admin", key = key.id) to listOf("Home", "Rack")))
+            app.settings.margin = 8
+            app.settings.bell = Bell.VIBRATE
+            app.settings.textSize = 13f
+        }
+        val saved = now { app.store.ready() }
+        // The phone has a PIN, so it has to ask for it
+        device.executeShellCommand("locksettings set-pin 2580")
+        try {
+            tapIcon("More")
+            tap("Settings")
+            device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+            see("There's none yet")
+            tap("Make a backup")
+            see("2 servers, 1 key, 2 groups")
+            enter("Password for the backup", secret)
+            enter("Once more", secret)
+            device.pressBack()
+            picture("41-backup")
+            tap("Save the backup")
+            seePart("all your passwords and keys")
+            picture("42-is-it-you")
+            assertTrue(app.settings.lastBackup == 0L)
+            device.executeShellCommand("input text 2580")
+            device.executeShellCommand("input keyevent KEYCODE_ENTER")
+            inFiles("Save")
+            see("Your backup is saved")
+            picture("43-backup-saved")
+            assertTrue(app.settings.lastBackup > 0)
+            tap("OK")
+        } finally {
+            device.executeShellCommand("locksettings clear --old 2580")
+        }
+        tapIcon("Back")
+
+        // Everything is gone, as on a new phone
+        main {
+            saved.hosts.forEach(app.store::remove)
+            saved.keys.forEach(app.store::remove)
+            saved.groups.forEach(app.store::remove)
+            app.settings.margin = 0
+            app.settings.bell = Bell.OFF
+            app.settings.textSize = 20f
+        }
+        val known = now { app.store.ready() }.known
+        assertEquals(Saved(known = known), now { app.store.ready() })
+        tap("Bring back a backup")
+        tap("Choose the file")
+        see(By.textStartsWith("smoothiessh-"), "the file", 20).click()
+        enter("Password for the backup", "wrong horse")
+        device.pressBack()
+        tap("Open it")
+        see("That's not the password of this backup")
+        see(By.clazz("android.widget.EditText"), "the field", 10).clear()
+        enter("Password for the backup", secret)
+        device.pressBack()
+        tap("Open it")
+        seePart("Backup from")
+        see("2 servers, 1 key, 2 groups")
+        picture("44-bring-it-back")
+        tap("Bring everything back")
+        see("Zażółć box")
+        assertEquals(saved, now { app.store.ready() })
+        assertEquals(8, app.settings.margin)
+        assertEquals(Bell.VIBRATE, app.settings.bell)
+        assertEquals(13f, app.settings.textSize)
+
+        // Now there's something on the phone, and one of the servers is missing
+        main {
+            app.store.remove(media)
+            app.store.put(host { it.copy(name = "New one") })
+        }
+        tapIcon("More")
+        tap("Settings")
+        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+        tap("Bring back a backup")
+        tap("Choose the file")
+        see(By.textStartsWith("smoothiessh-"), "the file", 20).click()
+        enter("Password for the backup", secret)
+        device.pressBack()
+        tap("Open it")
+        seePart("New: 1 server.")
+        picture("45-add-or-replace")
+        tap("Add what's missing here")
+        see("New one")
+        assertEquals(setOf("Zażółć box", "Router", "New one"), now { app.store.ready() }.hosts.map { it.title }.toSet())
+        assertEquals(saved.groups, now { app.store.ready() }.groups)
+        // The computer has a look at it, too, see .github/test-on-phone.sh
     }
 }

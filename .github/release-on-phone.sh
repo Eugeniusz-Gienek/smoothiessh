@@ -62,6 +62,25 @@ adb shell input text "a%ssecret"
 tap "OK"
 tap "Ended with 3"
 picture release-visitor
+# A backup, and the original age has to be able to open it
+adb shell 'rm -f /sdcard/Download/smoothiessh-*'
+adb shell am force-stop $app
+adb shell am start -W -n $app/.MainActivity
+tap "More"
+tap "Settings"
+for i in 1 2 3; do adb shell input swipe 500 1700 500 400 200; done; sleep 1
+tap "Make a backup"
+tap "Password for the backup"
+adb shell input text "release%swords%s7"
+tap "Once more"
+adb shell input text "release%swords%s7"
+adb shell input keyevent KEYCODE_BACK
+tap "Save the backup"
+tap "[Ss][Aa][Vv][Ee]"
+tap "OK"
+mkdir -p backup && adb pull "$(adb shell 'ls /sdcard/Download/smoothiessh-*' | head -n 1 | tr -d '\r')" backup/release.age
+if ! python3 .github/open-backup.py backup/release.age 'release words 7' | grep -q '"address": "10.0.2.2"'; then echo "::error::age can't open the backup of the release build"; exit 1; fi
+echo "age opens the backup of the release build"
 adb logcat -d -v time AndroidRuntime:E '*:S' | grep -q FATAL && exit 1
 adb shell am force-stop $app
 adb uninstall $app > /dev/null

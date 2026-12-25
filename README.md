@@ -21,6 +21,7 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
 - [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
 - If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
+- **Backup**: servers, passwords, keys, groups and settings in one file that's locked with your password, see [below](#backup)
 - Asks if a server is new and warns you if it's suddenly another one
 
 There are no ads, no accounts, and nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). See [PRIVACY.md](PRIVACY.md).
@@ -39,6 +40,20 @@ JuiceSSH tells other apps the names and addresses of your servers, but never how
 - **You enter the login**, once for all the servers that have the same one.
 
 If you don't want the key on a server any more, delete the line that ends with `SmoothieSSH` from `~/.ssh/authorized_keys` there. JuiceSSH can't run commands over Mosh, so for those servers only the second way works.
+
+## Backup
+
+It's in the settings. You choose a password and where the file goes, and on a new phone "Bring back a backup" is right on the first page. If there's something on the phone already, you decide if only the missing things are added or if everything is replaced.
+
+You don't need SmoothieSSH to open it. The file is in the [age](https://age-encryption.org) format, and inside is plain JSON:
+
+```sh
+age -d smoothiessh-2026-12-25.age > backup.json
+jq -r '.hosts[] | "\(.name) \(.user)@\(.address):\(.port)"' backup.json
+(umask 077; jq -r '.keys[] | select(.name == "My phone").private' backup.json > id_phone)
+```
+
+After that `backup.json` has all your passwords and keys in it for everyone to read, so don't leave it lying around. And if you forget the password of the backup, nobody can help you, that's the point of it.
 
 ## Building
 

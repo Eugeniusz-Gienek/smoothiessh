@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
+import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,6 +80,14 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
                 }
             }
         }
+        Title(stringResource(R.string.backup))
+        val last = settings.lastBackup
+        Line(
+            stringResource(R.string.backup_make),
+            if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)),
+            Modifier.clickable { go.go(Page.BACKUP) },
+        )
+        Line(stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_more), Modifier.clickable { go.go(Page.RESTORE) })
         Title(stringResource(R.string.guests))
         Line(stringResource(R.string.guests_page), stringResource(R.string.guests_page_more), Modifier.clickable { go.go(Page.GUESTS) })
         Title(stringResource(R.string.about, BuildConfig.VERSION_NAME), stringResource(R.string.about_more))

@@ -68,6 +68,12 @@ class Store(context: Context, private val scope: CoroutineScope) {
         saved.copy(hosts = saved.hosts.filter { it.id != host.id }, groups = saved.groups.map { it.copy(hosts = it.hosts - host.id) })
     }
 
+    /** From a backup, only what isn't here */
+    fun add(other: Saved) = change { it.with(other) }
+
+    /** From a backup, and nothing of what was here before */
+    fun replace(other: Saved) = change { other }
+
     /** The groups these servers are in from now on, and only those */
     fun put(host: Host, groups: Set<String>) = change { saved ->
         saved.copy(groups = saved.groups.map { it.copy(hosts = if (it.id in groups) it.hosts + host.id else it.hosts - host.id) })
