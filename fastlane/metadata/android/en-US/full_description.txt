@@ -1,20 +1,24 @@
-SmoothieSSH is an SSH client with a file manager that opens in the folder your terminal is in.
+I've used JuiceSSH for years, but nobody works on it any more. And two things always bothered me: pasting a config into nano made a mess of it, and there was no way to get a file from the server to the phone, even though SSH can do that by itself. So this is an SSH client where both just work, and it can bring your servers over from JuiceSSH.
 
-It's made as a replacement for JuiceSSH, which nobody works on any more, and it can bring your servers over from there.
+<b>What it does</b>
 
-- Pasting works: a config with twenty lines ends up in nano or vim as it was
-- Files: one tap and you see the folder of the terminal, even inside of tmux. Save files to the phone, open or share them, or put files from the phone on the server
-- Connections come back by themselves after a tunnel or a change from Wi-Fi to mobile data. With tmux, everything goes on where it was
-- Several terminals and the files share one login
-- Keys: make one on the phone, or import yours
-- Groups, search, and a command after login for each server
-- App lock with your fingerprint, your face or the PIN of the phone
-- Encrypted backup of everything, in an open format (age) you can also open on a computer
-- Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. A long press is the right mouse button
-- Agent forwarding, terminal type, bell and margin, like in JuiceSSH
-- Colours: fruits, your wallpaper, or old screens like a green or amber monitor, DOS blue or teletext
-- English, German, Spanish, Finnish, French, Polish, Portuguese and Ukrainian
+<ul>
+<li>Pasting that works: a config with twenty lines ends up in nano or vim as it was</li>
+<li>Files right where you are: one tap opens the folder your terminal is in, even inside of tmux. Save files to the phone, open or share them, or put files from the phone there</li>
+<li>Comes back by itself after a tunnel or a change from Wi-Fi to mobile data. With tmux everything goes on where it was</li>
+<li>Several terminals and the files share one login</li>
+<li>Keys: make one on the phone or import what you have</li>
+<li>Groups, search, and a command after login for each server</li>
+<li>App lock with your fingerprint, your face or the PIN of the phone</li>
+<li>Backup of everything in one file that's locked with your password. It's an open format (age), so you can open it on a computer, too</li>
+<li>A long press is the right mouse button. Ctrl, Alt, Esc, Tab, arrows and F1 to F12 are above the keyboard</li>
+<li>Agent forwarding, terminal type, bell and margin, as in JuiceSSH</li>
+<li>Colours: fruits, your wallpaper, or old screens like a green or amber monitor, DOS blue or teletext</li>
+<li>Translated. Follows your phone's language, or pick one just for the app</li>
+</ul>
 
-No ads, no account, no tracking. Nothing goes anywhere except to your servers, and passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore).
+<b>What it doesn't have</b>
 
-It's free and open source (Apache License 2.0). SSH and the terminal come from ConnectBot's libraries.
+Mosh, Telnet, a terminal of the phone itself, port forwarding, snippets. And no ads, no account, no tracking.
+
+Nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). SSH and the terminal come from ConnectBot's libraries.

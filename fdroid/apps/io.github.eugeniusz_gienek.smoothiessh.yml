@@ -1,0 +1,11 @@
+Categories:
+  - Remote Access
+License: Apache-2.0
+AuthorName: Eugeniusz-Gienek
+SourceCode: https://github.com/Eugeniusz-Gienek/smoothiessh
+IssueTracker: https://github.com/Eugeniusz-Gienek/smoothiessh/issues
+Changelog: https://github.com/Eugeniusz-Gienek/smoothiessh/releases
+
+AutoName: SmoothieSSH
+
+AllowedAPKSigningKeys: dfa86b635e5f9fe7616bb294f8e584bc3b3d7d0b484c9440e0e26088382548e9
