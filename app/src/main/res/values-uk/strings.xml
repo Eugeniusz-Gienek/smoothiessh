@@ -293,6 +293,9 @@
     <string name="look_blackcurrant">Чорна смородина</string>
     <string name="look_liquorice">Лакриця</string>
     <string name="look_wallpaper">З ваших шпалер</string>
+    <string name="look_fixed">Однаковий вигляд удень і вночі</string>
+    <string name="family_smoothie">Смузі</string>
+    <string name="family_retro">Ретро</string>
     <string name="night">Світлий чи темний</string>
     <string name="night_phone">Як у телефоні</string>
     <string name="night_light">Завжди світлий</string>
@@ -324,6 +327,14 @@
     <string name="colors_smoothie">Смузі</string>
     <string name="colors_black">Чорний</string>
     <string name="colors_paper">Папір</string>
+    <string name="colors_green">Зелений монітор</string>
+    <string name="colors_amber">Бурштиновий монітор</string>
+    <string name="colors_white">Білий монітор</string>
+    <string name="colors_dos">Синій DOS</string>
+    <string name="colors_home">Домашній комп\'ютер</string>
+    <string name="colors_teletext">Телетекст</string>
+    <string name="colors_cga">Ціан і маджента</string>
+    <string name="colors_lcd">Кишеньковий LCD</string>
     <string name="about_more">Вільне й безкоштовне. SSH і термінал — із бібліотек ConnectBot.</string>
 
     <!-- App lock -->

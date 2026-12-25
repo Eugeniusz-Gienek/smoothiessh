@@ -3,11 +3,27 @@
 # Port 2222, user "tester" with the password "a secret"
 set -eu
 sudo apt-get update -qq
-sudo apt-get install -y -qq openssh-server nano python3-pil fish age tmux dropbear-bin > /dev/null
+sudo apt-get install -y -qq openssh-server nano python3-pil fish age tmux dropbear-bin mc > /dev/null
 sudo useradd -m -s /bin/bash tester && echo 'tester:a secret' | sudo chpasswd
 echo 'tester ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/tester > /dev/null
 echo 'PS1="\[\e[32m\]\u@kitchen\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ "' | sudo tee -a /home/tester/.bashrc > /dev/null
 sudo touch /home/tester/.hushlogin
+# How the colours of the terminal look
+sudo tee /usr/local/bin/colours > /dev/null <<'SH'
+#!/bin/bash
+clear
+e() { printf '%b' "$*\\e[0m"; }
+e "\\e[32mme@kitchen"; e ":"; e "\\e[34m~/site"; e '$ ls\n'
+e "\\e[1;34mconf  "; e "\\e[1;32mrun.sh  "; e "\\e[1;36mlink  "; e "\\e[1;31mold.tar.gz\n"
+e "\\e[31m- listen 80;\n"; e "\\e[32m+ listen 443;\n"; e "\\e[36m@@ -1,5 +1,5 @@ "; e "\\e[90m# a comment\n"
+for i in 0 1 2 3 4 5 6 7; do e "\\e[3${i}m $i  "; done; e "\\n"
+for i in 0 1 2 3 4 5 6 7; do e "\\e[9${i}m $i  "; done; e "\\n"
+for i in 0 1 2 3 4 5 6 7; do e "\\e[4${i};30m $i  "; done; e "\\n"
+for i in 0 1 2 3 4 5 6 7; do e "\\e[4${i};97m $i  "; done; e "\\n"
+e "\\e[91merror: "; e "something went wrong\n"; e "\\e[93mwarning: "; e "\\e[1mbut not much\n"
+e "\\e[42;30m[phone] 0:bash*      12:00 \n"
+SH
+sudo chmod +x /usr/local/bin/colours
 # A folder where only this one file may be changed, and nothing created
 sudo mkdir -p /srv/closed /run/sshd
 echo old | sudo tee /srv/closed/mine.txt > /dev/null

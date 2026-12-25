@@ -30,6 +30,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
@@ -83,6 +84,7 @@ class ServerTest {
             app.settings.margin = 0
             app.settings.lastBackup = 0
             app.settings.look = Look.RASPBERRY
+            app.settings.colors = Colors.SMOOTHIE
             app.settings.night = Night.PHONE
             app.settings.black = false
             app.settings.interfaceSize = 1f
@@ -235,8 +237,10 @@ class ServerTest {
     private fun goTo(text: String) {
         repeat(12) {
             lookAgain()
-            if (device.hasObject(By.text(text))) return
-            down(0.4f)
+            val found = device.findObject(By.text(text))
+            // What's below it should be there, too
+            if (found != null && found.visibleBounds.bottom < device.displayHeight * 4 / 5) return
+            down(if (found == null) 0.4f else 0.2f)
         }
         see(text)
     }
@@ -766,7 +770,7 @@ class ServerTest {
         // It's the one that's shown now
         see("Home")
         see("Router")
-        assertFalse(device.hasObject(By.text("Kitchen")))
+        assertTrue(device.wait(Until.gone(By.text("Kitchen")), 5_000))
         picture("32-group")
         tap("All")
         see("Kitchen")
@@ -795,7 +799,8 @@ class ServerTest {
         tap("Router")
         tap("Save")
         see("Media box")
-        assertFalse(device.hasObject(By.text("Router")))
+        // The page before needs a moment to go
+        assertTrue(device.wait(Until.gone(By.text("Router")), 5_000))
         // Everything is still there after it was written down
         val saved = now { app.store.ready() }
         assertEquals(saved, Saved.from(JSONObject(saved.json().toString())))
@@ -1102,6 +1107,7 @@ class ServerTest {
         main { app.settings.black = false; app.settings.interfaceSize = 1f }
         for (look in Look.entries) {
             for (night in listOf(Night.LIGHT, Night.DARK)) {
+                if (look.dark != null && night == Night.DARK) continue
                 main {
                     app.settings.look = look
                     app.settings.night = night
@@ -1532,5 +1538,181 @@ class ServerTest {
         }
         activity.onActivity { Language.choose(it, "") }
         see("Add a server")
+    }
+
+    @Test
+    fun y_retro() {
+        main {
+            app.store.add(
+                mapOf(
+                    host { it.copy(id = "kitchen", name = "Kitchen") } to listOf("Home"),
+                    Host(name = "Media box", address = "192.168.0.11", user = "root") to listOf("Home"),
+                    Host(name = "Website", address = "www.example.org", user = "me") to listOf("Internet"),
+                ),
+            )
+            app.settings.night = Night.LIGHT
+        }
+        see("Website")
+        tapIcon("More")
+        tap("Settings")
+        see("Retro")
+        steady { icon("Green monitor").click() }
+        wait("the old screen") { app.settings.look == Look.GREEN }
+        see("Green monitor")
+        see("Looks the same by day and by night")
+        picture("90-retro")
+        // It is what it is, so there's nothing to choose
+        tap("Light or dark")
+        Thread.sleep(500)
+        lookAgain()
+        assertFalse(device.hasObject(By.text("Always dark")))
+        tap("Pure black")
+        assertFalse(app.settings.black)
+        goTo("Pocket LCD")
+        picture("91-retro-terminals")
+        tap("Amber monitor")
+        wait("amber") { app.settings.colors == Colors.AMBER }
+        val saved = app.settings.json()
+        main {
+            app.settings.look = Look.KIWI
+            app.settings.colors = Colors.BLACK
+        }
+        see("Amber monitor")
+        main { app.settings.take(saved) }
+        assertEquals(Look.GREEN, app.settings.look)
+        assertEquals(Colors.AMBER, app.settings.colors)
+        tapIcon("Back")
+        see("Website")
+
+        val connection = connect(app.store.host("kitchen")!!)
+        tap("Kitchen")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        assertEquals(Colors.AMBER, connection.tab.value!!.colors)
+        for (colors in Colors.entries) {
+            val before = connection.tab.value!!
+            main {
+                app.settings.colors = colors
+                app.settings.look = Look.entries.find { it.retro == colors } ?: Look.RASPBERRY
+                connection.open("/usr/share")
+            }
+            val tab = connection.tab.value!!
+            assertEquals(colors, tab.colors)
+            wait("the terminal") { now { tab.place() } != null }
+            main { connection.close(before) }
+            type(tab, "colours\r")
+            Thread.sleep(700)
+            picture("92-${colors.ordinal + 10}-${colors.name.lowercase()}-1")
+            type(tab, "mc -a /etc /usr/share\r")
+            Thread.sleep(1500)
+            picture("92-${colors.ordinal + 10}-${colors.name.lowercase()}-2")
+            tab.emulator.dispatchCharacter(0, 27)
+            type(tab, "0")
+            Thread.sleep(500)
+        }
+    }
+
+    /** The ones for the page of the app, only if somebody asks for them: -e screenshots yes */
+    @Test
+    fun z_screenshots() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("screenshots") != null)
+        fun shot(name: String) {
+            device.waitForIdle()
+            Thread.sleep(1500)
+            val folder = File(app.getExternalFilesDir(null), "pictures").apply { mkdirs() }
+            val picture = instrumentation.uiAutomation.takeScreenshot()!!
+            File(folder, "page-$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        // No notifications, a full battery and ten o'clock
+        device.executeShellCommand("settings put global sysui_demo_allowed 1")
+        fun demo(what: String) = device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $what")
+        demo("enter")
+        demo("clock -e hhmm 1000")
+        demo("battery -e level 100 -e plugged false")
+        demo("network -e wifi show -e level 4 -e fully true")
+        demo("network -e mobile hide")
+        demo("notifications -e visible false")
+        main {
+            app.settings.night = Night.DARK
+            app.store.add(
+                mapOf(
+                    host { it.copy(id = "kitchen", name = "Kitchen") } to listOf("Home"),
+                    Host(name = "Media box", address = "192.168.0.11", user = "root") to listOf("Home"),
+                    Host(name = "NAS", address = "192.168.0.20", user = "admin") to listOf("Home", "Backups"),
+                    Host(name = "Printer in the basement", address = "192.168.0.31", user = "pi") to listOf("Home"),
+                    Host(name = "Router", address = "192.168.0.1", user = "root") to listOf("Home"),
+                    Host(name = "Website", address = "www.example.org", user = "me") to listOf("Internet"),
+                    Host(name = "Offsite backup", address = "backup.example.net", port = 2222, user = "borg") to listOf("Internet", "Backups"),
+                ),
+            )
+        }
+        val connection = connect(app.store.host("kitchen")!!)
+        now {
+            connection.run(
+                "cd; rm -rf homeassistant; mkdir -p homeassistant/custom_components homeassistant/themes homeassistant/www; cd homeassistant; " +
+                    "for i in 1 2 3 4 5 6; do echo 'default_config:' >> configuration.yaml; done; echo '[]' > scripts.yaml; " +
+                    "head -c 2300 /dev/zero | tr '\\0' '#' > automations.yaml; head -c 48000000 /dev/zero > home-assistant_v2.db; " +
+                    "head -c 1200000 /dev/zero > floorplan.png; head -c 18000 /dev/zero > home-assistant.log; echo 'x: y' > secrets.yaml; chmod 600 secrets.yaml",
+            )
+        }
+        see("Website")
+        shot("1-servers")
+        tap("Kitchen")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        val tab = connection.tab.value!!
+        type(tab, "cd ~/homeassistant; clear; ls -l --color\r")
+        Thread.sleep(700)
+        type(tab, "nano -i docker-compose.yml\r")
+        Thread.sleep(1500)
+        main {
+            app.copy(
+                "services:\n  homeassistant:\n    image: ghcr.io/home-assistant/home-assistant:stable\n    volumes:\n      - ./:/config\n" +
+                    "      - /etc/localtime:/etc/localtime:ro\n    network_mode: host\n    restart: unless-stopped\n\n" +
+                    "  mosquitto:\n    image: eclipse-mosquitto:2\n    volumes:\n      - ./mosquitto:/mosquitto\n    ports:\n      - \"1883:1883\"\n    restart: unless-stopped\n",
+            )
+        }
+        tapIcon("Paste")
+        shot("2-paste")
+        type(tab, "\u000f\r")
+        Thread.sleep(500)
+        type(tab, "\u0018")
+        Thread.sleep(500)
+        tapIcon("Files")
+        see("docker-compose.yml")
+        shot("3-files")
+        tapIcon("Back")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        // Something for a big screen, without the keyboard on it
+        now { connection.run("sudo apt-get install -y -qq htop") }
+        for ((colors, command) in listOf(Colors.AMBER to "htop -u root", Colors.GREEN to "mc -a . /etc", Colors.DOS to "mc . /etc")) {
+            main {
+                app.settings.colors = colors
+                app.settings.look = Look.entries.first { it.retro == colors }
+                connection.tabs.value.drop(1).forEach(connection::close)
+                connection.open("/home/tester/homeassistant")
+            }
+            val another = connection.tab.value!!
+            wait("the terminal") { now { another.place() } != null }
+            device.pressBack()
+            Thread.sleep(1000)
+            type(another, "export LC_ALL=C.UTF-8 PS1='me@kitchen:\\w\\\$ '; clear; $command\r")
+            Thread.sleep(2000)
+            shot("4-${colors.name.lowercase()}")
+            tapIcon("Back")
+            see("Website")
+            shot("5-${colors.name.lowercase()}")
+            tap("Kitchen")
+            device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        }
+        tapIcon("Back")
+        see("Website")
+        main {
+            app.settings.look = Look.RASPBERRY
+            app.settings.colors = Colors.SMOOTHIE
+        }
+        tapIcon("More")
+        tap("Settings")
+        see("Retro")
+        shot("7-settings")
+        demo("exit")
     }
 }

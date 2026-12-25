@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.core.content.edit
 import org.json.JSONObject
 import kotlin.properties.ReadWriteProperty
@@ -146,10 +148,23 @@ class Settings(context: Context) {
     }
 }
 
-/** Colours of the app itself. The terminal has its own, see [Colors] */
-enum class Look(val label: Int) {
+/** What the colours are about */
+enum class Family(val label: Int) { SMOOTHIE(R.string.family_smoothie), RETRO(R.string.family_retro) }
+
+/** Colours of the app itself. The terminal has its own, see [Colors], and the old screens are made from those */
+enum class Look(val label: Int, val retro: Colors? = null) {
     RASPBERRY(R.string.look_raspberry), BLUEBERRY(R.string.look_blueberry), KIWI(R.string.look_kiwi), MANGO(R.string.look_mango),
     BLACKCURRANT(R.string.look_blackcurrant), LIQUORICE(R.string.look_liquorice), WALLPAPER(R.string.look_wallpaper),
+    GREEN(Colors.GREEN), AMBER(Colors.AMBER), WHITE(Colors.WHITE), DOS(Colors.DOS),
+    HOME(Colors.HOME), TELETEXT(Colors.TELETEXT), CGA(Colors.CGA), LCD(Colors.LCD),
+    ;
+
+    constructor(retro: Colors) : this(retro.label, retro)
+
+    val family = if (retro == null) Family.SMOOTHIE else Family.RETRO
+
+    /** Null if it can be both. An old screen was what it was, no matter what time it is */
+    val dark: Boolean? = retro?.let { Color(it.background).luminance() < 0.5f }
 }
 
 /** When it's dark */
@@ -165,21 +180,66 @@ enum class Bell(val label: Int) { OFF(R.string.bell_off), VIBRATE(R.string.bell_
 
 enum class Order { NAME, DATE, SIZE }
 
-/** Colours of the terminal: the 16 everybody has, the text and the background */
-enum class Colors(val label: Int, val text: Int, val background: Int, vararg val palette: Int) {
+/**
+ * Colours of the terminal: the 16 everybody has, the text and the background. Blue is dark enough for white text on it, as
+ * Midnight Commander and others do that, and still readable as a text. Bold text has the brighter one. Where the background
+ * is light, bright white and yellow are in the middle: they get written on that one and on dark blue
+ */
+enum class Colors(val family: Family, val label: Int, val text: Int, val background: Int, vararg val palette: Int) {
     SMOOTHIE(
-        R.string.colors_smoothie, 0xfff3e9ef.toInt(), 0xff1d1420.toInt(),
-        0xff3a2c3f.toInt(), 0xffff5c7a.toInt(), 0xff8fd45f.toInt(), 0xffffc34d.toInt(), 0xff7fa7ff.toInt(), 0xffe58cff.toInt(), 0xff5fd8c8.toInt(), 0xffd9cbd6.toInt(),
+        Family.SMOOTHIE, R.string.colors_smoothie, 0xfff3e9ef.toInt(), 0xff1d1420.toInt(),
+        0xff3a2c3f.toInt(), 0xffff5c7a.toInt(), 0xff8fd45f.toInt(), 0xffffc34d.toInt(), 0xff5279ee.toInt(), 0xffe58cff.toInt(), 0xff5fd8c8.toInt(), 0xffe6dbe4.toInt(),
         0xff85738a.toInt(), 0xffff8a9f.toInt(), 0xffb2ea8a.toInt(), 0xffffd98a.toInt(), 0xffa9c4ff.toInt(), 0xfff0b5ff.toInt(), 0xff93eadd.toInt(), 0xffffffff.toInt(),
     ),
     BLACK(
-        R.string.colors_black, 0xffe5e5e5.toInt(), 0xff000000.toInt(),
-        0xff000000.toInt(), 0xffcd3131.toInt(), 0xff0dbc79.toInt(), 0xffe5e510.toInt(), 0xff3b8eea.toInt(), 0xffbc3fbc.toInt(), 0xff11a8cd.toInt(), 0xffe5e5e5.toInt(),
+        Family.SMOOTHIE, R.string.colors_black, 0xffe5e5e5.toInt(), 0xff000000.toInt(),
+        0xff000000.toInt(), 0xffcd3131.toInt(), 0xff0dbc79.toInt(), 0xffe5e510.toInt(), 0xff2f7fdc.toInt(), 0xffbc3fbc.toInt(), 0xff11a8cd.toInt(), 0xffe5e5e5.toInt(),
         0xff767676.toInt(), 0xfff14c4c.toInt(), 0xff23d18b.toInt(), 0xfff5f543.toInt(), 0xff6cb0ff.toInt(), 0xffd670d6.toInt(), 0xff29b8db.toInt(), 0xffffffff.toInt(),
     ),
     PAPER(
-        R.string.colors_paper, 0xff2e2a2f.toInt(), 0xfffbf7f2.toInt(),
-        0xff2e2a2f.toInt(), 0xffc0264b.toInt(), 0xff3f7d20.toInt(), 0xff966400.toInt(), 0xff2f5fc4.toInt(), 0xff8f3fae.toInt(), 0xff0f7a78.toInt(), 0xffd8d0c8.toInt(),
-        0xff77706f.toInt(), 0xffd8365c.toInt(), 0xff4f9428.toInt(), 0xffad7600.toInt(), 0xff4273dc.toInt(), 0xffa655c4.toInt(), 0xff178f8c.toInt(), 0xff100e10.toInt(),
+        Family.SMOOTHIE, R.string.colors_paper, 0xff2e2a2f.toInt(), 0xfffbf7f2.toInt(),
+        0xff2e2a2f.toInt(), 0xffc0264b.toInt(), 0xff3f7d20.toInt(), 0xff966400.toInt(), 0xff1f479c.toInt(), 0xff8f3fae.toInt(), 0xff0f7a78.toInt(), 0xffd8d0c8.toInt(),
+        0xff77706f.toInt(), 0xffd8365c.toInt(), 0xff4f9428.toInt(), 0xffb87e00.toInt(), 0xff4273dc.toInt(), 0xffa655c4.toInt(), 0xff178f8c.toInt(), 0xff948e8a.toInt(),
+    ),
+    GREEN(
+        Family.RETRO, R.string.colors_green, 0xff33ff66.toInt(), 0xff000000.toInt(),
+        0xff043810.toInt(), 0xff199237.toInt(), 0xff23be4a.toInt(), 0xff2de45b.toInt(), 0xff14802f.toInt(), 0xff1c9e3c.toInt(), 0xff28d152.toInt(), 0xff33ff66.toInt(),
+        0xff11742a.toInt(), 0xff20b144.toInt(), 0xff2bde58.toInt(), 0xff61ff7d.toInt(), 0xff1a983a.toInt(), 0xff25c44d.toInt(), 0xff31f562.toInt(), 0xffb2ffb9.toInt(),
+    ),
+    AMBER(
+        Family.RETRO, R.string.colors_amber, 0xffffb000.toInt(), 0xff000000.toInt(),
+        0xff382300.toInt(), 0xff9e6c00.toInt(), 0xffc48600.toInt(), 0xffe8a000.toInt(), 0xff8f6100.toInt(), 0xffab7400.toInt(), 0xffd79400.toInt(), 0xffffb000.toInt(),
+        0xff805600.toInt(), 0xffba8000.toInt(), 0xffe19b00.toInt(), 0xffffba46.toInt(), 0xffa47000.toInt(), 0xffce8d00.toInt(), 0xfff5a900.toInt(), 0xffffe1b4.toInt(),
+    ),
+    WHITE(
+        Family.RETRO, R.string.colors_white, 0xffe2e8e4.toInt(), 0xff000000.toInt(),
+        0xff303231.toInt(), 0xff7b7f7d.toInt(), 0xffa8aca9.toInt(), 0xffcad0cc.toInt(), 0xff6b6f6c.toInt(), 0xff8c908d.toInt(), 0xffb9beba.toInt(), 0xffe2e8e4.toInt(),
+        0xff666967.toInt(), 0xff9ca19e.toInt(), 0xffc4cac6.toInt(), 0xffe8ede9.toInt(), 0xff868a87.toInt(), 0xffadb2af.toInt(), 0xffd9dfdb.toInt(), 0xfff9fafa.toInt(),
+    ),
+    // Its real blue can't be read on the blue behind it, so that one is lighter
+    DOS(
+        Family.RETRO, R.string.colors_dos, 0xffffffff.toInt(), 0xff0000aa.toInt(),
+        0xff000000.toInt(), 0xffff7a7a.toInt(), 0xff55ff55.toInt(), 0xffffb655.toInt(), 0xff6f86ff.toInt(), 0xffff7dff.toInt(), 0xff55ffff.toInt(), 0xffe4e4e4.toInt(),
+        0xff9a9ae0.toInt(), 0xffffa0a0.toInt(), 0xff9dff9d.toInt(), 0xffffff55.toInt(), 0xff9db0ff.toInt(), 0xffffa8ff.toInt(), 0xffa8ffff.toInt(), 0xffffffff.toInt(),
+    ),
+    HOME(
+        Family.RETRO, R.string.colors_home, 0xffbdb5ff.toInt(), 0xff251b60.toInt(),
+        0xff000000.toInt(), 0xffe08a7f.toInt(), 0xff9ad284.toInt(), 0xffe0c36b.toInt(), 0xff7d70da.toInt(), 0xffd08ae0.toInt(), 0xff84cfd6.toInt(), 0xffdcdcf0.toInt(),
+        0xff8a80c8.toInt(), 0xfff0aba2.toInt(), 0xffb7ee9f.toInt(), 0xfff2ea8d.toInt(), 0xff9d92f5.toInt(), 0xffe6a8f2.toInt(), 0xffa9ecf2.toInt(), 0xffffffff.toInt(),
+    ),
+    TELETEXT(
+        Family.RETRO, R.string.colors_teletext, 0xffffffff.toInt(), 0xff000000.toInt(),
+        0xff2c2c2c.toInt(), 0xffff3b3b.toInt(), 0xff00ff00.toInt(), 0xffffff00.toInt(), 0xff4a68ff.toInt(), 0xffff3cff.toInt(), 0xff00ffff.toInt(), 0xffececec.toInt(),
+        0xff808080.toInt(), 0xffff7070.toInt(), 0xff70ff70.toInt(), 0xffffff80.toInt(), 0xff8098ff.toInt(), 0xffff80ff.toInt(), 0xff80ffff.toInt(), 0xffffffff.toInt(),
+    ),
+    CGA(
+        Family.RETRO, R.string.colors_cga, 0xffffffff.toInt(), 0xff000000.toInt(),
+        0xff2c2c2c.toInt(), 0xffff55ff.toInt(), 0xff55ffff.toInt(), 0xffffffff.toInt(), 0xff1f8f8f.toInt(), 0xffd048d0.toInt(), 0xff55ffff.toInt(), 0xffececec.toInt(),
+        0xff808080.toInt(), 0xffff8cff.toInt(), 0xff9affff.toInt(), 0xffffffff.toInt(), 0xff3cc4c4.toInt(), 0xffff70ff.toInt(), 0xffb4ffff.toInt(), 0xffffffff.toInt(),
+    ),
+    LCD(
+        Family.RETRO, R.string.colors_lcd, 0xff0a2a0c.toInt(), 0xffcbdb9b.toInt(),
+        0xff0a2a0c.toInt(), 0xff39532d.toInt(), 0xff526b40.toInt(), 0xff566f43.toInt(), 0xff173515.toInt(), 0xff405a32.toInt(), 0xff546d42.toInt(), 0xffb2c488.toInt(),
+        0xff5c7447.toInt(), 0xff274320.toInt(), 0xff3c5730.toInt(), 0xff637a4c.toInt(), 0xff0f2e10.toInt(), 0xff2e4a25.toInt(), 0xff3e5831.toInt(), 0xff667d4f.toInt(),
     ),
 }

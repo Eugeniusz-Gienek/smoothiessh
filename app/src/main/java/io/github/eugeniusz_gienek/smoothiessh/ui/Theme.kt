@@ -28,7 +28,7 @@ val wallpaperWorks = Build.VERSION.SDK_INT >= 31
 
 /** The colours of one of them, as it looks right now */
 @Composable
-fun colors(look: Look, dark: Boolean = isDark()): ColorScheme {
+fun colors(look: Look, dark: Boolean = look.dark ?: isNight()): ColorScheme {
     val context = LocalContext.current
     val black = context.app.settings.black
     return remember(look, dark, black) {
@@ -38,12 +38,15 @@ fun colors(look: Look, dark: Boolean = isDark()): ColorScheme {
             dark -> dynamicDarkColorScheme(context)
             else -> dynamicLightColorScheme(context)
         }
-        if (dark && black) scheme.black() else scheme
+        if (dark && black && look.dark == null) scheme.black() else scheme
     }
 }
 
 @Composable
-fun isDark(): Boolean = when (LocalContext.current.app.settings.night) {
+fun isDark(): Boolean = LocalContext.current.app.settings.look.dark ?: isNight()
+
+@Composable
+private fun isNight(): Boolean = when (LocalContext.current.app.settings.night) {
     Night.PHONE -> isSystemInDarkTheme()
     Night.LIGHT -> false
     Night.DARK -> true
@@ -56,14 +59,14 @@ fun SmoothieTheme(window: Boolean = true, content: @Composable () -> Unit) {
     val dark = isDark()
     val colors = colors(settings.look, dark)
     val activity = LocalActivity.current as? ComponentActivity
-    LaunchedEffect(activity, settings.night) {
+    LaunchedEffect(activity, settings.night, settings.look.dark) {
         // So Android also knows it the next time, before there's anything of ours on the screen
         if (Build.VERSION.SDK_INT >= 31) {
             activity?.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
-                when (settings.night) {
-                    Night.PHONE -> UiModeManager.MODE_NIGHT_AUTO
-                    Night.LIGHT -> UiModeManager.MODE_NIGHT_NO
-                    Night.DARK -> UiModeManager.MODE_NIGHT_YES
+                when (settings.look.dark ?: when (settings.night) { Night.PHONE -> null; Night.LIGHT -> false; Night.DARK -> true }) {
+                    null -> UiModeManager.MODE_NIGHT_AUTO
+                    false -> UiModeManager.MODE_NIGHT_NO
+                    true -> UiModeManager.MODE_NIGHT_YES
                 },
             )
         }

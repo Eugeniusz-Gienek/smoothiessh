@@ -1,0 +1,5 @@
+The first release.
+
+New since the test versions:
+- Retro colours for the app and the terminal: green, amber and white monitors, DOS blue, home computer, teletext, cyan and magenta, pocket LCD
+- White on blue is easier to read, for example in Midnight Commander

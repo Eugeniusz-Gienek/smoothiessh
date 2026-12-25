@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -263,9 +264,9 @@ fun Line(title: String, more: String?, modifier: Modifier = Modifier, start: (@C
 
 /** One of several, in a menu. The one that's chosen is below the title */
 @Composable
-fun <T> Pick(title: String, all: List<T>, chosen: T, name: @Composable (T) -> String, more: String? = null, sides: Dp = 16.dp, change: (T) -> Unit) = Box {
+fun <T> Pick(title: String, all: List<T>, chosen: T, name: @Composable (T) -> String, more: String? = null, sides: Dp = 16.dp, enabled: Boolean = true, change: (T) -> Unit) = Box(Modifier.alpha(if (enabled) 1f else 0.4f)) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable { open = true }.padding(horizontal = sides, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(enabled) { open = true }.padding(horizontal = sides, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(name(chosen), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -285,8 +286,8 @@ fun <T> Pick(title: String, all: List<T>, chosen: T, name: @Composable (T) -> St
 
 /** On or off */
 @Composable
-fun OnOff(title: String, more: String, on: Boolean, sides: Dp = 16.dp, change: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable { change(!on) }.padding(horizontal = sides, vertical = 8.dp),
+fun OnOff(title: String, more: String, on: Boolean, sides: Dp = 16.dp, enabled: Boolean = true, change: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).clickable(enabled) { change(!on) }.padding(horizontal = sides, vertical = 8.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {
@@ -295,7 +296,7 @@ fun OnOff(title: String, more: String, on: Boolean, sides: Dp = 16.dp, change: (
         // The whole of it, as somebody has to decide something with that
         Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Switch(on, change)
+    Switch(on, change, enabled = enabled)
 }
 
 /** The terminal opens the keyboard. Where there's nothing to type, it has to go again */

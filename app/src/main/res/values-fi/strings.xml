@@ -268,6 +268,9 @@
     <string name="look_blackcurrant">Mustaherukka</string>
     <string name="look_liquorice">Lakritsi</string>
     <string name="look_wallpaper">Taustakuvastasi</string>
+    <string name="look_fixed">Näyttää samalta päivällä ja yöllä</string>
+    <string name="family_smoothie">Smoothie</string>
+    <string name="family_retro">Retro</string>
     <string name="night">Vaalea vai tumma</string>
     <string name="night_phone">Kuten puhelimessa</string>
     <string name="night_light">Aina vaalea</string>
@@ -299,6 +302,14 @@
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Musta</string>
     <string name="colors_paper">Paperi</string>
+    <string name="colors_green">Vihreä näyttö</string>
+    <string name="colors_amber">Meripihkanäyttö</string>
+    <string name="colors_white">Valkoinen näyttö</string>
+    <string name="colors_dos">DOS-sininen</string>
+    <string name="colors_home">Kotitietokone</string>
+    <string name="colors_teletext">Teksti-TV</string>
+    <string name="colors_cga">Syaani ja magenta</string>
+    <string name="colors_lcd">Tasku-LCD</string>
     <string name="about_more">Vapaa ja avoin. SSH ja pääte tulevat ConnectBotin kirjastoista.</string>
 
     <!-- App lock -->

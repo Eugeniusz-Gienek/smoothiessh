@@ -5,6 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import io.github.eugeniusz_gienek.smoothiessh.Colors
 import io.github.eugeniusz_gienek.smoothiessh.Look
 
 /**
@@ -88,8 +90,31 @@ private fun dark(tones: Tones): ColorScheme = with(tones) {
     )
 }
 
+/** An old screen: its background and its text, and what's between them for everything that lies on top of each other */
+private fun retro(colors: Colors): ColorScheme {
+    val back = Color(colors.background)
+    val text = Color(colors.text)
+    val dark = back.luminance() < 0.5f
+    val (first, second, third) = (if (dark) listOf(6, 2, 5) else listOf(12, 13, 10)).map { Color(colors.palette[it]) }
+    fun Color.faint(much: Float) = lerp(back, this, much)
+    // On real black, the first steps can't be seen
+    val black = back == Color.Black
+    fun step(number: Int) = text.faint((if (black) 0.1f else 0.05f) + number * (if (black) 0.06f else 0.03f))
+    fun Color.container() = faint(if (black) 0.42f else 0.25f)
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = first, onPrimary = back, primaryContainer = first.container(), onPrimaryContainer = text, inversePrimary = first.container(),
+        secondary = second, onSecondary = back, secondaryContainer = text.container(), onSecondaryContainer = text,
+        tertiary = third, onTertiary = back, tertiaryContainer = third.container(), onTertiaryContainer = text,
+        background = back, onBackground = text, surface = back, onSurface = text, surfaceTint = first,
+        surfaceVariant = step(4), onSurfaceVariant = text.faint(0.85f), outline = text.faint(0.6f), outlineVariant = text.faint(0.4f),
+        inverseSurface = text, inverseOnSurface = back, surfaceBright = step(5), surfaceDim = back,
+        surfaceContainerLowest = back, surfaceContainerLow = step(1), surfaceContainer = step(2), surfaceContainerHigh = step(3), surfaceContainerHighest = step(4),
+    )
+}
+
 /** Null if it's not one of ours, but made from the wallpaper */
 internal fun scheme(look: Look, dark: Boolean): ColorScheme? {
+    look.retro?.let { return retro(it) }
     val tones = when (look) {
         Look.RASPBERRY -> raspberry
         Look.BLUEBERRY -> blueberry
@@ -97,7 +122,7 @@ internal fun scheme(look: Look, dark: Boolean): ColorScheme? {
         Look.MANGO -> mango
         Look.BLACKCURRANT -> blackcurrant
         Look.LIQUORICE -> liquorice
-        Look.WALLPAPER -> return null
+        else -> return null
     }
     return if (dark) dark(tones) else light(tones)
 }

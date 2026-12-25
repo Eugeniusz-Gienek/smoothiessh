@@ -281,6 +281,9 @@
     <string name="look_blackcurrant">Cassis</string>
     <string name="look_liquorice">Réglisse</string>
     <string name="look_wallpaper">De votre fond d’écran</string>
+    <string name="look_fixed">Identique de jour comme de nuit</string>
+    <string name="family_smoothie">Smoothie</string>
+    <string name="family_retro">Rétro</string>
     <string name="night">Clair ou sombre</string>
     <string name="night_phone">Comme le téléphone</string>
     <string name="night_light">Toujours clair</string>
@@ -312,6 +315,14 @@
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Noir</string>
     <string name="colors_paper">Papier</string>
+    <string name="colors_green">Moniteur vert</string>
+    <string name="colors_amber">Moniteur ambre</string>
+    <string name="colors_white">Moniteur blanc</string>
+    <string name="colors_dos">Bleu DOS</string>
+    <string name="colors_home">Ordinateur familial</string>
+    <string name="colors_teletext">Télétexte</string>
+    <string name="colors_cga">Cyan et magenta</string>
+    <string name="colors_lcd">LCD de poche</string>
     <string name="about_more">Libre et open source. SSH et le terminal viennent des bibliothèques de ConnectBot.</string>
 
     <!-- App lock -->

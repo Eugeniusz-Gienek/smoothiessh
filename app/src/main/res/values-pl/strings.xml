@@ -292,6 +292,9 @@
     <string name="look_blackcurrant">Czarna porzeczka</string>
     <string name="look_liquorice">Lukrecja</string>
     <string name="look_wallpaper">Z Twojej tapety</string>
+    <string name="look_fixed">Wygląda tak samo w dzień i w nocy</string>
+    <string name="family_smoothie">Smoothie</string>
+    <string name="family_retro">Retro</string>
     <string name="night">Jasny lub ciemny</string>
     <string name="night_phone">Jak w telefonie</string>
     <string name="night_light">Zawsze jasny</string>
@@ -323,6 +326,14 @@
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Czarny</string>
     <string name="colors_paper">Papier</string>
+    <string name="colors_green">Zielony monitor</string>
+    <string name="colors_amber">Bursztynowy monitor</string>
+    <string name="colors_white">Biały monitor</string>
+    <string name="colors_dos">Niebieski DOS</string>
+    <string name="colors_home">Komputer domowy</string>
+    <string name="colors_teletext">Telegazeta</string>
+    <string name="colors_cga">Cyjan i magenta</string>
+    <string name="colors_lcd">Kieszonkowy LCD</string>
     <string name="about_more">Darmowe i otwarte oprogramowanie. SSH i terminal pochodzą z bibliotek ConnectBota.</string>
 
     <!-- App lock -->

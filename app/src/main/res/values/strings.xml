@@ -271,6 +271,9 @@
     <string name="look_blackcurrant">Blackcurrant</string>
     <string name="look_liquorice">Liquorice</string>
     <string name="look_wallpaper">From your wallpaper</string>
+    <string name="look_fixed">Looks the same by day and by night</string>
+    <string name="family_smoothie">Smoothie</string>
+    <string name="family_retro">Retro</string>
     <string name="night">Light or dark</string>
     <string name="night_phone">Like the phone</string>
     <string name="night_light">Always light</string>
@@ -303,6 +306,14 @@
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Black</string>
     <string name="colors_paper">Paper</string>
+    <string name="colors_green">Green monitor</string>
+    <string name="colors_amber">Amber monitor</string>
+    <string name="colors_white">White monitor</string>
+    <string name="colors_dos">DOS blue</string>
+    <string name="colors_home">Home computer</string>
+    <string name="colors_teletext">Teletext</string>
+    <string name="colors_cga">Cyan and magenta</string>
+    <string name="colors_lcd">Pocket LCD</string>
     <string name="about" translatable="false">SmoothieSSH %s</string>
     <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries.</string>
 

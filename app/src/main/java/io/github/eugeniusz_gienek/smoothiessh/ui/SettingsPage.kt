@@ -8,10 +8,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,9 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,7 @@ import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
+import io.github.eugeniusz_gienek.smoothiessh.Family
 import io.github.eugeniusz_gienek.smoothiessh.Language
 import io.github.eugeniusz_gienek.smoothiessh.Locking
 import io.github.eugeniusz_gienek.smoothiessh.Look
@@ -88,8 +92,8 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
             }
         }
         Fruits(settings)
-        Pick(stringResource(R.string.night), Night.entries, settings.night, { stringResource(it.label) }) { settings.night = it }
-        OnOff(stringResource(R.string.black), stringResource(R.string.black_more), settings.black) { settings.black = it }
+        Pick(stringResource(R.string.night), Night.entries, settings.night, { stringResource(it.label) }, enabled = settings.look.dark == null) { settings.night = it }
+        OnOff(stringResource(R.string.black), stringResource(R.string.black_more), settings.black, enabled = settings.look.dark == null) { settings.black = it }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.interface_size), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.percent, (settings.interfaceSize * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -128,6 +132,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         )
         Title(stringResource(R.string.terminal_colors), stringResource(R.string.colors_more))
         for (colors in Colors.entries) {
+            if (colors == Colors.entries.first { it.family == colors.family }) Subtitle(colors.family.label)
             Row(Modifier.fillMaxWidth().clickable { settings.colors = colors }.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 RadioButton(settings.colors == colors, { settings.colors = colors })
                 Text(stringResource(colors.label), Modifier.weight(1f))
@@ -169,28 +174,59 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
 }
 
 /** The colours, each as a slice of what it looks like right now */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Fruits(settings: Settings) = Column {
-    Row(Modifier.fillMaxWidth().selectableGroup().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-        for (look in Look.entries) {
-            if (look == Look.WALLPAPER && !wallpaperWorks) continue
-            val colors = colors(look)
-            val name = stringResource(look.label)
-            val chosen = settings.look == look
-            Box(
-                Modifier.size(56.dp).clip(CircleShape).selectable(chosen, role = Role.RadioButton) { settings.look = look }.semantics { contentDescription = name }.padding(6.dp)
-                    .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier).padding(5.dp),
-                Alignment.Center,
-            ) {
-                Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
-                    drawRect(colors.primary)
-                    drawRect(colors.primaryContainer, Offset(0f, size.height / 2), Size(size.width / 2, size.height / 2))
-                    drawRect(colors.tertiary, Offset(size.width / 2, size.height / 2), Size(size.width / 2, size.height / 2))
-                }
+    for (family in Family.entries) {
+        Subtitle(family.label)
+        // All of them have to be there to see, on a narrow screen in two rows
+        FlowRow(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp)) {
+            for (look in Look.entries) if (look.family == family && (look != Look.WALLPAPER || wallpaperWorks)) Fruit(settings, look)
+        }
+    }
+    Text(stringResource(settings.look.label), Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), style = MaterialTheme.typography.bodyLarge)
+    if (settings.look.dark != null) {
+        Text(
+            stringResource(R.string.look_fixed), Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Subtitle(label: Int) =
+    Text(stringResource(label), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+
+/** One of them: a slice of a fruit, or an old screen that waits for a command */
+@Composable
+private fun Fruit(settings: Settings, look: Look) {
+    val colors = colors(look)
+    val name = stringResource(look.label)
+    val chosen = settings.look == look
+    val shape = if (look.retro == null) CircleShape else RoundedCornerShape(14.dp)
+    val edge = if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier
+    Box(
+        Modifier.size(48.dp).clip(shape).selectable(chosen, role = Role.RadioButton) { settings.look = look }.semantics { contentDescription = name }.padding(3.dp).then(edge).padding(5.dp),
+        Alignment.Center,
+    ) {
+        if (look.retro == null) {
+            Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
+                drawRect(colors.primary)
+                drawRect(colors.primaryContainer, Offset(0f, size.height / 2), Size(size.width / 2, size.height / 2))
+                drawRect(colors.tertiary, Offset(size.width / 2, size.height / 2), Size(size.width / 2, size.height / 2))
+            }
+        } else {
+            // Black on black would be nothing at all, so it has an edge
+            Canvas(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(colors.background).border(1.dp, colors.outline, RoundedCornerShape(8.dp))) {
+                fun at(x: Float, y: Float) = Offset(size.width * x, size.height * y)
+                val line = 2.5.dp.toPx()
+                fun color(number: Int) = Color(look.retro.palette[number])
+                drawLine(color(6), at(0.24f, 0.32f), at(0.44f, 0.5f), line, StrokeCap.Round)
+                drawLine(color(5), at(0.44f, 0.5f), at(0.24f, 0.68f), line, StrokeCap.Round)
+                drawLine(color(3), at(0.54f, 0.68f), at(0.76f, 0.68f), line)
             }
         }
     }
-    Text(stringResource(settings.look.label), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

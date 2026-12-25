@@ -1,11 +1,23 @@
 [![Build](https://github.com/Eugeniusz-Gienek/smoothiessh/actions/workflows/build.yml/badge.svg)](https://github.com/Eugeniusz-Gienek/smoothiessh/actions/workflows/build.yml)
-# [WIP] SmoothieSSH
+
+# SmoothieSSH
+
+<img src="fastlane/metadata/android/en-US/images/icon.png" width="96" align="right" alt="icon">
 
 An SSH client for Android with a file manager built in.
 
-> **Work in progress.** It works already, but things still change from day to day and there's no release yet.
-
 I've used JuiceSSH for years and it did its job, but nobody works on it any more. And two things always bothered me: pasting a config into nano made a mess of it, and there was no way to get a file from the server to the phone, even though SSH can do that by itself.
+
+No ads, no account, no tracking.
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="160" alt="Servers in groups">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="A config pasted into nano">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Files, in the folder of the terminal">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="htop on an amber monitor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Midnight Commander in DOS blue">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Settings with all the colours">
+</p>
 
 ## What it does
 
@@ -19,6 +31,7 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
 - Some servers want another terminal type (`linux`, `vt100` and so on), so you can choose one for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
 - It comes in raspberry, blueberry, kiwi, mango, blackcurrant, liquorice or the colours of your wallpaper, light, dark or really black, and the text can be bigger or smaller
+- **Retro colours**, too, for the app and for the terminal: a green, amber or white monitor, DOS blue, an old home computer, teletext, cyan and magenta, or a pocket LCD
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
 - [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
 - **It comes back by itself**: out of the Wi-Fi, into the tunnel, server restarted, it logs in again as soon as that's possible, and what was in the terminal is still there to read. With tmux you don't even notice, see [below](#staying-connected)
@@ -28,7 +41,24 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - **Backup**: servers, passwords, keys, groups and settings in one file that's locked with your password, see [below](#backup)
 - Asks if a server is new and warns you if it's suddenly another one
 
-There are no ads, no accounts, and nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). See [PRIVACY.md](PRIVACY.md).
+Not in it: Mosh, Telnet, a terminal of the phone itself, port forwarding, snippets. I never used those in JuiceSSH. If you miss one of them, open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues).
+
+Nothing goes anywhere except to your servers. Passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore). See [PRIVACY.md](PRIVACY.md).
+
+## Download
+
+APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/smoothiessh/releases). It needs Android 8 or newer. If you want updates without checking that page, [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you:
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FEugeniusz-Gienek%2Fsmoothiessh)
+
+All of them are signed with the same key. To check one with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy this:
+
+```
+io.github.eugeniusz_gienek.smoothiessh
+DF:A8:6B:63:5E:5F:9F:E7:61:6B:B2:94:F8:E5:84:BC:3B:3D:7D:0B:48:4C:94:40:E0:E2:60:88:38:25:48:E9
+```
+
+Or on a computer: `apksigner verify --print-certs smoothiessh-*.apk` should show the SHA-256 digest `dfa86b635e5f9fe7616bb294f8e584bc3b3d7d0b484c9440e0e26088382548e9`.
 
 ## How it knows the folder
 
@@ -67,9 +97,17 @@ jq -r '.hosts[] | "\(.name) \(.user)@\(.address):\(.port)"' backup.json
 
 After that `backup.json` has all your passwords and keys in it for everyone to read, so don't leave it lying around. And if you forget the password of the backup, nobody can help you, that's the point of it.
 
+## Known problems
+
+With agent forwarding, about one in twelve logins from one server to the next was refused in my tests ("Permission denied (publickey)"). Try it once more then. The reason is in the SSH library: it answers twice when the question of the server arrives in two pieces. Everything else, also logging in with a key from the phone itself, doesn't use that part.
+
 ## Building
 
-`./gradlew assembleDebug`, or open the folder in Android Studio. It needs Android 8 or newer, and every change is tested on Android 8 and 16.
+`./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.
+
+## Bugs and ideas
+
+Please open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues). It helps to know the Android version and what runs on the server (OpenSSH, Dropbear, something else).
 
 ## Licence
 

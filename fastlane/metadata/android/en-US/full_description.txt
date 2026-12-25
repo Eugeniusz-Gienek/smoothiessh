@@ -1,0 +1,20 @@
+SmoothieSSH is an SSH client with a file manager that opens in the folder your terminal is in.
+
+It's made as a replacement for JuiceSSH, which nobody works on any more, and it can bring your servers over from there.
+
+- Pasting works: a config with twenty lines ends up in nano or vim as it was
+- Files: one tap and you see the folder of the terminal, even inside of tmux. Save files to the phone, open or share them, or put files from the phone on the server
+- Connections come back by themselves after a tunnel or a change from Wi-Fi to mobile data. With tmux, everything goes on where it was
+- Several terminals and the files share one login
+- Keys: make one on the phone, or import yours
+- Groups, search, and a command after login for each server
+- App lock with your fingerprint, your face or the PIN of the phone
+- Encrypted backup of everything, in an open format (age) you can also open on a computer
+- Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. A long press is the right mouse button
+- Agent forwarding, terminal type, bell and margin, like in JuiceSSH
+- Colours: fruits, your wallpaper, or old screens like a green or amber monitor, DOS blue or teletext
+- English, German, Spanish, Finnish, French, Polish, Portuguese and Ukrainian
+
+No ads, no account, no tracking. Nothing goes anywhere except to your servers, and passwords and keys are encrypted with a key that stays in the phone's own safe (Android Keystore).
+
+It's free and open source (Apache License 2.0). SSH and the terminal come from ConnectBot's libraries.

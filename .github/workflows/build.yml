@@ -37,6 +37,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, lint, unit tests
         run: ./gradlew --no-daemon assembleRelease lintRelease testDebugUnitTest
+      - name: What the unit tests say
+        if: failure()
+        run: grep -hA3 '<failure' app/build/test-results/testDebugUnitTest/*.xml || true
       - name: What lint says
         if: always()
         run: cat app/build/reports/lint-results-release.txt || true
@@ -148,6 +151,10 @@ jobs:
           [ "$GITHUB_REF_TYPE" = tag ] || suffix="-${GITHUB_SHA::7}"
           cp app/build/outputs/apk/release/app-release.apk "out/smoothiessh-${name}${suffix}.apk"
           (cd out && sha256sum *.apk > SHA256SUMS)
+          # The README says which key it is, and that has to be true
+          key=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs out/*.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | head -n 1)
+          echo "Signed with $key"
+          grep -q "$key" README.md && [ -n "$key" ] || { echo "::error::The README has another key"; [ "$GITHUB_REF_TYPE" != tag ] || exit 1; }
       - uses: actions/upload-artifact@v4
         if: steps.key.outputs.there
         with:
