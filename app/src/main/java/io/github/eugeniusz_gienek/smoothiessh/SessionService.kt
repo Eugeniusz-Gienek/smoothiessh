@@ -14,10 +14,15 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** Keeps the connections open while another app is on the screen */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionService : Service() {
     private var watching: Job? = null
 
@@ -34,7 +39,7 @@ class SessionService : Service() {
         }
         if (watching == null) {
             watching = app.scope.launch {
-                combine(connections.list, door.guests) { own, guests -> own to guests }.collect { (own, guests) ->
+                combine(connections.list.flatMapLatest(::states), door.guests, connections.list) { _, guests, own -> own to guests }.collect { (own, guests) ->
                     if (own.isEmpty() && guests.isEmpty()) {
                         ServiceCompat.stopForeground(this@SessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -47,26 +52,30 @@ class SessionService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Something new whenever one of them breaks or comes back */
+    private fun states(own: List<Connection>): Flow<Any> = if (own.isEmpty()) flowOf(own) else combine(own.map { it.state }) { it.toList() }
+
     override fun onDestroy() {
         watching?.cancel()
         super.onDestroy()
     }
 
     private fun notification(own: List<Connection>, guests: List<Door.Guest>): Notification {
-        val all = own.map { it.host.title } + guests.map { getString(R.string.notification_guest, it.connection.host.title, it.who) }
+        val all = own.map { it.host.title } + guests.map { app.getString(R.string.notification_guest, it.connection.host.title, it.who) }
+        val returning = own.isNotEmpty() && own.all { it.state.value is Connection.State.Returning }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            NotificationChannel(CHANNEL, app.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val end = PendingIntent.getService(this, 1, Intent(this, SessionService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notification_title))
+            .setContentTitle(app.getString(if (returning) R.string.returning else R.string.notification_title))
             .setContentText(all.joinToString())
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)
-            .addAction(0, resources.getQuantityString(R.plurals.disconnect_all, all.size), end)
+            .addAction(0, app.resources.getQuantityString(R.plurals.disconnect_all, all.size), end)
             .build()
     }
 

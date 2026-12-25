@@ -13,6 +13,7 @@
     <string name="copy">Copy</string>
     <string name="more">More</string>
     <string name="close">Close</string>
+    <string name="clear">Clear</string>
 
     <!-- List of servers -->
     <string name="add_server">Add a server</string>
@@ -20,6 +21,8 @@
     <string name="no_servers_more">Add one, and next time a tap is all it takes.</string>
     <string name="connected">Connected</string>
     <string name="connection_lost">Connection lost</string>
+    <string name="returning">Reconnecting…</string>
+    <string name="try_now">Try now</string>
     <string name="duplicate">Duplicate</string>
     <string name="disconnect">Disconnect</string>
     <string name="delete_server">Delete %s?</string>
@@ -31,6 +34,10 @@
     </plurals>
 
     <string name="no_user">%s · user name missing</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Name, address or group</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="nothing_found_more">It looks for names, addresses, users and groups.</string>
 
     <!-- Groups of servers -->
     <string name="groups">Groups</string>
@@ -134,6 +141,9 @@
     <string name="terminal_type">Terminal type</string>
     <string name="terminal_type_more">What the terminal tells the server it is ($TERM). Only change it if a server doesn\'t know the usual one</string>
     <string name="terminal_type_usual">As in the settings (%s)</string>
+    <string name="start">Command after login</string>
+    <string name="start_more">Entered in the first terminal, also when the connection comes back by itself</string>
+    <string name="start_tmux">If there\'s tmux on the server, a tap on this one is enough. Then everything goes on where it was, even after the connection was gone.</string>
     <string name="agent">This server may use my keys</string>
     <string name="agent_more">From there you can log in to your other servers with the keys of this phone (SSH agent forwarding). They don\'t leave the phone, but while you\'re connected, whoever is root there can log in with them, too. So only for servers you trust</string>
     <string name="show_password">Show what\'s typed</string>
@@ -252,6 +262,8 @@
     <!-- Settings -->
     <string name="settings">Settings</string>
     <string name="look">Colours and text of the app</string>
+    <string name="language">Language</string>
+    <string name="language_phone">Like the phone</string>
     <string name="look_raspberry">Raspberry</string>
     <string name="look_blueberry">Blueberry</string>
     <string name="look_kiwi">Kiwi</string>
@@ -272,6 +284,8 @@
     <string name="volume_keys_more">While a terminal is open</string>
     <string name="screen_on">Keep the screen on</string>
     <string name="screen_on_more">While a terminal is open</string>
+    <string name="come_back">Reconnect by itself</string>
+    <string name="come_back_more">If the connection breaks, for example between Wi-Fi and mobile data</string>
     <string name="terminal_colors">Colours of the terminal</string>
     <string name="colors_more">For terminals you open from now on</string>
     <string name="bell">Terminal bell</string>
@@ -281,7 +295,7 @@
     <string name="bell_notify">Notification, if I\'m not looking at that terminal</string>
     <string name="bell_rings">Something rang the bell</string>
     <string name="margin">Margin around the terminal</string>
-    <string name="margin_now">%d</string>
+    <string name="margin_now" translatable="false">%d</string>
     <string name="margin_more">If a screen protector or a case covers the edges</string>
     <string name="guests">Other apps</string>
     <string name="guests_page">What other apps did</string>
@@ -289,8 +303,27 @@
     <string name="colors_smoothie">Smoothie</string>
     <string name="colors_black">Black</string>
     <string name="colors_paper">Paper</string>
-    <string name="about">SmoothieSSH %s</string>
+    <string name="about" translatable="false">SmoothieSSH %s</string>
     <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries.</string>
+
+    <!-- App lock -->
+    <string name="lock">App lock</string>
+    <string name="lock_app">Lock the app</string>
+    <string name="lock_off">Never</string>
+    <string name="lock_at_once">As soon as I leave it</string>
+    <string name="lock_minute">After a minute in other apps</string>
+    <string name="lock_minutes">After 5 minutes in other apps</string>
+    <string name="lock_long">After half an hour in other apps</string>
+    <string name="lock_more">It opens with your fingerprint, your face or the PIN of your phone. Connections stay open meanwhile</string>
+    <string name="lock_open">Your phone has no screen lock any more, so SmoothieSSH isn\'t locked either</string>
+    <string name="lock_who">Is it you?</string>
+    <string name="lock_who_more">This changes the app lock of SmoothieSSH</string>
+    <string name="lock_missing">Your phone has no screen lock</string>
+    <string name="lock_missing_more">SmoothieSSH uses the same one as the phone. Set a PIN, a pattern or a password there first.</string>
+    <string name="lock_missing_set">Set one</string>
+    <string name="lock_title">Unlock SmoothieSSH</string>
+    <string name="locked">SmoothieSSH is locked</string>
+    <string name="unlock">Unlock</string>
 
     <!-- Backup -->
     <string name="backup">Backup</string>
@@ -363,7 +396,7 @@
     <string name="permission_open_more">And run commands there. SmoothieSSH asks before that.</string>
 
     <!-- Notification -->
-    <string name="notification_guest">%1$s (%2$s)</string>
+    <string name="notification_guest" translatable="false">%1$s (%2$s)</string>
     <string name="notification_channel">Open connections</string>
     <string name="notification_title">Connected</string>
     <plurals name="disconnect_all">

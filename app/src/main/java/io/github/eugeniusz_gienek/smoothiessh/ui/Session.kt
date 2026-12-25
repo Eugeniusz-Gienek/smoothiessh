@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +97,7 @@ import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Question
 import io.github.eugeniusz_gienek.smoothiessh.R
+import io.github.eugeniusz_gienek.smoothiessh.Said
 import io.github.eugeniusz_gienek.smoothiessh.Tab
 import kotlinx.coroutines.launch
 import org.connectbot.terminal.SelectionController
@@ -111,6 +113,11 @@ fun SessionPage(app: App, go: Navigation, connection: Connection) {
     val incoming by app.incoming.collectAsStateWithLifecycle()
     val browser = connection.browser
 
+    // From here on, it may ask something again
+    LifecycleResumeEffect(connection) {
+        connection.watched.value = true
+        onPauseOrDispose { connection.watched.value = false }
+    }
     LaunchedEffect(incoming, state) {
         if (incoming.isNotEmpty() && state is Connection.State.Connected && !browser.visible) browser.show(tab)
     }
@@ -195,9 +202,11 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                             Text(stringResource(R.string.connecting, connection.host.title))
                             TextButton({ app.connections.close(connection) }) { Text(stringResource(R.string.cancel)) }
                         }
+                        // What was written last can still be read, and the terminal keeps its size
+                        is Connection.State.Returning -> if (!asking) Strip(state.why, connection::hurry)
                         is Connection.State.Lost -> Cover {
                             Text(state.why.text())
-                            Button(connection::connect) { Text(stringResource(R.string.reconnect)) }
+                            Button({ connection.connect() }) { Text(stringResource(R.string.reconnect)) }
                             Row {
                                 TextButton({ go.go(Page.SERVER + connection.host.id) }) { Text(stringResource(R.string.edit_server)) }
                                 TextButton({ app.connections.close(connection) }) { Text(stringResource(R.string.close)) }
@@ -218,6 +227,21 @@ private fun Cover(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().
     androidx.compose.material3.ElevatedCard {
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { content() }
     }
+}
+
+/** At the top of the terminal, while the connection comes back by itself */
+@Composable
+private fun Strip(why: Said, now: () -> Unit) = Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    CircularProgressIndicator(Modifier.size(20.dp), MaterialTheme.colorScheme.onTertiaryContainer, strokeWidth = 2.dp)
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(R.string.returning), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+        Text(why.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+    }
+    TextButton(now) { Text(stringResource(R.string.try_now), color = MaterialTheme.colorScheme.onTertiaryContainer) }
 }
 
 @Composable
@@ -348,13 +372,13 @@ fun SecretQuestion(question: Question.Secret) {
                     if (question.wrong) stringResource(R.string.wrong_try_again) else null, question.wrong, question.shown, yes,
                 )
                 if (question.keep) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { keep = !keep }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(keep, { keep = it })
                         Text(stringResource(R.string.remember))
                     }
                 }
             }
-            LaunchedEffect(focus) { focus.requestFocus() }
+            BeginHere(focus)
         },
         confirmButton = { TextButton(yes) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },

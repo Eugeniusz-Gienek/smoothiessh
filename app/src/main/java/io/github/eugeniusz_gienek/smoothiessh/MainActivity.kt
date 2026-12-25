@@ -7,22 +7,22 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
+import io.github.eugeniusz_gienek.smoothiessh.ui.Behind
 import io.github.eugeniusz_gienek.smoothiessh.ui.Main
 import io.github.eugeniusz_gienek.smoothiessh.ui.SmoothieTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : OwnActivity() {
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) take(intent)
-        setContent { SmoothieTheme { Main(app) } }
+        setContent { SmoothieTheme { Behind(app) { Main(app) } } }
     }
 
     override fun onNewIntent(intent: Intent) {

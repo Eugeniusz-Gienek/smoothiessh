@@ -2,6 +2,7 @@
 
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +39,10 @@ import androidx.compose.material.icons.filled.FolderDelete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoveToInbox
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +50,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,23 +98,40 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
     val group = groups.find { it.id == app.settings.group }
     val context = LocalContext.current
     val juiceSsh = remember { JuiceSsh.isThere(context) }
-    NoKeyboard()
+    // What somebody is looking for, or null
+    var search by rememberSaveable { mutableStateOf<String?>(null) }
+    val found = remember(saved, search) { search?.let { saved?.find(it) } }
+    val there = saved?.hosts.orEmpty().isNotEmpty()
+
+    fun open(host: Host) {
+        val connection = connections.find { it.host.id == host.id }
+        if (connection != null && host == connection.host) go.go(Page.SESSION + host.id) else connect(host)
+    }
+
+    if (search == null) NoKeyboard()
+    BackHandler(search != null) { search = null }
     Page(
-        stringResource(R.string.app_name), null,
+        stringResource(R.string.app_name), if (search == null) null else { { search = null } },
+        heading = {
+            // The keyboard's own button for that opens the one that's left
+            search?.let { text -> SearchField(text, { search = it }, stringResource(R.string.search_hint)) { found?.singleOrNull()?.let(::open) } }
+                ?: Text(stringResource(R.string.app_name), maxLines = 1)
+        },
         actions = {
-            More { close ->
+            if (search == null && there) IconButton({ search = "" }) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
+            if (search == null) More { close ->
                 if (group != null) {
                     Item(stringResource(R.string.edit_group), Icons.Filled.Edit) { close(); go.go(Page.GROUP + group.id) }
                     Item(stringResource(R.string.delete_group), Icons.Filled.FolderDelete) { close(); deleteGroup = group }
                 }
-                if (saved?.hosts.orEmpty().isNotEmpty()) Item(stringResource(R.string.new_group), Icons.Filled.CreateNewFolder) { close(); go.go(Page.GROUP) }
+                if (there) Item(stringResource(R.string.new_group), Icons.Filled.CreateNewFolder) { close(); go.go(Page.GROUP) }
                 if (juiceSsh) Item(stringResource(R.string.import_juicessh), Icons.Filled.MoveToInbox) { close(); go.go(Page.IMPORT) }
                 Item(stringResource(R.string.keys), Icons.Filled.Key) { close(); go.go(Page.KEYS) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
             }
         },
         button = {
-            ExtendedFloatingActionButton({ go.go(Page.SERVER) }) {
+            if (search == null) ExtendedFloatingActionButton({ go.go(Page.SERVER) }) {
                 Icon(Icons.Filled.Add, null)
                 Text(stringResource(R.string.add_server), Modifier.padding(start = 12.dp))
             }
@@ -129,23 +152,25 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                     TextButton({ go.go(Page.RESTORE) }) { Text(stringResource(R.string.backup_restore)) }
                 }
             } else {
-                if (groups.isNotEmpty()) {
+                if (groups.isNotEmpty() && search == null) {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
                         FilterChip(group == null, { app.settings.group = "" }, { Text(stringResource(R.string.all_groups)) })
                         for (one in groups) FilterChip(group == one, { app.settings.group = one.id }, { Text(one.name) })
                     }
                 }
-                val shown = if (group == null) hosts else hosts.filter { it.id in group.hosts }
-                if (shown.isEmpty() && group != null) {
+                val shown = found ?: if (group == null) hosts else hosts.filter { it.id in group.hosts }
+                if (shown.isEmpty() && found != null) {
+                    Nothing(stringResource(R.string.nothing_found), stringResource(R.string.nothing_found_more), Modifier.fillMaxWidth(), Icons.Filled.SearchOff)
+                } else if (shown.isEmpty() && group != null) {
                     Nothing(stringResource(R.string.group_empty), null, Modifier.fillMaxWidth(), Icons.Filled.Dns)
                     TextButton({ go.go(Page.GROUP + group.id) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.group_choose)) }
                 }
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(Modifier.weight(1f).imePadding(), contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(shown, { it.id }) { host ->
                         val connection = connections.find { it.host.id == host.id }
                         ServerCard(
                             host, connection,
-                            click = { if (connection != null && host == connection.host) go.go(Page.SESSION + host.id) else connect(host) },
+                            click = { open(host) },
                         ) { close ->
                             if (connection != null) {
                                 Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
@@ -190,6 +215,7 @@ private fun ServerCard(host: Host, connection: Connection?, click: () -> Unit, m
             null -> if (host.user.isEmpty()) stringResource(R.string.no_user, host.subtitle) else host.subtitle
             is Connection.State.Connecting -> stringResource(R.string.connecting, host.title)
             is Connection.State.Connected -> stringResource(R.string.connected)
+            is Connection.State.Returning -> stringResource(R.string.returning)
             is Connection.State.Lost -> stringResource(R.string.connection_lost)
         },
         Modifier.clickable(onClick = click).padding(vertical = 4.dp),
@@ -199,6 +225,7 @@ private fun ServerCard(host: Host, connection: Connection?, click: () -> Unit, m
                     when (state) {
                         null -> MaterialTheme.colorScheme.outlineVariant
                         is Connection.State.Lost -> MaterialTheme.colorScheme.error
+                        is Connection.State.Returning -> androidx.compose.ui.graphics.Color(0xffff9800)
                         else -> androidx.compose.ui.graphics.Color(0xff4caf50)
                     },
                     CircleShape,
@@ -235,12 +262,13 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     var key by rememberSaveable(id) { mutableStateOf(old?.key) }
     var terminal by rememberSaveable(id) { mutableStateOf(old?.terminal) }
     var agent by rememberSaveable(id) { mutableStateOf(old?.agent == true) }
+    var start by rememberSaveable(id) { mutableStateOf(old?.start.orEmpty()) }
     val groups = saved?.groups.orEmpty()
     // A new one goes into the group that's on the screen
     var inside by rememberSaveable(id) {
         mutableStateOf(app.store.saved.value?.groups.orEmpty().filter { if (old == null) it.id == app.settings.group else old.id in it.hosts }.map { it.id })
     }
-    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent) }
+    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent || start.isNotEmpty()) }
 
     // Somebody may have pasted everything into the first field
     val read = Address.read(address)
@@ -252,6 +280,7 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
         val host = (old ?: Host()).copy(
             address = read.host, port = finalPort ?: 22, user = finalUser, name = name.trim(),
             password = password.ifEmpty { null }, key = key, terminal = terminal, agent = agent,
+            start = start.trim().ifEmpty { null },
         )
         app.store.put(host)
         app.store.put(host, inside.toSet())
@@ -302,6 +331,16 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                     Text(stringResource(R.string.more_options), Modifier.padding(start = 8.dp))
                 }
             } else {
+                OutlinedTextField(
+                    start, { start = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.start)) }, supportingText = { Text(stringResource(R.string.start_more)) },
+                    singleLine = true, keyboardOptions = plain.copy(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+                )
+                if (start.isEmpty()) {
+                    // The one that's worth it for everybody, and that nobody knows by heart
+                    AssistChip({ start = TMUX }, { Text(TMUX, fontFamily = FontFamily.Monospace) })
+                    Text(stringResource(R.string.start_tmux), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Pick(
                     stringResource(R.string.terminal_type), listOf<String?>(null) + Settings.TERMINALS, terminal,
                     { it ?: stringResource(R.string.terminal_type_usual, app.settings.terminal) }, stringResource(R.string.terminal_type_more), sides = 0.dp,
@@ -315,6 +354,8 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
         }
     }
 }
+
+private const val TMUX = "tmux new -A -s phone"
 
 /** With a password or with one of the keys */
 @Composable

@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To notice when the phone is in another network, so a connection can come back -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- For the app lock -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Connections stay open while another app is on the screen -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -56,8 +61,10 @@
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/languages"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SmoothieSSH">
+        android:theme="@style/Theme.SmoothieSSH"
+        tools:targetApi="33">
 
         <activity
             android:name=".MainActivity"

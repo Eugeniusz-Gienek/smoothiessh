@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -37,6 +38,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -71,7 +76,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun Said.text() = text(LocalContext.current)
 
-/** A usual page with a title and a way back */
+/**
+ * A usual page with a title and a way back.
+ *
+ * @param heading instead of the title, if it's more than a text
+ */
 @Composable
 fun Page(
     title: String,
@@ -79,11 +88,12 @@ fun Page(
     actions: @Composable RowScope.() -> Unit = {},
     button: @Composable () -> Unit = {},
     bottom: @Composable () -> Unit = {},
+    heading: @Composable () -> Unit = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     content: @Composable (PaddingValues) -> Unit,
 ) = Scaffold(
     topBar = {
         TopAppBar(
-            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = heading,
             navigationIcon = { if (back != null) BackButton(back) },
             actions = actions,
         )
@@ -122,6 +132,34 @@ fun Item(text: String, icon: ImageVector? = null, enabled: Boolean = true, click
     enabled = enabled,
     leadingIcon = icon?.let { { Icon(it, null) } },
 )
+
+/** The cursor is there without a tap, and so is the keyboard. Older phones forget about that one while the window is still new */
+@Composable
+fun BeginHere(focus: FocusRequester) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focus) {
+        focus.requestFocus()
+        delay(200)
+        keyboard?.show()
+    }
+}
+
+/** Where the title usually is: what somebody is looking for */
+@Composable
+fun SearchField(value: String, change: (String) -> Unit, hint: String, done: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val none = Color.Transparent
+    TextField(
+        value, change, Modifier.fillMaxWidth().focusRequester(focus),
+        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = if (value.isEmpty()) null else { { IconButton({ change("") }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions { done() },
+        colors = TextFieldDefaults.colors(focusedContainerColor = none, unfocusedContainerColor = none, focusedIndicatorColor = none, unfocusedIndicatorColor = none),
+    )
+    BeginHere(focus)
+}
 
 /** What to do on a page that's still empty */
 @Composable
@@ -170,7 +208,7 @@ fun AskName(title: String, label: String, before: String, no: () -> Unit, allowe
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions { finish() },
             )
-            LaunchedEffect(focus) { focus.requestFocus() }
+            BeginHere(focus)
         },
         confirmButton = { TextButton(finish, enabled = fine) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
@@ -211,7 +249,7 @@ fun SecretField(
 /** A line of a list: something on the left, the text, and something on the right */
 @Composable
 fun Line(title: String, more: String?, modifier: Modifier = Modifier, start: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null) = Row(
-    modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+    modifier.fillMaxWidth().padding(start = 16.dp, end = if (end == null) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(16.dp),
     Alignment.CenterVertically,
 ) {

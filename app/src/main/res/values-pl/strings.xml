@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Usual buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Anuluj</string>
+    <string name="back">Wstecz</string>
+    <string name="save">Zapisz</string>
+    <string name="delete">Usuń</string>
+    <string name="edit">Edytuj</string>
+    <string name="copy">Kopiuj</string>
+    <string name="more">Więcej</string>
+    <string name="close">Zamknij</string>
+    <string name="clear">Wyczyść</string>
+
+    <!-- List of servers -->
+    <string name="add_server">Dodaj serwer</string>
+    <string name="no_servers">Nie ma jeszcze serwerów</string>
+    <string name="no_servers_more">Dodaj pierwszy, a następnym razem wystarczy jedno dotknięcie.</string>
+    <string name="connected">Połączono</string>
+    <string name="connection_lost">Utracono połączenie</string>
+    <string name="returning">Ponowne łączenie…</string>
+    <string name="try_now">Spróbuj teraz</string>
+    <string name="duplicate">Powiel</string>
+    <string name="disconnect">Rozłącz</string>
+    <string name="delete_server">Usunąć %s?</string>
+    <string name="delete_server_more">Zniknie tylko z tego telefonu.</string>
+    <string name="safe_broken">Telefon nie może już odszyfrować zapisanych serwerów i kluczy. Przywróć kopię zapasową albo dodaj je jeszcze raz.</string>
+    <plurals name="incoming_choose">
+        <item quantity="one">Wybierz serwer dla swojego pliku</item>
+        <item quantity="few">Wybierz serwer dla swoich %d plików</item>
+        <item quantity="many">Wybierz serwer dla swoich %d plików</item>
+        <item quantity="other">Wybierz serwer dla swoich %d pliku</item>
+    </plurals>
+
+    <string name="no_user">%s · brak nazwy użytkownika</string>
+    <string name="search">Szukaj</string>
+    <string name="search_hint">Nazwa, adres lub grupa</string>
+    <string name="nothing_found">Nic nie znaleziono</string>
+    <string name="nothing_found_more">Przeszukiwane są nazwy, adresy, użytkownicy i grupy.</string>
+
+    <!-- Groups of servers -->
+    <string name="groups">Grupy</string>
+    <string name="new_group">Nowa grupa</string>
+    <string name="edit_group">Edytuj tę grupę</string>
+    <string name="delete_group">Usuń tę grupę</string>
+    <string name="delete_group_title">Usunąć grupę %s?</string>
+    <string name="delete_group_more">Jej serwery zostaną na swoim miejscu.</string>
+    <string name="group_name">Nazwa grupy</string>
+    <string name="group_taken">Jest już grupa o tej nazwie</string>
+    <string name="group_servers">Serwery w tej grupie</string>
+    <string name="group_empty">W tej grupie nie ma jeszcze serwerów</string>
+    <string name="group_choose">Wybierz serwery</string>
+    <string name="groups_left">Nie ma tu jeszcze Twoich grup z JuiceSSH</string>
+    <string name="groups_bring">Przenieś je też</string>
+
+    <!-- From JuiceSSH -->
+    <string name="import_juicessh">Przenieś serwery z JuiceSSH</string>
+    <string name="from_juicessh">Z JuiceSSH</string>
+    <string name="import_how">JuiceSSH mówi innym aplikacjom, gdzie są Twoje serwery, ale nie mówi, jak się na nie logujesz. Może zalogować się jeszcze raz i zostawić tam klucz albo podasz dane logowania samodzielnie.</string>
+    <plurals name="import_way">
+        <item quantity="one">Jak SmoothieSSH ma się logować na ten serwer?</item>
+        <item quantity="few">Jak SmoothieSSH ma się logować na te %d serwery?</item>
+        <item quantity="many">Jak SmoothieSSH ma się logować na te %d serwerów?</item>
+        <item quantity="other">Jak SmoothieSSH ma się logować na te %d serwera?</item>
+    </plurals>
+    <string name="import_way_handover">Własnym kluczem</string>
+    <string name="import_way_handover_more">JuiceSSH zaloguje się jeszcze raz, a SmoothieSSH zostawi tam klucz. Nie musisz znać starych haseł.</string>
+    <plurals name="import_way_mosh">
+        <item quantity="one">%d z nich musi poczekać, bo z Mosh JuiceSSH tego nie potrafi.</item>
+        <item quantity="few">%d z nich muszą poczekać, bo z Mosh JuiceSSH tego nie potrafi.</item>
+        <item quantity="many">%d z nich musi poczekać, bo z Mosh JuiceSSH tego nie potrafi.</item>
+        <item quantity="other">%d z nich musi poczekać, bo z Mosh JuiceSSH tego nie potrafi.</item>
+    </plurals>
+    <string name="import_way_login">Podam dane logowania</string>
+    <string name="import_way_login_more">Dla serwerów, które mają takie same. Resztę weź potem.</string>
+    <string name="import_there">Już tu są</string>
+    <string name="import_others">Pominięte, bo to nie SSH</string>
+    <plurals name="import_these">
+        <item quantity="one">Importuj %d serwer</item>
+        <item quantity="few">Importuj %d serwery</item>
+        <item quantity="many">Importuj %d serwerów</item>
+        <item quantity="other">Importuj %d serwera</item>
+    </plurals>
+    <plurals name="import_login">
+        <item quantity="one">Jak logujesz się na ten serwer?</item>
+        <item quantity="few">Jak logujesz się na te %d serwery?</item>
+        <item quantity="many">Jak logujesz się na te %d serwerów?</item>
+        <item quantity="other">Jak logujesz się na te %d serwera?</item>
+    </plurals>
+    <string name="import_user_more">Możesz też zostawić puste i uzupełnić później</string>
+    <string name="import_now">Importuj</string>
+    <string name="select_none">Odznacz wszystko</string>
+    <string name="all_groups">Wszystkie</string>
+    <string name="all_imported">To już wszystkie</string>
+    <string name="all_imported_more">Wszystkie Twoje serwery z JuiceSSH są tutaj.</string>
+    <string name="try_again">Spróbuj ponownie</string>
+    <string name="juicessh_empty">W JuiceSSH nie ma żadnych serwerów</string>
+    <string name="juicessh_silent">JuiceSSH nie odpowiada. Otwórz tę aplikację raz, podaj jej hasło, jeśli o nie poprosi, i spróbuj ponownie.</string>
+    <string name="juicessh_silent_why">JuiceSSH nie odpowiada. Otwórz tę aplikację raz, podaj jej hasło, jeśli o nie poprosi, i spróbuj ponownie. (%s)</string>
+    <string name="juicessh_not_allowed_login">Android musi pozwolić SmoothieSSH otwierać połączenia w JuiceSSH. Jeśli o to nie pyta, poszukaj tego w uprawnieniach SmoothieSSH w ustawieniach Androida.</string>
+    <string name="juicessh_not_allowed">Android musi pozwolić SmoothieSSH odczytać serwery z JuiceSSH. Jeśli o to nie pyta, poszukaj tego w uprawnieniach SmoothieSSH w ustawieniach Androida.</string>
+
+    <!-- JuiceSSH leaves a key on the servers -->
+    <string name="handover">Klucz do Twoich serwerów</string>
+    <string name="handover_how">JuiceSSH otwiera te serwery jeden po drugim i loguje się jak zawsze. SmoothieSSH dodaje tam jedną linię do ~/.ssh/authorized_keys, a potem próbuje zalogować się samodzielnie.\n\nNic innego na serwerach się nie zmienia. Hasła i klucze zostają w JuiceSSH, a w swoim dzienniku zapisuje ono, co zostało zrobione.</string>
+    <string name="handover_line">Zostanie dodana ta linia</string>
+    <string name="handover_key">Klucz</string>
+    <string name="handover_new_key">Nowy</string>
+    <string name="handover_servers">Serwery</string>
+    <plurals name="handover_start">
+        <item quantity="one">Dodaj klucz na %d serwerze</item>
+        <item quantity="few">Dodaj klucz na %d serwerach</item>
+        <item quantity="many">Dodaj klucz na %d serwerach</item>
+        <item quantity="other">Dodaj klucz na %d serwera</item>
+    </plurals>
+    <plurals name="handover_count">
+        <item quantity="one">Gotowe: %1$d z %2$d serwera</item>
+        <item quantity="few">Gotowe: %1$d z %2$d serwerów</item>
+        <item quantity="many">Gotowe: %1$d z %2$d serwerów</item>
+        <item quantity="other">Gotowe: %1$d z %2$d serwera</item>
+    </plurals>
+    <string name="handover_stop">Zatrzymaj</string>
+    <string name="handover_finish">Do moich serwerów</string>
+    <string name="handover_login">JuiceSSH się loguje…</string>
+    <string name="handover_adding">Dodawanie klucza…</string>
+    <string name="handover_trying">Próba zalogowania się tym kluczem…</string>
+    <string name="handover_done">Działa. SmoothieSSH może się teraz logować</string>
+    <string name="handover_but">Klucz już tam jest. %s</string>
+    <string name="handover_no_login">JuiceSSH się nie zalogowało. Nic się tam nie zmieniło.</string>
+    <string name="handover_silent">Serwer nie powiedział, czy klucz już tam jest. Może nie ma zwykłej powłoki.</string>
+    <string name="handover_refused">Serwer nie przyjął klucza. Mówi: %s</string>
+    <string name="handover_stranger">Przy pierwszym połączeniu zobaczysz pytanie o odcisk klucza serwera.</string>
+    <string name="handover_locked">Przy połączeniu trzeba będzie podać hasło tego klucza.</string>
+    <string name="handover_not_enough">Ale z samym kluczem serwer nie wpuszcza SmoothieSSH. Może przyjmuje tylko hasła albo chce jeszcze kod.</string>
+    <string name="handover_too_old">Ta wersja JuiceSSH nie potrafi otwierać połączeń dla innych aplikacji.</string>
+
+    <!-- A server -->
+    <string name="new_server">Nowy serwer</string>
+    <string name="edit_server">Edytuj serwer</string>
+    <string name="server_address">Adres</string>
+    <string name="server_address_more">Na przykład 192.168.1.5, server.example.com albo ja@serwer:22</string>
+    <string name="server_port">Port</string>
+    <string name="server_user">Nazwa użytkownika</string>
+    <string name="server_name">Nazwa (opcjonalnie)</string>
+    <string name="login_with">Logowanie</string>
+    <string name="with_password">Hasło</string>
+    <string name="password">Hasło</string>
+    <string name="password_more">Zostaw puste, żeby podawać je za każdym razem</string>
+    <string name="manage_keys">Utwórz lub zaimportuj klucz</string>
+    <string name="save_and_connect">Zapisz i połącz</string>
+    <string name="more_options">Więcej opcji</string>
+    <string name="terminal_type">Typ terminala</string>
+    <string name="terminal_type_more">Tak terminal przedstawia się serwerowi ($TERM). Zmień to tylko, jeśli serwer nie zna zwykłego typu</string>
+    <string name="terminal_type_usual">Jak w ustawieniach (%s)</string>
+    <string name="start">Polecenie po zalogowaniu</string>
+    <string name="start_more">Wpisywane w pierwszym terminalu, także gdy połączenie samo wróci</string>
+    <string name="start_tmux">Jeśli na serwerze jest tmux, wystarczy tego dotknąć. Wtedy wszystko działa dalej tam, gdzie było, nawet po zerwanym połączeniu.</string>
+    <string name="agent">Ten serwer może używać moich kluczy</string>
+    <string name="agent_more">Możesz się z niego logować na inne swoje serwery kluczami z tego telefonu (przekazywanie agenta SSH). Klucze nie opuszczają telefonu, ale dopóki trwa połączenie, może się nimi logować także każdy, kto ma tam uprawnienia roota. Więc tylko dla serwerów, którym ufasz</string>
+    <string name="show_password">Pokaż wpisywany tekst</string>
+
+    <!-- Keys -->
+    <string name="keys">Klucze</string>
+    <string name="no_keys">Nie ma jeszcze kluczy</string>
+    <string name="no_keys_more">Z kluczem logujesz się bez hasła. Jego część publiczna trafia do pliku ~/.ssh/authorized_keys na serwerze.</string>
+    <string name="create_key">Utwórz klucz</string>
+    <string name="import_file">Importuj z pliku</string>
+    <string name="import_clipboard">Importuj ze schowka</string>
+    <string name="key_name">Nazwa klucza</string>
+    <string name="key_name_new">Mój telefon</string>
+    <string name="copy_public">Kopiuj klucz publiczny</string>
+    <string name="share_public">Udostępnij klucz publiczny</string>
+    <string name="copied_public">Skopiowano. Dodaj go jako nową linię do ~/.ssh/authorized_keys na serwerze.</string>
+    <string name="delete_key">Usunąć klucz %s?</string>
+    <string name="delete_key_more">Nie da się go odzyskać. Serwery, które znają tylko ten klucz, nie wpuszczą Cię już z tego telefonu.</string>
+    <string name="passphrase">Hasło klucza</string>
+    <string name="passphrase_wanted">Ten klucz jest chroniony</string>
+    <string name="remember">Zapamiętaj</string>
+    <string name="key_wrong_passphrase">To nie jest hasło tego klucza</string>
+    <string name="key_not_one">To nie jest klucz prywatny, który SmoothieSSH potrafi odczytać</string>
+    <string name="key_public_only">To publiczna część klucza. Do logowania potrzebna jest prywatna, zwykle to plik bez .pub na końcu.</string>
+    <string name="key_putty">To klucz w formacie PuTTY. Otwórz go w PuTTYgen, wybierz Conversions → Export OpenSSH key i zaimportuj tamten plik.</string>
+
+    <!-- Logging in -->
+    <string name="connecting">Łączenie z %s…</string>
+    <string name="login_to">Logowanie do %s</string>
+    <string name="password_of">Hasło użytkownika %s</string>
+    <string name="passphrase_of">Hasło klucza %s</string>
+    <string name="wrong_try_again">Niepoprawne. Spróbuj ponownie.</string>
+    <string name="new_server_title">Czy to Twój serwer?</string>
+    <string name="new_server_text">Łączysz się z %1$s po raz pierwszy. To jest odcisk jego klucza (%2$s):</string>
+    <string name="new_server_more">Dla pewności porównaj go z tym, co na samym serwerze pokaże to polecenie:</string>
+    <string name="new_server_yes">Tak, połącz</string>
+    <string name="other_server_title">To nie jest ten sam serwer co wcześniej!</string>
+    <string name="other_server_text">%1$s pokazuje inny klucz niż ostatnio. Jeśli to po świeżej instalacji, wszystko w porządku. Jeśli nie, ktoś może próbować odczytać Twoje hasło.</string>
+    <string name="other_server_before">Wcześniej:</string>
+    <string name="other_server_now">Teraz (%s):</string>
+    <string name="other_server_yes">Wiem dlaczego, połącz</string>
+    <string name="reconnect">Połącz ponownie</string>
+
+    <!-- Terminal -->
+    <string name="terminal_number">Terminal %d</string>
+    <string name="new_terminal">Nowy terminal</string>
+    <string name="close_terminal">Zamknij ten terminal</string>
+    <string name="paste">Wklej</string>
+    <string name="clipboard_empty">W schowku nie ma tekstu</string>
+    <string name="files">Pliki</string>
+    <string name="terminal">Terminal</string>
+
+    <!-- Files -->
+    <string name="unsure_place">Ten terminal działa jako inny użytkownik (sudo lub su). SmoothieSSH nie widzi jego folderu, więc to jest miejsce, z którego został uruchomiony.</string>
+    <string name="empty_folder">Nic tu nie ma</string>
+    <string name="only_hidden">Są tu tylko ukryte pliki</string>
+    <string name="upload">Wyślij pliki na serwer</string>
+    <string name="new_folder">Nowy folder</string>
+    <string name="folder_name">Nazwa folderu</string>
+    <string name="file_name">Nowa nazwa</string>
+    <string name="refresh">Odśwież</string>
+    <string name="terminal_here">Nowy terminal tutaj</string>
+    <string name="copy_path">Kopiuj ścieżkę</string>
+    <string name="show_hidden">Pokaż ukryte pliki</string>
+    <string name="sort_name">Według nazwy</string>
+    <string name="sort_date">Od najnowszych</string>
+    <string name="sort_size">Od największych</string>
+    <string name="open">Otwórz</string>
+    <string name="send">Wyślij do aplikacji</string>
+    <string name="save_downloads">Zapisz w Pobranych</string>
+    <string name="save_elsewhere">Zapisz w innym folderze…</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="select">Zaznacz</string>
+    <string name="select_all">Zaznacz wszystko</string>
+    <plurals name="selected">
+        <item quantity="one">Zaznaczono: %d</item>
+        <item quantity="few">Zaznaczono: %d</item>
+        <item quantity="many">Zaznaczono: %d</item>
+        <item quantity="other">Zaznaczono: %d</item>
+    </plurals>
+    <string name="delete_one">Usunąć %s?</string>
+    <plurals name="delete_several">
+        <item quantity="one">Usunąć %d plik?</item>
+        <item quantity="few">Usunąć %d pliki?</item>
+        <item quantity="many">Usunąć %d plików?</item>
+        <item quantity="other">Usunąć %d pliku?</item>
+    </plurals>
+    <string name="delete_file_more">Zniknie z serwera na zawsze, nie ma tam kosza.</string>
+    <string name="delete_folder_more">Foldery są usuwane z całą zawartością. Na zawsze, na serwerze nie ma kosza.</string>
+    <string name="folder_link">Link do folderu</string>
+    <string name="file_link">Link, %s</string>
+    <string name="no_app">Nie ma aplikacji do plików tego rodzaju</string>
+    <string name="already_there">Już tam jest</string>
+    <plurals name="already_there_more">
+        <item quantity="one">Ten plik już jest w tym folderze:</item>
+        <item quantity="few">Te pliki już są w tym folderze:</item>
+        <item quantity="many">Te pliki już są w tym folderze:</item>
+        <item quantity="other">Te pliki już są w tym folderze:</item>
+    </plurals>
+    <string name="replace">Zastąp</string>
+    <string name="keep_both">Zachowaj oba</string>
+    <plurals name="incoming_here">
+        <item quantity="one">Umieścić Twój plik w tym folderze?</item>
+        <item quantity="few">Umieścić %d pliki w tym folderze?</item>
+        <item quantity="many">Umieścić %d plików w tym folderze?</item>
+        <item quantity="other">Umieścić %d pliku w tym folderze?</item>
+    </plurals>
+    <string name="put_here">Umieść tutaj</string>
+
+    <!-- On the way -->
+    <string name="several_files">pliki (%d)</string>
+    <string name="uploading">Wysyłanie: %s</string>
+    <string name="downloading">Pobieranie: %s</string>
+    <string name="uploaded">Wysłano: %s</string>
+    <string name="downloaded">Na Twoim telefonie: %s</string>
+    <string name="transfer_cancelled">Anulowano: %s</string>
+    <string name="progress">%1$s z %2$s</string>
+    <plurals name="not_copied">
+        <item quantity="one">Nie udało się skopiować %d. Dotknij, żeby zobaczyć dlaczego</item>
+        <item quantity="few">Nie udało się skopiować %d. Dotknij, żeby zobaczyć dlaczego</item>
+        <item quantity="many">Nie udało się skopiować %d. Dotknij, żeby zobaczyć dlaczego</item>
+        <item quantity="other">Nie udało się skopiować %d. Dotknij, żeby zobaczyć dlaczego</item>
+    </plurals>
+    <string name="not_copied_title">Nieskopiowane</string>
+
+    <!-- Settings -->
+    <string name="settings">Ustawienia</string>
+    <string name="look">Kolory i tekst aplikacji</string>
+    <string name="language">Język</string>
+    <string name="language_phone">Jak w telefonie</string>
+    <string name="look_raspberry">Malina</string>
+    <string name="look_blueberry">Borówka</string>
+    <string name="look_kiwi">Kiwi</string>
+    <string name="look_mango">Mango</string>
+    <string name="look_blackcurrant">Czarna porzeczka</string>
+    <string name="look_liquorice">Lukrecja</string>
+    <string name="look_wallpaper">Z Twojej tapety</string>
+    <string name="night">Jasny lub ciemny</string>
+    <string name="night_phone">Jak w telefonie</string>
+    <string name="night_light">Zawsze jasny</string>
+    <string name="night_dark">Zawsze ciemny</string>
+    <string name="black">Prawdziwa czerń</string>
+    <string name="black_more">Gdy jest ciemno. Oszczędza baterię na ekranach OLED</string>
+    <string name="interface_size">Rozmiar tekstu w aplikacji</string>
+    <string name="percent">%d%%</string>
+    <string name="text_size">Rozmiar tekstu w terminalu</string>
+    <string name="volume_keys">Przyciski głośności zmieniają rozmiar tekstu</string>
+    <string name="volume_keys_more">Gdy otwarty jest terminal</string>
+    <string name="screen_on">Nie wygaszaj ekranu</string>
+    <string name="screen_on_more">Gdy otwarty jest terminal</string>
+    <string name="come_back">Automatyczne ponowne łączenie</string>
+    <string name="come_back_more">Gdy połączenie się zerwie, na przykład między Wi-Fi a danymi komórkowymi</string>
+    <string name="terminal_colors">Kolory terminala</string>
+    <string name="colors_more">Dla terminali otwartych od teraz</string>
+    <string name="bell">Dzwonek terminala</string>
+    <string name="bell_more">Gdy zadzwoni program na serwerze</string>
+    <string name="bell_off">Nic się nie dzieje</string>
+    <string name="bell_vibrate">Wibracja</string>
+    <string name="bell_notify">Powiadomienie, jeśli nie patrzę na ten terminal</string>
+    <string name="bell_rings">Coś zadzwoniło</string>
+    <string name="margin">Margines wokół terminala</string>
+    <string name="margin_more">Jeśli szkło ochronne lub etui zasłania krawędzie</string>
+    <string name="guests">Inne aplikacje</string>
+    <string name="guests_page">Co robiły inne aplikacje</string>
+    <string name="guests_page_more">Aplikacje mogą prosić o logowanie na Twoje serwery przez SmoothieSSH</string>
+    <string name="colors_smoothie">Smoothie</string>
+    <string name="colors_black">Czarny</string>
+    <string name="colors_paper">Papier</string>
+    <string name="about_more">Darmowe i otwarte oprogramowanie. SSH i terminal pochodzą z bibliotek ConnectBota.</string>
+
+    <!-- App lock -->
+    <string name="lock">Blokada aplikacji</string>
+    <string name="lock_app">Blokuj aplikację</string>
+    <string name="lock_off">Nigdy</string>
+    <string name="lock_at_once">Od razu po wyjściu</string>
+    <string name="lock_minute">Po minucie w innych aplikacjach</string>
+    <string name="lock_minutes">Po 5 minutach w innych aplikacjach</string>
+    <string name="lock_long">Po pół godziny w innych aplikacjach</string>
+    <string name="lock_more">Otwiera się odciskiem palca, twarzą lub kodem PIN telefonu. Połączenia działają w tym czasie dalej</string>
+    <string name="lock_open">Telefon nie ma już blokady ekranu, więc SmoothieSSH też nie jest zablokowane</string>
+    <string name="lock_who">Czy to Ty?</string>
+    <string name="lock_who_more">To zmieni blokadę aplikacji SmoothieSSH</string>
+    <string name="lock_missing">Telefon nie ma blokady ekranu</string>
+    <string name="lock_missing_more">SmoothieSSH używa tej samej co telefon. Najpierw ustaw tam kod PIN, wzór lub hasło.</string>
+    <string name="lock_missing_set">Ustaw</string>
+    <string name="lock_title">Odblokuj SmoothieSSH</string>
+    <string name="locked">SmoothieSSH jest zablokowane</string>
+    <string name="unlock">Odblokuj</string>
+
+    <!-- Backup -->
+    <string name="backup">Kopia zapasowa</string>
+    <string name="backup_make">Utwórz kopię zapasową</string>
+    <string name="backup_never">Nie ma jeszcze żadnej</string>
+    <string name="backup_last">Ostatnia: %s</string>
+    <string name="backup_restore">Przywróć kopię zapasową</string>
+    <string name="backup_restore_more">Na nowym telefonie albo jeśli coś zginęło</string>
+    <string name="backup_how">Jeden plik ze wszystkimi serwerami i ich hasłami, kluczami, grupami, odciskami i ustawieniami. Ty wybierasz, gdzie trafi. Najlepiej trzymaj go gdzie indziej niż na tym telefonie.</string>
+    <string name="backup_password_how">Jest zamknięty tym hasłem i bez niego nikt go nie otworzy. Nie da się go zresetować. Kilka słów jest lepsze niż jedno krótkie. Zapisz je sobie gdzieś.</string>
+    <string name="backup_password">Hasło kopii zapasowej</string>
+    <string name="backup_password_again">Jeszcze raz</string>
+    <string name="backup_password_short">Co najmniej %d znaków</string>
+    <string name="backup_password_differs">To nie jest to samo</string>
+    <string name="backup_save">Zapisz kopię zapasową</string>
+    <string name="backup_locking">Szyfrowanie…</string>
+    <string name="backup_done">Kopia zapasowa zapisana</string>
+    <string name="backup_done_more">%s\n\nJest w formacie age. Na komputerze otworzy ją też „age -d”.</string>
+    <string name="backup_who">Czy to Ty?</string>
+    <string name="backup_who_more">Kopia zapasowa zawiera wszystkie Twoje hasła i klucze</string>
+    <string name="backup_choose">Wybierz plik</string>
+    <string name="backup_choose_more">Nazwa zwykle kończy się na .age</string>
+    <string name="backup_open">Otwórz</string>
+    <string name="backup_opening">Otwieranie…</string>
+    <string name="backup_from">Kopia zapasowa z %s</string>
+    <string name="backup_wrong">To nie jest hasło tej kopii zapasowej</string>
+    <string name="backup_bring">Przywróć wszystko</string>
+    <string name="backup_nothing_new">Wszystko, co w niej jest, jest już tutaj</string>
+    <string name="backup_add">Dodaj to, czego tu brakuje</string>
+    <string name="backup_add_more">Nowe: %s. To, co masz na tym telefonie, zostaje bez zmian.</string>
+    <string name="backup_details">serwery w grupach, odciski</string>
+    <string name="backup_replace">Zastąp wszystko</string>
+    <string name="backup_replace_more">To, co jest teraz na tym telefonie, zostanie usunięte, także klucze, których nie ma w kopii. Dostaniesz dokładnie to, co jest w kopii, razem z jej ustawieniami.</string>
+    <string name="backup_replace_sure">Zastąpić wszystko?</string>
+    <string name="backup_brought">Wszystko wróciło</string>
+    <string name="backup_again">Android zamknął SmoothieSSH przed końcem. Zrób to jeszcze raz.</string>
+    <string name="backup_unknown">To nie jest kopia zapasowa SmoothieSSH</string>
+    <string name="backup_newer">Ta kopia pochodzi z nowszego SmoothieSSH. Najpierw zaktualizuj aplikację.</string>
+    <string name="backup_damaged">Ta kopia jest uszkodzona. Czegoś w pliku brakuje albo został zmieniony.</string>
+    <string name="backup_memory">Ten telefon ma na to za mało pamięci</string>
+    <string name="backup_not_written">Plik nie zapisał się tak, jak powinien. Spróbuj w innym miejscu.</string>
+    <plurals name="count_servers">
+        <item quantity="one">%d serwer</item>
+        <item quantity="few">%d serwery</item>
+        <item quantity="many">%d serwerów</item>
+        <item quantity="other">%d serwera</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d klucz</item>
+        <item quantity="few">%d klucze</item>
+        <item quantity="many">%d kluczy</item>
+        <item quantity="other">%d klucza</item>
+    </plurals>
+    <plurals name="count_groups">
+        <item quantity="one">%d grupa</item>
+        <item quantity="few">%d grupy</item>
+        <item quantity="many">%d grup</item>
+        <item quantity="other">%d grupy</item>
+    </plurals>
+
+    <!-- Other apps -->
+    <string name="guests_how">Inna aplikacja może widzieć nazwy, adresy i grupy Twoich serwerów, jeśli pozwolisz na to w Androidzie. Nigdy nie dostaje nazwy użytkownika, hasła ani klucza. Jeśli chce się gdzieś zalogować, zobaczysz pytanie, a wszystko, co tam robi, jest zapisywane tutaj.</string>
+    <string name="guests_none">Na razie nic</string>
+    <string name="guest_now">Teraz zalogowana do %s</string>
+    <string name="guest_logged_in">%1$s – zalogowano do %2$s</string>
+    <string name="guest_refused">%1$s – nie wpuszczono do %2$s</string>
+    <string name="guest_ran">%1$s – polecenie na %2$s</string>
+    <string name="door_question">Pozwolić aplikacji %1$s zalogować się do %2$s?</string>
+    <string name="door_question_more">Dopóki jest połączona, może tam uruchomić dowolne polecenie jako %s. Co zrobiła, znajdziesz w ustawieniach w sekcji „Inne aplikacje”.</string>
+    <string name="door_always">Nie pytaj więcej o tę aplikację, dopóki SmoothieSSH nie zostanie zamknięte</string>
+    <string name="door_yes">Wpuść</string>
+    <string name="door_no">Nie</string>
+    <string name="permission_read">wyświetlanie Twoich serwerów w SmoothieSSH</string>
+    <string name="permission_read_more">Nazwy, adresy i grupy. Bez nazw użytkowników, haseł i kluczy.</string>
+    <string name="permission_open">logowanie na Twoje serwery przez SmoothieSSH</string>
+    <string name="permission_open_more">I uruchamianie tam poleceń. SmoothieSSH najpierw o to zapyta.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Otwarte połączenia</string>
+    <string name="notification_title">Połączono</string>
+    <plurals name="disconnect_all">
+        <item quantity="one">Rozłącz</item>
+        <item quantity="few">Rozłącz wszystkie</item>
+        <item quantity="many">Rozłącz wszystkie</item>
+        <item quantity="other">Rozłącz wszystkie</item>
+    </plurals>
+
+    <!-- What can go wrong -->
+    <string name="problem_other">To się nie udało: %s</string>
+    <string name="problem_unknown_host">Nie ma serwera o takim adresie. Czy jest dobrze wpisany i czy telefon ma internet?</string>
+    <string name="problem_no_route">Telefon nie może dotrzeć do tego serwera. Czy serwer jest włączony, a telefon we właściwej sieci?</string>
+    <string name="problem_no_answer">Serwer nie odpowiada. Czy jest włączony, a telefon we właściwej sieci?</string>
+    <string name="problem_refused">Serwer jest, ale na tym porcie nie działa SSH</string>
+    <string name="problem_lost">Połączenie zostało zerwane</string>
+    <string name="problem_not_trusted">Nie połączono, bo klucz serwera nie został zaakceptowany</string>
+    <string name="problem_nothing_in_common">Serwer zna tylko stare metody, które nie są już bezpieczne: %s</string>
+    <string name="problem_cancelled">Nie połączono</string>
+    <string name="problem_wrong_password">Trzy błędne hasła. Lepiej sprawdź, które jest właściwe.</string>
+    <string name="problem_wants_key">Ten serwer przyjmuje tylko klucze, żadnych haseł. Wybierz dla niego klucz.</string>
+    <string name="problem_key_refused">Serwer nie przyjmuje tego klucza. Czy jego publiczna część jest tam w ~/.ssh/authorized_keys?</string>
+    <string name="problem_key_unreadable">Nie da się odczytać tego klucza</string>
+    <string name="problem_no_terminal">Serwer nie otwiera kolejnego terminala</string>
+    <string name="problem_no_sftp">Ten serwer nie ma przesyłania plików (SFTP)</string>
+    <string name="problem_not_allowed">Nie masz na serwerze uprawnień do tego</string>
+    <string name="problem_not_there">Tego już tam nie ma</string>
+    <string name="problem_server_refused">Serwer odmówił i nie powiedział dlaczego</string>
+    <string name="problem_exists">Jest już coś o nazwie %s</string>
+    <string name="problem_phone_file">Nie da się otworzyć pliku na telefonie</string>
+    <string name="problem_phone_full">Na telefonie jest za mało miejsca</string>
+</resources>

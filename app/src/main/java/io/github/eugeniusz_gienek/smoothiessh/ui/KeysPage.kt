@@ -6,6 +6,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -177,7 +178,7 @@ fun KeysPage(app: App, go: Navigation) {
                         passphrase, { passphrase = it; wrong = false }, stringResource(R.string.passphrase), Modifier.fillMaxWidth(),
                         if (wrong) stringResource(R.string.key_wrong_passphrase) else null, wrong,
                     ) { read(import, passphrase, keep) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { keep = !keep }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(keep, { keep = it })
                         Text(stringResource(R.string.remember))
                     }

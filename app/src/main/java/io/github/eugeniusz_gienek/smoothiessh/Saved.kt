@@ -2,6 +2,7 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
 import java.util.UUID
 
 /**
@@ -11,6 +12,7 @@ import java.util.UUID
  * @property key the id of the key to log in with, null for a password only
  * @property terminal what the terminal says it is, null for what's in the settings
  * @property agent if this server may use the keys of the phone to log in to others
+ * @property start what's entered in the first terminal right after logging in, null for nothing
  */
 data class Host(
     val id: String = UUID.randomUUID().toString(),
@@ -22,6 +24,7 @@ data class Host(
     val key: String? = null,
     val terminal: String? = null,
     val agent: Boolean = false,
+    val start: String? = null,
 ) {
     val title get() = name.ifBlank { address }
     val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == 22) "" else ":$port"
@@ -30,12 +33,12 @@ data class Host(
     fun isLike(other: Host) = address.equals(other.address, ignoreCase = true) && port == other.port && user == other.user && title == other.title
 
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
-        .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent)
+        .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent).putOpt("start", start)
 
     companion object {
         fun from(json: JSONObject) = Host(
             json.getString("id"), json.getString("name"), json.getString("address"), json.getInt("port"),
-            json.getString("user"), json.text("password"), json.text("key"), json.text("terminal"), json.optBoolean("agent"),
+            json.getString("user"), json.text("password"), json.text("key"), json.text("terminal"), json.optBoolean("agent"), json.text("start"),
         )
     }
 }
@@ -109,6 +112,19 @@ data class Saved(
         .put("known", JSONArray(known.map(Known::json)))
         .put("groups", JSONArray(groups.map(Group::json)))
 
+    /**
+     * The servers somebody is looking for. Every word has to be somewhere: in the name, the address, the user or the name of
+     * a group. Those that begin with it come first.
+     */
+    fun find(text: String): List<Host> {
+        val words = text.plain().split(' ').filter(String::isNotEmpty)
+        if (words.isEmpty()) return hosts
+        return hosts.filter { host ->
+            val all = (listOf(host.name, host.subtitle) + groups.filter { host.id in it.hosts }.map { it.name }).joinToString("\n").plain()
+            words.all { it in all }
+        }.sortedByDescending { it.title.plain().startsWith(words[0]) }
+    }
+
     /** These servers also belong to the groups with these names. Those that aren't there yet are made */
     fun grouped(names: Map<Host, List<String>>): Saved {
         val all = groups.toMutableList()
@@ -152,6 +168,11 @@ data class Saved(
         )
     }
 }
+
+private val marks = Regex("\\p{Mn}+")
+
+/** Nobody wants to type "Łódź" only to find it */
+private fun String.plain() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(marks, "").replace('ł', 'l').replace('ø', 'o').replace('đ', 'd').replace("ß", "ss")
 
 private fun <T> JSONArray.each(read: (JSONObject) -> T): List<T> = (0 until length()).map { read(getJSONObject(it)) }
 

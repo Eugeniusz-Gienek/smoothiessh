@@ -1,5 +1,7 @@
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
+import android.app.admin.DevicePolicyManager
+import android.content.Intent
 import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
@@ -26,6 +28,11 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +50,15 @@ import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
+import io.github.eugeniusz_gienek.smoothiessh.Language
+import io.github.eugeniusz_gienek.smoothiessh.Locking
 import io.github.eugeniusz_gienek.smoothiessh.Look
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Night
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Settings
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -55,9 +66,27 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
     val settings = app.settings
     // For those who hear the page and don't see it
     val names = listOf(R.string.interface_size, R.string.text_size, R.string.margin).associateWith { stringResource(it) }
+    val activity = LocalActivity.current as? MainActivity
+    val scope = rememberCoroutineScope()
+    var lock by remember { mutableStateOf<Locking?>(null) }
+    var lockMissing by remember { mutableStateOf(false) }
+    // Not only to open it: whoever turns it on should know that it works, and nobody else should turn it off
+    val owner = rememberOwner(stringResource(R.string.lock_who), stringResource(R.string.lock_who_more)) { lock?.let { settings.lock = it } }
     fun Modifier.named(id: Int) = padding(horizontal = 20.dp).semantics { contentDescription = names.getValue(id) }
     Column(Modifier.padding(inside).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Title(stringResource(R.string.look))
+        Pick(
+            stringResource(R.string.language), listOf("") + Language.ALL, Language.chosen(app),
+            { if (it.isEmpty()) stringResource(R.string.language_phone) else Language.name(it) },
+        ) {
+            if (activity != null && it != Language.chosen(app)) {
+                scope.launch {
+                    // The page is built anew, and an older Android would leave the menu behind if it's still there
+                    delay(400)
+                    Language.choose(activity, it)
+                }
+            }
+        }
         Fruits(settings)
         Pick(stringResource(R.string.night), Night.entries, settings.night, { stringResource(it.label) }) { settings.night = it }
         OnOff(stringResource(R.string.black), stringResource(R.string.black_more), settings.black) { settings.black = it }
@@ -82,7 +111,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         OnOff(stringResource(R.string.volume_keys), stringResource(R.string.volume_keys_more), settings.volumeKeys) { settings.volumeKeys = it }
         OnOff(stringResource(R.string.screen_on), stringResource(R.string.screen_on_more), settings.screenOn) { settings.screenOn = it }
         Title(stringResource(R.string.terminal))
-        val activity = LocalActivity.current as? MainActivity
+        OnOff(stringResource(R.string.come_back), stringResource(R.string.come_back_more), settings.reconnect) { settings.reconnect = it }
         Pick(stringResource(R.string.bell), Bell.entries, settings.bell, { stringResource(it.label) }, more = stringResource(R.string.bell_more)) {
             settings.bell = it
             if (it == Bell.NOTIFY) activity?.askForNotifications()
@@ -107,6 +136,19 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
                 }
             }
         }
+        Title(stringResource(R.string.lock))
+        val open = settings.lock != Locking.OFF && !app.lock.possible
+        Pick(
+            stringResource(R.string.lock_app), Locking.entries, settings.lock, { stringResource(it.label) },
+            more = stringResource(if (open) R.string.lock_open else R.string.lock_more),
+        ) {
+            if (it != Locking.OFF && !app.lock.possible) {
+                lockMissing = true
+            } else if (it != settings.lock) {
+                lock = it
+                owner()
+            }
+        }
         Title(stringResource(R.string.backup))
         val last = settings.lastBackup
         Line(
@@ -118,6 +160,11 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         Title(stringResource(R.string.guests))
         Line(stringResource(R.string.guests_page), stringResource(R.string.guests_page_more), Modifier.clickable { go.go(Page.GUESTS) })
         Title(stringResource(R.string.about, BuildConfig.VERSION_NAME), stringResource(R.string.about_more))
+    }
+    if (lockMissing) {
+        Ask(stringResource(R.string.lock_missing), stringResource(R.string.lock_missing_more), stringResource(R.string.lock_missing_set), { lockMissing = false }) {
+            runCatching { activity?.startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)) }
+        }
     }
 }
 

@@ -234,7 +234,8 @@ fun FilesPage(app: App, connection: Connection) {
         Column(Modifier.padding(inside).fillMaxSize()) {
             if (folder != null) Steps(folder) { browser.go(it) }
             if (browser.unsure) Note(stringResource(R.string.unsure_place))
-            (state as? Connection.State.Lost)?.let { Note(it.why.text()) { TextButton(connection::connect) { Text(stringResource(R.string.reconnect)) } } }
+            (state as? Connection.State.Lost)?.let { Note(it.why.text()) { TextButton({ connection.connect() }) { Text(stringResource(R.string.reconnect)) } } }
+            if (state is Connection.State.Returning) Note(stringResource(R.string.returning)) { TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) } }
             if (state is Connection.State.Connected) browser.problem?.let { Note(it.text()) { TextButton({ browser.problem = null }) { Text(stringResource(R.string.ok)) } } }
             if (incoming.isNotEmpty() && folder != null) {
                 Note(pluralStringResource(R.plurals.incoming_here, incoming.size, incoming.size)) {

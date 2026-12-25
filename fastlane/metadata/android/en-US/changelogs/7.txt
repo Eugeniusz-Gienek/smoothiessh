@@ -1,0 +1,5 @@
+- Connections come back by themselves: between Wi-Fi and mobile data, after a tunnel, or when the server was restarted
+- A command after login for each server. With tmux, everything goes on where it was
+- App lock with your fingerprint, your face or the PIN of the phone
+- Search in your servers
+- The app speaks more languages. You can choose one in the settings

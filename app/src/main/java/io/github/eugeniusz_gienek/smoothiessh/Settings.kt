@@ -27,6 +27,9 @@ class Settings(context: Context) {
     var textSize by saved("text size", 12f, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
     var volumeKeys by saved("volume keys", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var screenOn by saved("screen on", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+    /** If a connection that breaks comes back by itself */
+    var reconnect by saved("reconnect", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     var hiddenFiles by saved("hidden files", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 
     /** Around the terminal, in dp */
@@ -40,6 +43,16 @@ class Settings(context: Context) {
     private var bellName by saved("bell", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var colorsName by saved("colors", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     private var orderName by saved("order", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
+    private var lockName by Setting("lock", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
+    /** The language of the app before Android 13, empty for the one of the phone. Since then Android remembers it */
+    var language by Setting("language", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
+    /** If the app is locked. Not part of a backup: an old one shouldn't open what somebody has locked since then */
+    var lock: Locking
+        get() = Locking.entries.find { it.name == lockName } ?: Locking.OFF
+        set(value) { lockName = value.name }
 
     /** When the last backup was made, or 0. Of this phone, so it isn't part of one */
     var lastBackup by Setting("last backup", 0L, SharedPreferences::getLong, SharedPreferences.Editor::putLong)
@@ -141,6 +154,11 @@ enum class Look(val label: Int) {
 
 /** When it's dark */
 enum class Night(val label: Int) { PHONE(R.string.night_phone), LIGHT(R.string.night_light), DARK(R.string.night_dark) }
+
+/** After how many minutes in other apps the app is locked */
+enum class Locking(val label: Int, val minutes: Int) {
+    OFF(R.string.lock_off, 0), AT_ONCE(R.string.lock_at_once, 0), MINUTE(R.string.lock_minute, 1), MINUTES(R.string.lock_minutes, 5), LONG(R.string.lock_long, 30),
+}
 
 /** What happens when a program on the server rings */
 enum class Bell(val label: Int) { OFF(R.string.bell_off), VIBRATE(R.string.bell_vibrate), NOTIFY(R.string.bell_notify) }

@@ -15,8 +15,12 @@ class Said(@param:StringRes val id: Int, vararg val args: Any) {
     fun text(context: Context): String = context.getString(id, *args.map { if (it is Said) it.text(context) else it }.toTypedArray())
 }
 
-/** Something went wrong, and it's known what */
-class Problem(val said: Said, cause: Throwable? = null) : Exception(cause) {
+/**
+ * Something went wrong, and it's known what.
+ *
+ * @property passing if it can be fine again in a moment without anybody doing something, as with a network that's gone
+ */
+class Problem(val said: Said, cause: Throwable? = null, val passing: Boolean = false) : Exception(cause) {
     constructor(@StringRes id: Int, vararg args: Any) : this(Said(id, *args))
 }
 

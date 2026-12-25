@@ -12,11 +12,15 @@ SmoothieSSH connects you to your own servers. It doesn't collect anything about 
 
 Servers, passwords, keys and fingerprints are in one file that's encrypted with a key in the Android Keystore. That key can't leave the phone. None of it goes into Android's cloud backup or to a new phone.
 
+A password or passphrase that you type in but don't want to be remembered stays in the phone's memory while you're connected to that server, so a connection that breaks can come back by itself. It's gone when you disconnect or when the app ends.
+
+If you turn on the app lock, Android checks your fingerprint, face or PIN and only tells SmoothieSSH if it was right.
+
 When you open a file or send it to another app, a copy of it is made for that app. The copies are deleted the next time SmoothieSSH starts.
 
 ## Where it connects to
 
-Only to the servers you add, when you tap on them. They see what any server sees: your address in the network, the user name, and what you do there.
+Only to the servers you add, when you tap on them, and again if such a connection breaks. They see what any server sees: your address in the network, the user name, and what you do there.
 
 To find out which folder your terminal is in, SmoothieSSH runs a small command on the server while a terminal is opened and when you open the file manager. It only looks and changes nothing.
 
@@ -35,6 +39,8 @@ If you allow a server to use your keys (agent forwarding), it gets the public pa
 ## Permissions
 
 - Internet: for the connections.
+- See network connections: to notice when the phone gets into another network, so a connection can come back.
+- Biometrics: for the app lock, if you turn it on.
 - Foreground service and notifications: so a connection stays open while you use another app, and you can see that and end it.
 - Read JuiceSSH's connections and groups: only if you have JuiceSSH on the phone and want to bring your servers over from there. Android asks you before that. JuiceSSH never gives out user names, passwords or keys.
 - Vibrate: for the terminal bell, if you choose that.

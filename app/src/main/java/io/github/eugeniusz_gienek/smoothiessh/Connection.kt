@@ -1,21 +1,30 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
 import android.os.Build
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -31,6 +40,7 @@ import org.connectbot.sshlib.ConnectResult
 import org.connectbot.sshlib.HostKeyVerifier
 import org.connectbot.sshlib.KeyFingerprint
 import org.connectbot.sshlib.KeyboardInteractiveCallback
+import org.connectbot.sshlib.PingResult
 import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SessionExit
 import org.connectbot.sshlib.SshClient
@@ -50,9 +60,10 @@ class Connections(private val app: App) {
     /** The connection to this server: the one there is, or a new one */
     fun open(host: Host): Connection {
         find(host.id)?.let {
-            if (it.state.value is Connection.State.Lost) {
-                it.host = host
-                it.connect()
+            when (it.state.value) {
+                is Connection.State.Lost -> it.connect(host)
+                is Connection.State.Returning -> if (it.host == host) it.hurry() else it.connect(host)
+                else -> Unit
             }
             return it
         }
@@ -83,11 +94,20 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
 
         data object Connected : State
 
+        /** It broke, and comes back by itself as soon as that's possible */
+        data class Returning(val why: Said) : State
+
         data class Lost(val why: Said) : State
     }
 
     private val scope = CoroutineScope(SupervisorJob(app.scope.coroutineContext.job) + Dispatchers.Main.immediate)
     private var login: Job? = null
+
+    /** Tells when the server hangs up */
+    private var listening: Job? = null
+
+    /** Looks if the server is still there */
+    private var watching: Job? = null
 
     /** null while there's no connection */
     @Volatile
@@ -98,6 +118,9 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
     val question = MutableStateFlow<Question?>(null)
     val tabs = MutableStateFlow<List<Tab>>(emptyList())
     val tab = MutableStateFlow<Tab?>(null)
+
+    /** If there's somebody who could answer a question */
+    val watched = MutableStateFlow(false)
     val files = Files(this)
     val transfers = Transfers(this, scope)
     val browser = Browser(this, scope)
@@ -106,16 +129,45 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
     val opening = Mutex()
     private var count = 0
 
-    fun connect() {
-        if (login?.isActive == true) return
+    /** What somebody typed in to log in here. As long as the connection is open, it isn't asked for again */
+    private var password: String? = null
+    private var unlocked: Pair<Key, KeyPair>? = null
+
+    /** While it's logging in without anybody having asked for that */
+    private var byItself = false
+
+    /** This time there was a question, and that there was nobody to answer it */
+    private var asked = false
+    private var unanswered = false
+
+    /** When the last question went away, and since when it's trying to come back, 0 while it only waits */
+    private var answeredAt = 0L
+    private var trying = 0L
+
+    /** Since when it's connected, and how often it broke right after that */
+    private var since = 0L
+    private var network = 0
+    private var brief = 0
+    private val hurry = Channel<Unit>(Channel.CONFLATED)
+
+    /** When there was the last sign of life */
+    @Volatile
+    private var heard = 0L
+
+    /** When somebody has typed something */
+    private val typed = Channel<Long>(Channel.CONFLATED)
+
+    /** Because somebody wants to */
+    fun connect(to: Host = host) {
+        if (state.value is State.Connecting && login?.isActive == true) return
+        if (to.password != host.password) password = null
+        host = to
+        login?.cancel()
+        brief = 0
         state.value = State.Connecting
         login = scope.launch {
             try {
-                val client = login()
-                this@Connection.client = client
-                state.value = State.Connected
-                if (quiet) return@launch
-                if (tabs.value.isEmpty()) open() else tabs.value.forEach { it.start(client) }
+                enter(login(byItself = false))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -125,10 +177,144 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         }
     }
 
-    /** A new terminal, in this folder or where the server puts it */
-    fun open(folder: String? = null): Tab? {
+    /** Don't wait any longer until the next try, or for one that doesn't get anywhere */
+    fun hurry() {
+        val now = state.value
+        if (now is State.Returning && trying > 0 && SystemClock.uptimeMillis() - trying > 3_000 && question.value == null) comeBack(now.why) else hurry.trySend(Unit)
+    }
+
+    /** Something came from the server */
+    fun heard() {
+        heard = SystemClock.uptimeMillis()
+    }
+
+    /** Something was sent that usually gets an answer */
+    fun typed() {
+        typed.trySend(SystemClock.uptimeMillis())
+    }
+
+    private fun enter(client: SshClient) {
+        this.client = client
+        since = SystemClock.elapsedRealtime()
+        network = app.network.changes.value
+        state.value = State.Connected
+        if (listening?.isActive != true) {
+            // It has hung up already
+            lost(client, null)
+            return
+        }
+        if (quiet) return
+        watching = scope.launch { watch(client) }
+        if (tabs.value.isEmpty()) open(first = true) else tabs.value.forEach { it.start(client) }
+    }
+
+    /**
+     * After it broke. It keeps on trying, less and less often. It doesn't wait if the phone gets into another network or if
+     * somebody comes to look, and if nobody looks for long, only these two count.
+     */
+    private fun comeBack(why: Said) {
+        state.value = State.Returning(why)
+        login?.cancel()
+        trying = 0
+        login = scope.launch {
+            var tries = brief
+            while (true) {
+                if (tries > 0 && pause(tries)) tries = 0
+                tries++
+                val before = app.network.changes.value
+                trying = SystemClock.uptimeMillis()
+                try {
+                    // Somebody may have changed something about it in the meantime
+                    app.store.host(host.id)?.let { host = it }
+                    enter(login(byItself = true))
+                    return@launch
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.i(TAG, "Not back yet", e)
+                    trying = 0
+                    if (unanswered) {
+                        watched.first { it }
+                        tries = 0
+                        continue
+                    }
+                    if (asked || (e is Problem && !e.passing)) {
+                        state.value = State.Lost(e.said())
+                        return@launch
+                    }
+                    state.value = State.Returning(e.said())
+                    if (app.network.changes.value != before) tries = 0
+                }
+            }
+        }
+    }
+
+    /** @return true if there's a reason to try again before the time is over */
+    private suspend fun pause(tries: Int): Boolean {
+        val time = if (tries > PATIENCE && !watched.value) Long.MAX_VALUE else PAUSES[minOf(tries, PAUSES.size) - 1] * 1000L
+        return withTimeoutOrNull(time) { merge(news(), hurry.receiveAsFlow()).first() } != null
+    }
+
+    /** When the phone is in another network than now, or somebody comes to look */
+    private fun news() = merge(app.network.changes.drop(1), watched.drop(1).filter { it })
+
+    /** When somebody types and nothing comes back. That can be fine, but nobody should wait for long to find out */
+    private fun silence() = typed.receiveAsFlow().filter {
+        delay(4_000)
+        heard < it
+    }
+
+    /** A server that's gone doesn't say goodbye, and a network that's gone doesn't either */
+    private suspend fun watch(client: SshClient) {
+        while (true) {
+            val soon = withTimeoutOrNull(BEAT) { merge(news(), silence()).first() } != null
+            if (!isThere(client, if (soon) 10_000 else 30_000)) {
+                Log.i(TAG, "No answer any more")
+                lost(client, null)
+                return
+            }
+        }
+    }
+
+    /** With a lot on its way, the answer can take a while. But then something else arrives in the meantime */
+    private suspend fun isThere(client: SshClient, patience: Long): Boolean {
+        val answer = scope.async(Dispatchers.Default) {
+            try {
+                when (client.ping()) {
+                    is PingResult.Success -> true
+                    // Older ones don't know that. It doesn't matter if they really open something, only that they answer
+                    is PingResult.NotSupported -> {
+                        client.openSession()?.close()
+                        true
+                    }
+                    else -> false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.i(TAG, "Not there", e)
+                false
+            }
+        }
+        try {
+            while (true) {
+                val before = heard
+                withTimeoutOrNull(patience) { answer.await() }?.let { return it }
+                if (heard == before) return false
+            }
+        } finally {
+            answer.cancel()
+        }
+    }
+
+    /**
+     * A new terminal, in this folder or where the server puts it.
+     *
+     * @param first if it's the one that comes with the connection
+     */
+    fun open(folder: String? = null, first: Boolean = false): Tab? {
         val client = client ?: return null
-        val new = Tab(this, scope, ++count, folder)
+        val new = Tab(this, scope, ++count, folder, first)
         tabs.update { it + new }
         tab.value = new
         new.start(client)
@@ -202,6 +388,10 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         this.tabs.value = emptyList()
         tab.value = null
         login?.cancel()
+        watching?.cancel()
+        listening?.cancel()
+        password = null
+        unlocked = null
         val client = client
         this.client = null
         app.scope.launch {
@@ -216,11 +406,20 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         if (this.client !== client) return
         Log.i(TAG, "Connection lost", cause)
         this.client = null
-        state.value = State.Lost(Said(R.string.problem_lost))
+        watching?.cancel()
+        listening?.cancel()
         app.scope.launch(Dispatchers.Default) { runCatching { client.disconnect() } }
+        val why = Said(R.string.problem_lost)
+        // On a train, the server can't do anything about it. But one that throws everybody out doesn't get any better by trying
+        brief = if (SystemClock.elapsedRealtime() - since < STEADY && app.network.changes.value == network) brief + 1 else 0
+        if (quiet || !app.settings.reconnect || brief > BRIEF) state.value = State.Lost(why) else comeBack(why)
     }
 
-    private suspend fun login(): SshClient {
+    /** @param byItself if nobody asked for it, so there may be nobody who could answer a question */
+    private suspend fun login(byItself: Boolean): SshClient {
+        this.byItself = byItself
+        asked = false
+        unanswered = false
         val saved = app.store.ready()
         app.ready.await()
         val server = Known.name(host.address, host.port)
@@ -231,6 +430,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
             isRight(server, it)
         }
         var fine = false
+        var ears: Job? = null
         try {
             val attempt = scope.async(Dispatchers.IO) { client.connect() }
             val inTime = withTimeoutOrNull(20_000) {
@@ -242,19 +442,37 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
             }
             if (inTime == null) {
                 attempt.cancel()
-                throw Problem(R.string.problem_no_answer)
+                throw Problem(Said(R.string.problem_no_answer), passing = true)
             }
-            check(attempt.await())
+            check(patiently(attempt))
             if (host.agent) client.enableAgentForwarding(Agent(app))
             // Before anything else, not to miss it
-            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                client.disconnectedFlow.collect { lost(client, it) }
-            }
-            authenticate(client)
+            ears = scope.launch(start = CoroutineStart.UNDISPATCHED) { lost(client, client.disconnectedFlow.first()) }
+            listening = ears
+            patiently(scope.async { authenticate(client) })
             fine = true
             return client
         } finally {
-            if (!fine) withContext(NonCancellable + Dispatchers.Default) { runCatching { client.disconnect() } }
+            if (!fine) {
+                ears?.cancel()
+                withContext(NonCancellable + Dispatchers.Default) { runCatching { client.disconnect() } }
+            }
+        }
+    }
+
+    /** The network can also go away in the middle of it. But whoever has to answer a question has all the time there is */
+    private suspend fun <T> patiently(work: Deferred<T>): T {
+        val begin = SystemClock.uptimeMillis()
+        try {
+            while (true) {
+                withTimeoutOrNull(1_000) { work.join() }
+                if (work.isCompleted) return work.await()
+                if (question.value == null && SystemClock.uptimeMillis() - maxOf(begin, answeredAt) > STUCK) {
+                    throw Problem(Said(R.string.problem_no_answer), passing = true)
+                }
+            }
+        } finally {
+            work.cancel()
         }
     }
 
@@ -263,24 +481,34 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
         val known = app.store.ready().known.filter { it.server == server }
         if (known.any { it.key == encoded }) return true
         val before = known.firstOrNull()?.let { KeyFingerprint.sha256(Base64.decode(it.key, Base64.NO_WRAP)) }
-        val fine = ask(Question.Server(host.title, key.type, KeyFingerprint.sha256(key.encoded), before)) { it.answer.await() }
+        val fine = mayAsk() && ask(Question.Server(host.title, key.type, KeyFingerprint.sha256(key.encoded), before)) { it.answer.await() }
         if (fine) app.store.trust(Known(server, key.type, encoded))
         return fine
     }
 
+    /** If nobody is there, it waits until somebody comes to look, and then begins anew. The server wouldn't wait that long */
+    private fun mayAsk(): Boolean {
+        if (byItself && !watched.value) unanswered = true
+        return !unanswered
+    }
+
     private suspend fun <Q : Question, A> ask(question: Q, answer: suspend (Q) -> A): A {
+        if (!mayAsk()) throw Problem(R.string.problem_cancelled)
+        asked = true
         this.question.value = question
         try {
             return answer(question)
         } finally {
-            this.question.value = null
+            answeredAt = SystemClock.uptimeMillis()
+            // There may be another one by now
+            this.question.compareAndSet(question, null)
         }
     }
 
     private suspend fun authenticate(client: SshClient) {
         val pair = app.store.key(host.key)?.let { unlock(it) }
-        var password = host.password
-        var asked: String? = null
+        var password = this.password ?: host.password
+        var typed: Question.Secret.Answer? = null
         for (attempt in 1..TRIES) {
             // null if somebody said "Cancel"
             var given = false
@@ -319,19 +547,23 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
                             shown = false, keep = true, wrong = attempt > 1,
                         ),
                     ) { it.answer.await() } ?: throw Problem(R.string.problem_cancelled)
-                    asked = answer.text.takeIf { answer.keep }
+                    typed = answer
                     return answer.text
                 }
             }
             when (val result = withContext(Dispatchers.Default) { client.authenticate(host.user, handler) }) {
                 is AuthResult.Success -> {
-                    asked?.let { new -> app.store.host(host.id)?.let { app.store.put(it.copy(password = new)) } }
+                    typed?.let { new ->
+                        this.password = new.text
+                        if (new.keep) app.store.host(host.id)?.let { app.store.put(it.copy(password = new.text)) }
+                    }
                     return
                 }
-                is AuthResult.Failure -> if (!given) {
-                    throw Problem(if (pair == null) R.string.problem_wants_key else R.string.problem_key_refused)
+                is AuthResult.Failure -> {
+                    if (!given) throw Problem(if (pair == null) R.string.problem_wants_key else R.string.problem_key_refused)
+                    this.password = null
                 }
-                is AuthResult.Error -> throw result.cause as? Problem ?: Problem(R.string.problem_other, result.message)
+                is AuthResult.Error -> throw result.cause as? Problem ?: Problem(Said(R.string.problem_other, result.message), result.cause, passing = true)
             }
         }
         throw Problem(R.string.problem_wrong_password)
@@ -339,6 +571,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
 
     /** The key itself, if necessary with the passphrase asked for */
     private suspend fun unlock(key: Key): KeyPair {
+        unlocked?.let { (before, pair) -> if (before.private == key.private) return pair }
         var passphrase = key.passphrase
         var wrong = false
         while (true) {
@@ -353,6 +586,7 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
             try {
                 val pair = withContext(Dispatchers.Default) { SshKeys.decodePemPrivateKey(key.private, passphrase) }
                 if (keep) app.store.put(key.copy(passphrase = passphrase))
+                unlocked = key to pair
                 return pair
             } catch (e: Exception) {
                 if (!key.locked) throw Problem(Said(R.string.problem_key_unreadable), e)
@@ -365,6 +599,20 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
     companion object {
         const val TAG = "SmoothieSSH"
         private const val TRIES = 3
+
+        /** Seconds until the next try, and after how many it stops if nobody looks */
+        private val PAUSES = listOf(1, 2, 3, 5, 10, 15, 30)
+        private const val PATIENCE = 20
+
+        /** Some servers have to ask others about a password, that can take a while */
+        private const val STUCK = 45_000L
+
+        /** How often it looks if the server is still there */
+        private const val BEAT = 30_000L
+
+        /** After this time a connection was a good one. How often in a row it may be shorter than that */
+        private const val STEADY = 20_000L
+        private const val BRIEF = 5
 
         /** @param isRight if this is the key this server should have */
         fun client(to: Host, known: List<Known>, isRight: suspend (PublicKey) -> Boolean) = SshClient(
@@ -393,8 +641,8 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
             is ConnectResult.Success -> Unit
             is ConnectResult.HostKeyRejected -> throw Problem(R.string.problem_not_trusted)
             is ConnectResult.AlgorithmMismatch -> throw Problem(R.string.problem_nothing_in_common, result.message)
-            is ConnectResult.TransportError -> throw Problem(result.cause.said(), result.cause)
-            is ConnectResult.ProtocolError -> throw Problem(R.string.problem_other, result.message)
+            is ConnectResult.TransportError -> throw Problem(result.cause.said(), result.cause, passing = true)
+            is ConnectResult.ProtocolError -> throw Problem(Said(R.string.problem_other, result.message), passing = true)
         }
 
         /** RSA keys go by several names when it's about the way they sign */

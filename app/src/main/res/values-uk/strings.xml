@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "one" is for 21, too. The two without a number fit both -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ImpliedQuantity">
+    <!-- Usual buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Скасувати</string>
+    <string name="back">Назад</string>
+    <string name="save">Зберегти</string>
+    <string name="delete">Видалити</string>
+    <string name="edit">Змінити</string>
+    <string name="copy">Копіювати</string>
+    <string name="more">Більше</string>
+    <string name="close">Закрити</string>
+    <string name="clear">Очистити</string>
+
+    <!-- List of servers -->
+    <string name="add_server">Додати сервер</string>
+    <string name="no_servers">Серверів ще немає</string>
+    <string name="no_servers_more">Додайте перший, а наступного разу вистачить одного дотику.</string>
+    <string name="connected">Підключено</string>
+    <string name="connection_lost">З’єднання втрачено</string>
+    <string name="returning">Відновлення з’єднання…</string>
+    <string name="try_now">Спробувати зараз</string>
+    <string name="duplicate">Дублювати</string>
+    <string name="disconnect">Від’єднатися</string>
+    <string name="delete_server">Видалити %s?</string>
+    <string name="delete_server_more">Він зникне лише з цього телефона.</string>
+    <string name="safe_broken">Телефон більше не може розшифрувати збережені сервери й ключі. Відновіть резервну копію або додайте їх ще раз.</string>
+    <plurals name="incoming_choose">
+        <item quantity="one">Виберіть сервер для %d файлу</item>
+        <item quantity="few">Виберіть сервер для %d файлів</item>
+        <item quantity="many">Виберіть сервер для %d файлів</item>
+        <item quantity="other">Виберіть сервер для %d файлу</item>
+    </plurals>
+
+    <string name="no_user">%s · немає імені користувача</string>
+    <string name="search">Пошук</string>
+    <string name="search_hint">Назва, адреса або група</string>
+    <string name="nothing_found">Нічого не знайдено</string>
+    <string name="nothing_found_more">Пошук іде за назвами, адресами, користувачами та групами.</string>
+
+    <!-- Groups of servers -->
+    <string name="groups">Групи</string>
+    <string name="new_group">Нова група</string>
+    <string name="edit_group">Змінити цю групу</string>
+    <string name="delete_group">Видалити цю групу</string>
+    <string name="delete_group_title">Видалити групу %s?</string>
+    <string name="delete_group_more">Її сервери залишаться на місці.</string>
+    <string name="group_name">Назва групи</string>
+    <string name="group_taken">Група з такою назвою вже є</string>
+    <string name="group_servers">Сервери в цій групі</string>
+    <string name="group_empty">У цій групі ще немає серверів</string>
+    <string name="group_choose">Вибрати сервери</string>
+    <string name="groups_left">Ваших груп із JuiceSSH тут ще немає</string>
+    <string name="groups_bring">Перенести і їх</string>
+
+    <!-- From JuiceSSH -->
+    <string name="import_juicessh">Перенести сервери з JuiceSSH</string>
+    <string name="from_juicessh">Із JuiceSSH</string>
+    <string name="import_how">JuiceSSH повідомляє іншим застосункам, де ваші сервери, але не каже, як ви туди входите. Він може увійти ще раз і залишити там ключ, або ви введете дані для входу самі.</string>
+    <plurals name="import_way">
+        <item quantity="one">Як SmoothieSSH має входити на %d сервер?</item>
+        <item quantity="few">Як SmoothieSSH має входити на ці %d сервери?</item>
+        <item quantity="many">Як SmoothieSSH має входити на ці %d серверів?</item>
+        <item quantity="other">Як SmoothieSSH має входити на ці %d сервера?</item>
+    </plurals>
+    <string name="import_way_handover">Із власним ключем</string>
+    <string name="import_way_handover_more">JuiceSSH увійде ще раз, а SmoothieSSH залишить там ключ. Старі паролі знати не потрібно.</string>
+    <plurals name="import_way_mosh">
+        <item quantity="one">%d із них має почекати, бо з Mosh JuiceSSH цього не вміє.</item>
+        <item quantity="few">%d із них мають почекати, бо з Mosh JuiceSSH цього не вміє.</item>
+        <item quantity="many">%d із них мають почекати, бо з Mosh JuiceSSH цього не вміє.</item>
+        <item quantity="other">%d із них мають почекати, бо з Mosh JuiceSSH цього не вміє.</item>
+    </plurals>
+    <string name="import_way_login">Введу дані для входу</string>
+    <string name="import_way_login_more">Для серверів, де вони однакові. Решту візьмете потім.</string>
+    <string name="import_there">Уже тут</string>
+    <string name="import_others">Пропущено, бо це не SSH</string>
+    <plurals name="import_these">
+        <item quantity="one">Імпортувати %d сервер</item>
+        <item quantity="few">Імпортувати %d сервери</item>
+        <item quantity="many">Імпортувати %d серверів</item>
+        <item quantity="other">Імпортувати %d сервера</item>
+    </plurals>
+    <plurals name="import_login">
+        <item quantity="one">Як ви входите на %d сервер?</item>
+        <item quantity="few">Як ви входите на ці %d сервери?</item>
+        <item quantity="many">Як ви входите на ці %d серверів?</item>
+        <item quantity="other">Як ви входите на ці %d сервера?</item>
+    </plurals>
+    <string name="import_user_more">Або залиште порожнім і заповніть пізніше</string>
+    <string name="import_now">Імпортувати</string>
+    <string name="select_none">Зняти вибір</string>
+    <string name="all_groups">Усі</string>
+    <string name="all_imported">Це вже всі</string>
+    <string name="all_imported_more">Усі ваші сервери з JuiceSSH тепер тут.</string>
+    <string name="try_again">Спробувати ще раз</string>
+    <string name="juicessh_empty">У JuiceSSH немає серверів</string>
+    <string name="juicessh_silent">JuiceSSH не відповідає. Відкрийте його один раз, введіть його пароль, якщо він про це попросить, і спробуйте ще раз.</string>
+    <string name="juicessh_silent_why">JuiceSSH не відповідає. Відкрийте його один раз, введіть його пароль, якщо він про це попросить, і спробуйте ще раз. (%s)</string>
+    <string name="juicessh_not_allowed_login">Android має дозволити SmoothieSSH відкривати з’єднання в JuiceSSH. Якщо він про це не питає, знайдіть це в дозволах SmoothieSSH у налаштуваннях Android.</string>
+    <string name="juicessh_not_allowed">Android має дозволити SmoothieSSH прочитати сервери з JuiceSSH. Якщо він про це не питає, знайдіть це в дозволах SmoothieSSH у налаштуваннях Android.</string>
+
+    <!-- JuiceSSH leaves a key on the servers -->
+    <string name="handover">Ключ для ваших серверів</string>
+    <string name="handover_how">JuiceSSH відкриває ці сервери один за одним і входить, як завжди. SmoothieSSH додає там один рядок до ~/.ssh/authorized_keys, а потім пробує увійти самостійно.\n\nБільше нічого на серверах не змінюється. Паролі та ключі залишаються в JuiceSSH, а у своєму журналі він записує, що було зроблено.</string>
+    <string name="handover_line">Буде додано цей рядок</string>
+    <string name="handover_key">Ключ</string>
+    <string name="handover_new_key">Новий</string>
+    <string name="handover_servers">Сервери</string>
+    <plurals name="handover_start">
+        <item quantity="one">Додати ключ на %d сервер</item>
+        <item quantity="few">Додати ключ на %d сервери</item>
+        <item quantity="many">Додати ключ на %d серверів</item>
+        <item quantity="other">Додати ключ на %d сервера</item>
+    </plurals>
+    <plurals name="handover_count">
+        <item quantity="one">Готово: %1$d із %2$d сервера</item>
+        <item quantity="few">Готово: %1$d із %2$d серверів</item>
+        <item quantity="many">Готово: %1$d із %2$d серверів</item>
+        <item quantity="other">Готово: %1$d із %2$d сервера</item>
+    </plurals>
+    <string name="handover_stop">Зупинити</string>
+    <string name="handover_finish">До моїх серверів</string>
+    <string name="handover_login">JuiceSSH входить…</string>
+    <string name="handover_adding">Додавання ключа…</string>
+    <string name="handover_trying">Спроба увійти з ним…</string>
+    <string name="handover_done">Працює. SmoothieSSH тепер може входити</string>
+    <string name="handover_but">Ключ уже там. %s</string>
+    <string name="handover_no_login">JuiceSSH не увійшов. Там нічого не змінилося.</string>
+    <string name="handover_silent">Сервер не сказав, чи ключ уже там. Можливо, на ньому немає звичайної оболонки.</string>
+    <string name="handover_refused">Сервер не прийняв ключ. Він каже: %s</string>
+    <string name="handover_stranger">Під час першого підключення вас запитають про відбиток ключа сервера.</string>
+    <string name="handover_locked">Під час підключення потрібно буде ввести пароль ключа.</string>
+    <string name="handover_not_enough">Але лише з ключем сервер не впускає SmoothieSSH. Можливо, він приймає тільки паролі або хоче ще й код.</string>
+    <string name="handover_too_old">Ця версія JuiceSSH не вміє відкривати з’єднання для інших застосунків.</string>
+
+    <!-- A server -->
+    <string name="new_server">Новий сервер</string>
+    <string name="edit_server">Змінити сервер</string>
+    <string name="server_address">Адреса</string>
+    <string name="server_address_more">Наприклад, 192.168.1.5, server.example.com або me@server:22</string>
+    <string name="server_port">Порт</string>
+    <string name="server_user">Ім’я користувача</string>
+    <string name="server_name">Назва (необов’язково)</string>
+    <string name="login_with">Вхід</string>
+    <string name="with_password">Пароль</string>
+    <string name="password">Пароль</string>
+    <string name="password_more">Залиште порожнім, щоб вводити його щоразу</string>
+    <string name="manage_keys">Створити або імпортувати ключ</string>
+    <string name="save_and_connect">Зберегти й підключитися</string>
+    <string name="more_options">Більше параметрів</string>
+    <string name="terminal_type">Тип термінала</string>
+    <string name="terminal_type_more">Так термінал представляється серверу ($TERM). Змінюйте це, лише якщо сервер не знає звичайного типу</string>
+    <string name="terminal_type_usual">Як у налаштуваннях (%s)</string>
+    <string name="start">Команда після входу</string>
+    <string name="start_more">Вводиться в першому терміналі, також коли з’єднання відновлюється саме</string>
+    <string name="start_tmux">Якщо на сервері є tmux, досить торкнутися цього. Тоді все продовжиться там, де було, навіть якщо з’єднання переривалося.</string>
+    <string name="agent">Цей сервер може користуватися моїми ключами</string>
+    <string name="agent_more">Звідти можна входити на інші ваші сервери з ключами цього телефона (переспрямування агента SSH). Ключі не залишають телефон, але поки є з’єднання, з ними може входити й той, хто має там права root. Тож лише для серверів, яким ви довіряєте</string>
+    <string name="show_password">Показати введений текст</string>
+
+    <!-- Keys -->
+    <string name="keys">Ключі</string>
+    <string name="no_keys">Ключів ще немає</string>
+    <string name="no_keys_more">Із ключем можна входити без пароля. Його публічна частина має бути у файлі ~/.ssh/authorized_keys на сервері.</string>
+    <string name="create_key">Створити ключ</string>
+    <string name="import_file">Імпортувати з файлу</string>
+    <string name="import_clipboard">Імпортувати з буфера обміну</string>
+    <string name="key_name">Назва ключа</string>
+    <string name="key_name_new">Мій телефон</string>
+    <string name="copy_public">Копіювати публічний ключ</string>
+    <string name="share_public">Поділитися публічним ключем</string>
+    <string name="copied_public">Скопійовано. Додайте його новим рядком до ~/.ssh/authorized_keys на сервері.</string>
+    <string name="delete_key">Видалити ключ %s?</string>
+    <string name="delete_key_more">Повернути його не можна. Сервери, які знають лише цей ключ, більше не впустять вас із цього телефона.</string>
+    <string name="passphrase">Пароль ключа</string>
+    <string name="passphrase_wanted">Цей ключ захищено</string>
+    <string name="remember">Запам’ятати</string>
+    <string name="key_wrong_passphrase">Це не той пароль ключа</string>
+    <string name="key_not_one">Це не приватний ключ, який SmoothieSSH може прочитати</string>
+    <string name="key_public_only">Це публічна частина ключа. Для входу потрібна приватна, зазвичай це файл без .pub наприкінці.</string>
+    <string name="key_putty">Це ключ у власному форматі PuTTY. Відкрийте його в PuTTYgen, виберіть Conversions → Export OpenSSH key та імпортуйте той файл.</string>
+
+    <!-- Logging in -->
+    <string name="connecting">Підключення до %s…</string>
+    <string name="login_to">Вхід на %s</string>
+    <string name="password_of">Пароль користувача %s</string>
+    <string name="passphrase_of">Пароль ключа %s</string>
+    <string name="wrong_try_again">Не підходить. Спробуйте ще раз.</string>
+    <string name="new_server_title">Це ваш сервер?</string>
+    <string name="new_server_text">Ви вперше підключаєтеся до %1$s. Це відбиток його ключа (%2$s):</string>
+    <string name="new_server_more">Щоб мати певність, порівняйте його з тим, що на самому сервері покаже ця команда:</string>
+    <string name="new_server_yes">Так, підключитися</string>
+    <string name="other_server_title">Це не той сервер, що раніше!</string>
+    <string name="other_server_text">%1$s показує інший ключ, ніж минулого разу. Якщо його щойно перевстановлено, усе гаразд. Якщо ні, хтось може намагатися прочитати ваш пароль.</string>
+    <string name="other_server_before">Раніше:</string>
+    <string name="other_server_now">Зараз (%s):</string>
+    <string name="other_server_yes">Я знаю чому, підключитися</string>
+    <string name="reconnect">Підключитися знову</string>
+
+    <!-- Terminal -->
+    <string name="terminal_number">Термінал %d</string>
+    <string name="new_terminal">Новий термінал</string>
+    <string name="close_terminal">Закрити цей термінал</string>
+    <string name="paste">Вставити</string>
+    <string name="clipboard_empty">У буфері обміну немає тексту</string>
+    <string name="files">Файли</string>
+    <string name="terminal">Термінал</string>
+
+    <!-- Files -->
+    <string name="unsure_place">Цей термінал працює від імені іншого користувача (sudo або su). SmoothieSSH не бачить його папки, тому тут місце, звідки це було запущено.</string>
+    <string name="empty_folder">Тут нічого немає</string>
+    <string name="only_hidden">Тут лише приховані файли</string>
+    <string name="upload">Надіслати файли на сервер</string>
+    <string name="new_folder">Нова папка</string>
+    <string name="folder_name">Назва папки</string>
+    <string name="file_name">Нова назва</string>
+    <string name="refresh">Оновити</string>
+    <string name="terminal_here">Новий термінал тут</string>
+    <string name="copy_path">Копіювати шлях</string>
+    <string name="show_hidden">Показувати приховані файли</string>
+    <string name="sort_name">За назвою</string>
+    <string name="sort_date">Спочатку найновіші</string>
+    <string name="sort_size">Спочатку найбільші</string>
+    <string name="open">Відкрити</string>
+    <string name="send">Надіслати в застосунок</string>
+    <string name="save_downloads">Зберегти в Завантаження</string>
+    <string name="save_elsewhere">Зберегти в іншу папку…</string>
+    <string name="rename">Перейменувати</string>
+    <string name="select">Вибрати</string>
+    <string name="select_all">Вибрати все</string>
+    <plurals name="selected">
+        <item quantity="one">Вибрано: %d</item>
+        <item quantity="few">Вибрано: %d</item>
+        <item quantity="many">Вибрано: %d</item>
+        <item quantity="other">Вибрано: %d</item>
+    </plurals>
+    <string name="delete_one">Видалити %s?</string>
+    <plurals name="delete_several">
+        <item quantity="one">Видалити %d файл?</item>
+        <item quantity="few">Видалити %d файли?</item>
+        <item quantity="many">Видалити %d файлів?</item>
+        <item quantity="other">Видалити %d файлу?</item>
+    </plurals>
+    <string name="delete_file_more">Його буде видалено із сервера назавжди, кошика там немає.</string>
+    <string name="delete_folder_more">Папки видаляються з усім умістом. Назавжди, бо кошика на сервері немає.</string>
+    <string name="folder_link">Посилання на папку</string>
+    <string name="file_link">Посилання, %s</string>
+    <string name="no_app">Немає застосунку для таких файлів</string>
+    <string name="already_there">Уже є</string>
+    <plurals name="already_there_more">
+        <item quantity="one">У папці вже є:</item>
+        <item quantity="few">У папці вже є:</item>
+        <item quantity="many">У папці вже є:</item>
+        <item quantity="other">У папці вже є:</item>
+    </plurals>
+    <string name="replace">Замінити</string>
+    <string name="keep_both">Залишити обидва</string>
+    <plurals name="incoming_here">
+        <item quantity="one">Покласти %d файл у цю папку?</item>
+        <item quantity="few">Покласти %d файли в цю папку?</item>
+        <item quantity="many">Покласти %d файлів у цю папку?</item>
+        <item quantity="other">Покласти %d файлу в цю папку?</item>
+    </plurals>
+    <string name="put_here">Покласти сюди</string>
+
+    <!-- On the way -->
+    <string name="several_files">файли (%d)</string>
+    <string name="uploading">Надсилання: %s</string>
+    <string name="downloading">Завантаження: %s</string>
+    <string name="uploaded">Надіслано: %s</string>
+    <string name="downloaded">На телефоні: %s</string>
+    <string name="transfer_cancelled">Скасовано: %s</string>
+    <string name="progress">%1$s із %2$s</string>
+    <plurals name="not_copied">
+        <item quantity="one">Не вдалося скопіювати: %d. Торкніться, щоб дізнатися чому</item>
+        <item quantity="few">Не вдалося скопіювати: %d. Торкніться, щоб дізнатися чому</item>
+        <item quantity="many">Не вдалося скопіювати: %d. Торкніться, щоб дізнатися чому</item>
+        <item quantity="other">Не вдалося скопіювати: %d. Торкніться, щоб дізнатися чому</item>
+    </plurals>
+    <string name="not_copied_title">Не скопійовано</string>
+
+    <!-- Settings -->
+    <string name="settings">Налаштування</string>
+    <string name="look">Кольори й текст застосунку</string>
+    <string name="language">Мова</string>
+    <string name="language_phone">Як у телефоні</string>
+    <string name="look_raspberry">Малина</string>
+    <string name="look_blueberry">Чорниця</string>
+    <string name="look_kiwi">Ківі</string>
+    <string name="look_mango">Манго</string>
+    <string name="look_blackcurrant">Чорна смородина</string>
+    <string name="look_liquorice">Лакриця</string>
+    <string name="look_wallpaper">З ваших шпалер</string>
+    <string name="night">Світлий чи темний</string>
+    <string name="night_phone">Як у телефоні</string>
+    <string name="night_light">Завжди світлий</string>
+    <string name="night_dark">Завжди темний</string>
+    <string name="black">Справжній чорний</string>
+    <string name="black_more">Коли темно. Заощаджує заряд на екранах OLED</string>
+    <string name="interface_size">Розмір тексту в застосунку</string>
+    <string name="percent">%d%%</string>
+    <string name="text_size">Розмір тексту в терміналі</string>
+    <string name="volume_keys">Кнопки гучності змінюють розмір тексту</string>
+    <string name="volume_keys_more">Поки відкрито термінал</string>
+    <string name="screen_on">Не вимикати екран</string>
+    <string name="screen_on_more">Поки відкрито термінал</string>
+    <string name="come_back">Відновлювати з’єднання автоматично</string>
+    <string name="come_back_more">Якщо воно обривається, наприклад між Wi-Fi і мобільним інтернетом</string>
+    <string name="terminal_colors">Кольори термінала</string>
+    <string name="colors_more">Для терміналів, відкритих відтепер</string>
+    <string name="bell">Дзвінок термінала</string>
+    <string name="bell_more">Коли дзвонить програма на сервері</string>
+    <string name="bell_off">Нічого не відбувається</string>
+    <string name="bell_vibrate">Вібрація</string>
+    <string name="bell_notify">Сповіщення, якщо я не дивлюся на цей термінал</string>
+    <string name="bell_rings">Щось подзвонило</string>
+    <string name="margin">Поля навколо термінала</string>
+    <string name="margin_more">Якщо захисне скло або чохол закриває краї</string>
+    <string name="guests">Інші застосунки</string>
+    <string name="guests_page">Що робили інші застосунки</string>
+    <string name="guests_page_more">Застосунки можуть просити увійти на ваші сервери через SmoothieSSH</string>
+    <string name="colors_smoothie">Смузі</string>
+    <string name="colors_black">Чорний</string>
+    <string name="colors_paper">Папір</string>
+    <string name="about_more">Вільне й безкоштовне. SSH і термінал — із бібліотек ConnectBot.</string>
+
+    <!-- App lock -->
+    <string name="lock">Блокування застосунку</string>
+    <string name="lock_app">Блокувати застосунок</string>
+    <string name="lock_off">Ніколи</string>
+    <string name="lock_at_once">Щойно я з нього вийду</string>
+    <string name="lock_minute">Після хвилини в інших застосунках</string>
+    <string name="lock_minutes">Після 5 хвилин в інших застосунках</string>
+    <string name="lock_long">Після пів години в інших застосунках</string>
+    <string name="lock_more">Відкривається відбитком пальця, обличчям або PIN-кодом телефона. З’єднання тим часом працюють далі</string>
+    <string name="lock_open">На телефоні більше немає блокування екрана, тож і SmoothieSSH не заблоковано</string>
+    <string name="lock_who">Це ви?</string>
+    <string name="lock_who_more">Це змінить блокування SmoothieSSH</string>
+    <string name="lock_missing">На телефоні немає блокування екрана</string>
+    <string name="lock_missing_more">SmoothieSSH використовує те саме, що й телефон. Спочатку встановіть там PIN-код, ключ або пароль.</string>
+    <string name="lock_missing_set">Установити</string>
+    <string name="lock_title">Розблокуйте SmoothieSSH</string>
+    <string name="locked">SmoothieSSH заблоковано</string>
+    <string name="unlock">Розблокувати</string>
+
+    <!-- Backup -->
+    <string name="backup">Резервна копія</string>
+    <string name="backup_make">Створити резервну копію</string>
+    <string name="backup_never">Ще немає жодної</string>
+    <string name="backup_last">Остання: %s</string>
+    <string name="backup_restore">Відновити з резервної копії</string>
+    <string name="backup_restore_more">На новому телефоні або якщо щось загубилося</string>
+    <string name="backup_how">Один файл з усіма вашими серверами та їхніми паролями, ключами, групами, відбитками й налаштуваннями. Ви вибираєте, куди його покласти. Найкраще зберігати його деінде, а не на цьому телефоні.</string>
+    <string name="backup_password_how">Його замкнено цим паролем, і без нього файл ніхто не відкриє. Скинути пароль не можна. Кілька слів краще за одне коротке, і запишіть його десь.</string>
+    <string name="backup_password">Пароль резервної копії</string>
+    <string name="backup_password_again">Ще раз</string>
+    <string name="backup_password_short">Щонайменше %d символів</string>
+    <string name="backup_password_differs">Це не те саме</string>
+    <string name="backup_save">Зберегти резервну копію</string>
+    <string name="backup_locking">Шифрування…</string>
+    <string name="backup_done">Резервну копію збережено</string>
+    <string name="backup_done_more">%s\n\nВона у форматі age. На комп’ютері її відкриє й «age -d».</string>
+    <string name="backup_who">Це ви?</string>
+    <string name="backup_who_more">Резервна копія містить усі ваші паролі та ключі</string>
+    <string name="backup_choose">Вибрати файл</string>
+    <string name="backup_choose_more">Назва зазвичай закінчується на .age</string>
+    <string name="backup_open">Відкрити</string>
+    <string name="backup_opening">Відкривання…</string>
+    <string name="backup_from">Резервна копія від %s</string>
+    <string name="backup_wrong">Це не пароль цієї резервної копії</string>
+    <string name="backup_bring">Відновити все</string>
+    <string name="backup_nothing_new">Усе, що в ній є, уже тут</string>
+    <string name="backup_add">Додати те, чого тут бракує</string>
+    <string name="backup_add_more">Нове: %s. Те, що є на цьому телефоні, залишиться як було.</string>
+    <string name="backup_details">сервери в групах, відбитки</string>
+    <string name="backup_replace">Замінити все</string>
+    <string name="backup_replace_more">Те, що зараз на цьому телефоні, буде видалено, зокрема й ключі, яких немає в копії. Ви отримаєте саме те, що є в копії, разом з її налаштуваннями.</string>
+    <string name="backup_replace_sure">Замінити все?</string>
+    <string name="backup_brought">Усе повернулося</string>
+    <string name="backup_again">Android закрив SmoothieSSH, перш ніж він закінчив. Зробіть це ще раз.</string>
+    <string name="backup_unknown">Це не резервна копія SmoothieSSH</string>
+    <string name="backup_newer">Ця копія з новішої версії SmoothieSSH. Спочатку оновіть застосунок.</string>
+    <string name="backup_damaged">Цю копію пошкоджено. У файлі чогось бракує або його змінено.</string>
+    <string name="backup_memory">Цьому телефону бракує для цього пам’яті</string>
+    <string name="backup_not_written">Файл записався не так, як мав. Спробуйте інше місце.</string>
+    <plurals name="count_servers">
+        <item quantity="one">%d сервер</item>
+        <item quantity="few">%d сервери</item>
+        <item quantity="many">%d серверів</item>
+        <item quantity="other">%d сервера</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d ключ</item>
+        <item quantity="few">%d ключі</item>
+        <item quantity="many">%d ключів</item>
+        <item quantity="other">%d ключа</item>
+    </plurals>
+    <plurals name="count_groups">
+        <item quantity="one">%d група</item>
+        <item quantity="few">%d групи</item>
+        <item quantity="many">%d груп</item>
+        <item quantity="other">%d групи</item>
+    </plurals>
+
+    <!-- Other apps -->
+    <string name="guests_how">Інший застосунок може бачити назви, адреси та групи ваших серверів, якщо ви дозволите це в Android. Він ніколи не отримує ім’я користувача, пароль або ключ. Якщо він хоче кудись увійти, вас запитають, а все, що він там робить, записується тут.</string>
+    <string name="guests_none">Поки нічого</string>
+    <string name="guest_now">Зараз на %s</string>
+    <string name="guest_logged_in">%1$s: вхід на %2$s</string>
+    <string name="guest_refused">%1$s: не впущено на %2$s</string>
+    <string name="guest_ran">%1$s: команда на %2$s</string>
+    <string name="door_question">Дозволити %1$s увійти на %2$s?</string>
+    <string name="door_question_more">Поки є з’єднання, цей застосунок може виконати там будь-яку команду як %s. Що він зробив, видно в налаштуваннях, у розділі «Інші застосунки».</string>
+    <string name="door_always">Більше не питати про цей застосунок, доки SmoothieSSH не закриється</string>
+    <string name="door_yes">Впустити</string>
+    <string name="door_no">Ні</string>
+    <string name="permission_read">бачити ваші сервери в SmoothieSSH</string>
+    <string name="permission_read_more">Назви, адреси та групи. Без імен користувачів, паролів і ключів.</string>
+    <string name="permission_open">входити на ваші сервери через SmoothieSSH</string>
+    <string name="permission_open_more">І виконувати там команди. Перед цим SmoothieSSH запитає.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Відкриті з’єднання</string>
+    <string name="notification_title">Підключено</string>
+    <plurals name="disconnect_all">
+        <item quantity="one">Від’єднатися</item>
+        <item quantity="few">Від’єднатися від усіх</item>
+        <item quantity="many">Від’єднатися від усіх</item>
+        <item quantity="other">Від’єднатися від усіх</item>
+    </plurals>
+
+    <!-- What can go wrong -->
+    <string name="problem_other">Не вдалося: %s</string>
+    <string name="problem_unknown_host">Немає сервера з такою адресою. Чи її правильно написано і чи є на телефоні інтернет?</string>
+    <string name="problem_no_route">Телефон не може дістатися до цього сервера. Чи його ввімкнено і чи телефон у потрібній мережі?</string>
+    <string name="problem_no_answer">Сервер не відповідає. Чи його ввімкнено і чи телефон у потрібній мережі?</string>
+    <string name="problem_refused">Сервер є, але на цьому порту немає SSH</string>
+    <string name="problem_lost">З’єднання обірвалося</string>
+    <string name="problem_not_trusted">Не підключено, бо ключ сервера не прийнято</string>
+    <string name="problem_nothing_in_common">Сервер знає лише старі методи, які вже небезпечні: %s</string>
+    <string name="problem_cancelled">Не підключено</string>
+    <string name="problem_wrong_password">Тричі неправильний пароль. Краще перевірте, який він насправді.</string>
+    <string name="problem_wants_key">Цей сервер приймає лише ключі, а не паролі. Виберіть для нього ключ.</string>
+    <string name="problem_key_refused">Сервер не приймає цей ключ. Чи є його публічна частина там у ~/.ssh/authorized_keys?</string>
+    <string name="problem_key_unreadable">Цей ключ не вдається прочитати</string>
+    <string name="problem_no_terminal">Сервер не відкриває ще один термінал</string>
+    <string name="problem_no_sftp">На цьому сервері немає передавання файлів (SFTP)</string>
+    <string name="problem_not_allowed">На сервері вам цього не дозволено</string>
+    <string name="problem_not_there">Цього там уже немає</string>
+    <string name="problem_server_refused">Сервер відмовив і не сказав чому</string>
+    <string name="problem_exists">Щось із назвою %s уже є</string>
+    <string name="problem_phone_file">Файл на телефоні не вдається відкрити</string>
+    <string name="problem_phone_full">На телефоні бракує місця</string>
+</resources>

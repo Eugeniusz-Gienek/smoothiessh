@@ -3,7 +3,7 @@
 # Port 2222, user "tester" with the password "a secret"
 set -eu
 sudo apt-get update -qq
-sudo apt-get install -y -qq openssh-server nano python3-pil fish age > /dev/null
+sudo apt-get install -y -qq openssh-server nano python3-pil fish age tmux dropbear-bin > /dev/null
 sudo useradd -m -s /bin/bash tester && echo 'tester:a secret' | sudo chpasswd
 echo 'tester ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/tester > /dev/null
 echo 'PS1="\[\e[32m\]\u@kitchen\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ "' | sudo tee -a /home/tester/.bashrc > /dev/null
@@ -39,4 +39,8 @@ MaxStartups 100
 PidFile /run/sshd-test.pid
 SSH
 sudo /usr/sbin/sshd -f /etc/ssh/test -E /tmp/sshd.log
-sudo ss -ltnp | grep ':2222 '
+# And a small one, as on many routers
+sudo mkdir -p /etc/dropbear
+sudo setsid nohup dropbear -R -F -E -p 2225 > /tmp/dropbear.log 2>&1 < /dev/null &
+sleep 2
+sudo ss -ltnp | grep -E ':(2222|2225) '

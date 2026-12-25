@@ -1,5 +1,7 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
@@ -20,6 +22,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.eugeniusz_gienek.smoothiessh.ui.clipboard
 import io.github.eugeniusz_gienek.smoothiessh.ui.copy
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -35,6 +38,8 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
 import kotlin.concurrent.thread
@@ -48,7 +53,13 @@ class ServerTest {
     @get:Rule
     val rule = object : TestWatcher() {
         override fun starting(description: Description) = clean()
-        override fun failed(e: Throwable, description: Description) = picture("failed-${description.methodName}")
+        override fun failed(e: Throwable, description: Description) {
+            // Sometimes there can't be a picture
+            val all = ByteArrayOutputStream().also { runCatching { device.dumpWindowHierarchy(it) } }.toString()
+            Log.i("SmoothieSSHTest", "On the screen: " + Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(all).joinToString(" | ") { it.groupValues[1] })
+            picture("failed-${description.methodName}")
+        }
+
         override fun finished(description: Description) = close()
     }
 
@@ -78,6 +89,9 @@ class ServerTest {
             app.settings.textSize = 12f
             app.settings.bell = Bell.OFF
             app.settings.terminal = Settings.TERMINALS.first()
+            app.settings.reconnect = true
+            app.settings.lock = Locking.OFF
+            app.lock.unlock()
         }
         activity = ActivityScenario.launch(MainActivity::class.java)
     }
@@ -161,11 +175,13 @@ class ServerTest {
         device.waitForIdle()
     }
 
+    /** All at once. Pressing the keys from outside sometimes loses one while the keyboard opens, and nobody types that fast */
     private fun enter(field: String, text: String) {
         tap(field)
-        Thread.sleep(500)
-        device.executeShellCommand("input text ${text.replace(" ", "%s")}")
-        Thread.sleep(500)
+        Thread.sleep(700)
+        lookAgain()
+        steady { see(By.clazz("android.widget.EditText").focused(true), "the field", 10).text = text }
+        Thread.sleep(300)
     }
 
     /** Every size the terminal had while something was done */
@@ -215,14 +231,29 @@ class ServerTest {
         device.waitForIdle()
     }
 
-    /** What Android asks */
-    private fun allow(times: Int) = repeat(times) {
-        for (attempt in 1..8) {
+    /** Down to something that's further down on a long page */
+    private fun goTo(text: String) {
+        repeat(12) {
             lookAgain()
-            val button = device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 1_000) ?: continue
-            if (runCatching { button.click() }.isSuccess) break
+            if (device.hasObject(By.text(text))) return
+            down(0.4f)
         }
-        Thread.sleep(1500)
+        see(text)
+    }
+
+    /** What Android asks, until it doesn't ask any more */
+    private fun allow(times: Int) {
+        var done = 0
+        for (attempt in 1..times * 8) {
+            lookAgain()
+            val button = device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 1_000)
+            if (button == null) {
+                if (done >= times) return
+            } else if (runCatching { button.click() }.isSuccess) {
+                done++
+                Thread.sleep(1500)
+            }
+        }
     }
 
     private fun clipboard(): String? {
@@ -280,10 +311,11 @@ class ServerTest {
         see("That wasn't right. Try again.")
         picture("04-password")
         enter("Password of tester", password)
-        see("Remember it")
+        tap("Remember it")
         tap("OK")
         val connection = app.connections.list.value.single()
         wait("the terminal") { now { connection.tab.value?.place() } != null }
+        assertEquals(password, app.store.host(connection.host.id)!!.password)
         val tab = connection.tab.value!!
 
         type(tab, "mkdir -p ~/site/conf; cd ~/site/conf; clear\r")
@@ -476,6 +508,7 @@ class ServerTest {
 
     @Test
     fun g_lostAndBackAgain() {
+        main { app.settings.reconnect = false }
         val connection = connect(host())
         val tab = connection.tab.value!!
         type(tab, "echo before\r")
@@ -851,7 +884,10 @@ class ServerTest {
         main { app.store.put(key) }
         val connection = connect(host { it.copy(agent = true) })
         val other = connect(host { it.copy(id = "other") })
-        fun there(file: String) = "ssh-add -l > $file 2>&1; ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 tester@127.0.0.1 echo over there >> $file 2>/dev/null; echo end >> $file\r"
+        // Several times, as cbssh 0.6.16 sometimes says no: it takes a question that arrives in two parts for two broken ones
+        fun again(command: String) = "for i in 1 2 3 4 5; do $command && break; done"
+        fun there(file: String) = again("ssh-add -l > $file 2>&1") + "; " +
+            again("ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 tester@127.0.0.1 echo over there >> $file 2>/dev/null") + "; echo end >> $file\r"
         fun said(file: String): List<String> {
             fun now() = runCatching { String(content(connection, "/home/tester/$file")) }.getOrDefault("").trim()
             wait("the answer", 40) { now().endsWith("end") }
@@ -907,19 +943,23 @@ class ServerTest {
 
         tapIcon("More")
         tap("Settings")
-        down(0.8f)
-        see("Terminal bell")
+        goTo("Terminal bell")
         picture("39-settings")
-        down(5f)
+        goTo("What other apps did")
         tap("What other apps did")
         see("Visitor wasn't let in to Kitchen")
         picture("40-what-other-apps-did")
     }
 
     /** In Android's own window for files */
-    private fun inFiles(text: String) = see(By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)), text, 20).also {
-        it.click()
-        device.waitForIdle()
+    private fun inFiles(text: String) {
+        val button = By.text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
+        repeat(3) {
+            steady { see(button, text, 20).click() }
+            // It doesn't always listen yet
+            if (device.wait(Until.gone(button), 6_000)) return
+            lookAgain()
+        }
     }
 
     @Test
@@ -941,7 +981,7 @@ class ServerTest {
         try {
             tapIcon("More")
             tap("Settings")
-            down(5f)
+            goTo("Make a backup")
             see("There's none yet")
             tap("Make a backup")
             see("2 servers, 1 key, 2 groups")
@@ -1009,7 +1049,7 @@ class ServerTest {
         }
         tapIcon("More")
         tap("Settings")
-        down(5f)
+        goTo("Bring back a backup")
         tap("Bring back a backup")
         tap("Choose the file")
         see(By.textStartsWith("smoothiessh-"), "the file", 20).click()
@@ -1091,5 +1131,406 @@ class ServerTest {
         }
         assertEquals(Look.KIWI, app.settings.look)
         assertEquals(1.4f, app.settings.interfaceSize)
+    }
+
+    @Test
+    fun t_search() {
+        main {
+            app.store.add(
+                mapOf(
+                    host { it.copy(id = "kitchen", name = "Kitchen") } to listOf("Home"),
+                    Host(name = "Łódź", address = "192.168.0.11", user = "root") to listOf("Home"),
+                    Host(name = "Website", address = "www.example.org", user = "me") to listOf("Internet"),
+                ),
+            )
+            app.settings.group = app.store.saved.value!!.groups.first { it.name == "Internet" }.id
+        }
+        see("Website")
+        assertFalse(device.hasObject(By.text("Kitchen")))
+        tapIcon("Search")
+        // It looks everywhere, no matter which group is on the screen
+        see("Kitchen")
+        device.executeShellCommand("input text home")
+        assertTrue(device.wait(Until.gone(By.text("Website")), 5_000))
+        see("Łódź")
+        picture("61-search")
+        device.executeShellCommand("input text %slodz")
+        assertTrue(device.wait(Until.gone(By.text("Kitchen")), 5_000))
+        see("Łódź")
+        device.executeShellCommand("input text zzz")
+        see("Nothing found")
+        picture("62-nothing-found")
+        tapIcon("Clear")
+        see("Website")
+        device.executeShellCommand("input text kit")
+        assertTrue(device.wait(Until.gone(By.text("Website")), 5_000))
+        // There's only one left, so that's the one
+        device.executeShellCommand("input keyevent KEYCODE_ENTER")
+        wait("a connection") { app.connections.find("kitchen") != null }
+        main { app.connections.find("kitchen")!!.let { it.question.value.let { ask -> (ask as? Question.Server)?.answer?.complete(true) } } }
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        tapIcon("Back")
+        see("Website")
+        tapIcon("Search")
+        see("Kitchen")
+        Thread.sleep(1000)
+        device.pressBack()
+        device.pressBack()
+        // The button is only there without the search
+        see("Add a server")
+        lookAgain()
+        tapIcon("More")
+        see("Settings")
+        device.pressBack()
+    }
+
+    /** What happens to a connection from now on */
+    private fun watch(connection: Connection) = CopyOnWriteArrayList<Connection.State>().also { all ->
+        main { app.scope.launch { connection.state.collect { all += it } } }
+    }
+
+    /** The process on the server that has this connection */
+    private fun process(connection: Connection) = now { connection.run("echo \$PPID") }!!.trim().toInt()
+
+    private fun back(connection: Connection, states: List<Connection.State>, seconds: Int = 40) {
+        wait("the loss", seconds) { states.any { it is Connection.State.Returning } }
+        wait("the connection", seconds) { connection.state.value is Connection.State.Connected }
+        wait("the terminal") { now { connection.tab.value?.place() } != null }
+        assertFalse(states.any { it is Connection.State.Lost })
+    }
+
+    @Test
+    fun u_comesBackByItself() {
+        // The password isn't saved, only typed in once
+        val host = host { it.copy(name = "Kitchen", password = null, start = "tmux new -A -s phone") }
+        main {
+            app.store.put(host)
+            app.connections.open(host)
+        }
+        val connection = app.connections.find(host.id)!!
+        wait("a login", 40) {
+            when (val ask = connection.question.value) {
+                is Question.Server -> ask.answer.complete(true)
+                is Question.Secret -> ask.answer.complete(Question.Secret.Answer(password, false))
+                null -> Unit
+            }
+            connection.state.value is Connection.State.Connected
+        }
+        assertEquals(null, app.store.host(host.id)!!.password)
+        wait("a terminal") { connection.tab.value != null }
+        val tab = connection.tab.value!!
+        wait("tmux") { now { connection.run("tmux list-clients -t phone") }.orEmpty().isNotBlank() }
+        type(tab, "cd /srv; MARK=still-here; clear\r")
+        wait("the folder in tmux") { now { tab.place() }?.folder == "/srv" }
+        val second = now { main { connection.open("/etc") }; connection.tab.value!! }
+        wait("the second terminal") { now { second.place() }?.folder == "/etc" }
+        main { connection.tab.value = tab }
+        tap("Kitchen")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+
+        // With the keyboard
+        Thread.sleep(2000)
+        val size = tab.emulator.dimensions
+        val states = watch(connection)
+        now { connection.run("sudo kill -9 \$PPID") }
+        back(connection, states)
+        assertEquals(size, tab.emulator.dimensions)
+        // In tmux everything is as it was, and the other one is a new terminal in the same folder
+        wait("tmux again") { now { connection.run("tmux list-clients -t phone") }.orEmpty().isNotBlank() }
+        wait("the folder in tmux") { now { tab.place() }?.folder == "/srv" }
+        type(tab, "echo \$MARK > ~/mark.txt\r")
+        wait("the mark") { runCatching { String(content(connection, "/home/tester/mark.txt")) }.getOrNull() == "still-here\n" }
+        wait("the second terminal") { now { second.place() }?.folder == "/etc" }
+        assertEquals(1, now { connection.run("tmux list-clients -t phone") }!!.trim().lines().size)
+        picture("63-back-in-tmux")
+        assertEquals(null, connection.question.value)
+
+        // The server restarts: first it ends the shells, and a moment later there's no connection any more
+        states.clear()
+        now { connection.run("exec sh -c 'pkill -KILL -P \$PPID -x bash; sleep 0.7; sudo kill -9 \$PPID'") }
+        back(connection, states)
+        assertEquals(listOf(tab, second), connection.tabs.value)
+        wait("the folder in tmux") { now { tab.place() }?.folder == "/srv" }
+
+        // The server doesn't say goodbye, it's only silent. Somebody who comes back to the app wants to go on
+        states.clear()
+        val frozen = process(connection)
+        now { connection.run("sudo kill -STOP \$PPID") }
+        device.pressHome()
+        Thread.sleep(1500)
+        device.executeShellCommand("am start -W -n ${app.packageName}/.MainActivity")
+        back(connection, states)
+        now { connection.run("sudo kill -9 $frozen") }
+
+        // Nothing gets through, and nobody says so. Whoever types notices, and so does the app
+        states.clear()
+        val rule = "INPUT -p tcp --dport 2222 -j DROP"
+        now { connection.run("sudo setsid sh -c 'iptables -I $rule; sleep 40; iptables -D $rule' > /dev/null 2>&1 < /dev/null &") }
+        Thread.sleep(1000)
+        val begin = SystemClock.uptimeMillis()
+        for (i in 1..20) {
+            type(tab, "x")
+            Thread.sleep(2000)
+            if (connection.state.value is Connection.State.Returning) break
+        }
+        Log.i("SmoothieSSHTest", "Noticed after ${SystemClock.uptimeMillis() - begin} ms")
+        back(connection, states, 90)
+        type(tab, "\u0015")
+
+        // No network at all for a while. The emulator with Android 8 always keeps one
+        if (Build.VERSION.SDK_INT >= 30) withoutNetwork(connection, states)
+        type(tab, "exit\r")
+        now { connection.run("tmux kill-server; rm -f mark.txt") }
+    }
+
+    private fun withoutNetwork(connection: Connection, states: MutableList<Connection.State>) {
+        states.clear()
+        device.executeShellCommand("svc wifi disable")
+        device.executeShellCommand("svc data disable")
+        try {
+            wait("the loss", 90) { connection.state.value is Connection.State.Returning }
+            see("Reconnecting…")
+            Thread.sleep(4000)
+            picture("64-reconnecting")
+            tapIcon("Back")
+            see("Reconnecting…")
+            picture("65-reconnecting-in-the-list")
+            tap("Kitchen")
+        } finally {
+            device.executeShellCommand("svc wifi enable")
+            device.executeShellCommand("svc data enable")
+        }
+        back(connection, states, 90)
+        Log.i("SmoothieSSHTest", "Back in the network")
+    }
+
+    @Test
+    fun v_smallServer() {
+        // Dropbear, as on many routers. It doesn't know the question if it's still there
+        val connection = connect(host { it.copy(name = "Router", port = 2225) })
+        tap("Router")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        assertTrue(now { connection.files.list("/etc") }.any { it.name == "passwd" })
+        val states = watch(connection)
+        repeat(2) {
+            device.pressHome()
+            Thread.sleep(1500)
+            device.executeShellCommand("am start -W -n ${app.packageName}/.MainActivity")
+            Thread.sleep(3000)
+        }
+        // Longer than it takes until it looks by itself
+        Thread.sleep(35_000)
+        assertEquals(listOf(Connection.State.Connected), states.toList())
+        val frozen = process(connection)
+        now { connection.run("sudo kill -STOP \$PPID") }
+        device.pressHome()
+        Thread.sleep(1500)
+        device.executeShellCommand("am start -W -n ${app.packageName}/.MainActivity")
+        back(connection, states)
+        now { connection.run("sudo kill -9 $frozen") }
+
+        // If there's something to enter, it waits until somebody is there, and asks then
+        tapIcon("Back")
+        see("Router")
+        main { app.connections.close(connection) }
+        val other = connect(host { it.copy(id = "typed", name = "Typed", port = 2225) })
+        val later = watch(other)
+        main { app.store.put(app.store.host("typed")!!.copy(password = null)) }
+        now { other.run("sudo kill -9 \$PPID") }
+        wait("the loss") { later.any { it is Connection.State.Returning } }
+        Thread.sleep(6000)
+        assertTrue("${other.state.value}", other.state.value is Connection.State.Returning)
+        assertEquals(null, other.question.value)
+        see("Reconnecting…")
+        tap("Typed")
+        see("Password of tester")
+        picture("66-asks-when-somebody-is-there")
+        enter("Password of tester", password)
+        tap("OK")
+        wait("the connection") { other.state.value is Connection.State.Connected }
+    }
+
+    /** Android's own page isn't always ready when it's on the screen */
+    private fun pin(done: () -> Boolean) {
+        repeat(4) {
+            Thread.sleep(1500)
+            device.executeShellCommand("input text 2580")
+            device.executeShellCommand("input keyevent KEYCODE_ENTER")
+            for (i in 1..40) if (done()) return else Thread.sleep(100)
+        }
+        throw AssertionError("The PIN didn't help")
+    }
+
+    private fun leaveAndComeBack() {
+        device.pressHome()
+        Thread.sleep(1500)
+        // Without -W: it waits until the page is there, and there may be another one in front of it right away
+        device.executeShellCommand("am start -n ${app.packageName}/.MainActivity")
+        Thread.sleep(2500)
+        lookAgain()
+    }
+
+    @Test
+    fun w_lock() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        tapIcon("More")
+        tap("Settings")
+        goTo("Lock the app")
+        tap("Lock the app")
+        tap("As soon as I leave it")
+        // There's nothing to lock it with
+        see("Your phone has no screen lock")
+        picture("67-no-screen-lock")
+        tap("Cancel")
+        assertEquals(Locking.OFF, app.settings.lock)
+        device.executeShellCommand("locksettings set-pin 2580")
+        try {
+            tap("Lock the app")
+            tap("As soon as I leave it")
+            seePart("This changes the app lock")
+            picture("68-is-it-you")
+            assertEquals(Locking.OFF, app.settings.lock)
+            pin { app.settings.lock == Locking.AT_ONCE }
+            see("As soon as I leave it")
+            picture("69-lock-in-the-settings")
+            tapIcon("Back")
+            see("Kitchen")
+
+            leaveAndComeBack()
+            assertTrue(app.lock.locked)
+            seePart("Unlock SmoothieSSH")
+            picture("70-locked")
+            assertFalse(device.hasObject(By.text("Kitchen")))
+            // No is an answer, too
+            for (attempt in 1..3) {
+                // The first one may only close the keyboard
+                device.pressBack()
+                lookAgain()
+                if (device.wait(Until.hasObject(By.text("SmoothieSSH is locked")), 3_000)) break
+            }
+            see("SmoothieSSH is locked")
+            picture("71-still-locked")
+            assertFalse(device.hasObject(By.text("Kitchen")))
+            assertTrue(app.lock.locked)
+            tap("Unlock")
+            seePart("Unlock SmoothieSSH")
+            pin { !app.lock.locked }
+            see("Kitchen")
+            assertFalse(app.lock.locked)
+            // Meanwhile, the connection was there all the time
+            assertTrue(connection.state.value is Connection.State.Connected)
+
+            // Everything is where it was, also what's half filled in
+            tap("Add a server")
+            enter("Address", "half.example.org")
+            leaveAndComeBack()
+            seePart("Unlock SmoothieSSH")
+            pin { !app.lock.locked }
+            see("half.example.org")
+            see("New server")
+            // The first one may only close the keyboard
+            for (attempt in 1..3) {
+                if (device.wait(Until.hasObject(By.text("Add a server")), 2_000)) break
+                device.pressBack()
+                lookAgain()
+            }
+
+            // Only choosing a file isn't leaving
+            tapIcon("More")
+            tap("Keys")
+            tap("Import from a file")
+            Thread.sleep(3000)
+            device.pressBack()
+            see("No keys yet")
+            assertFalse(app.lock.locked)
+            tapIcon("Back")
+
+            // With a minute, it's still open after a moment
+            main { app.settings.lock = Locking.MINUTE }
+            leaveAndComeBack()
+            assertFalse(app.lock.locked)
+            see("Kitchen")
+            // Another app wants to log in, and nobody but the owner decides that
+            main { app.settings.lock = Locking.AT_ONCE }
+            leaveAndComeBack()
+            assertTrue(app.lock.locked)
+        } finally {
+            device.executeShellCommand("locksettings clear --old 2580")
+        }
+        // Without a screen lock on the phone, nobody is locked out
+        device.pressBack()
+        leaveAndComeBack()
+        see("Kitchen")
+        assertFalse(app.lock.locked)
+    }
+
+    /** The app's texts in this language, no matter which one it has right now */
+    private fun texts(tag: String): Context = app.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(tag)) })
+
+    @Test
+    fun x_languages() {
+        val key = now { Keys.create(app, "id_phone") }
+        main {
+            app.store.put(key)
+            app.store.add(
+                mapOf(
+                    host { it.copy(id = "kitchen", name = "Kitchen") } to listOf("Home"),
+                    Host(id = "media", name = "Media box", address = "192.168.0.11", user = "root", key = key.id) to listOf("Home"),
+                    Host(name = "Website", address = "www.example.org", user = "me") to listOf("Internet"),
+                ),
+            )
+        }
+        // The way somebody does it. They have to find back, too
+        tapIcon("More")
+        tap("Settings")
+        tap("Language")
+        see("Українська")
+        picture("72-languages")
+        tap("Polski")
+        see("Ustawienia")
+        see("Język")
+        assertEquals("pl", Language.chosen(app))
+        assertEquals("Ponowne łączenie…", app.getString(R.string.returning))
+        tap("Język")
+        tap("Jak w telefonie")
+        see("Settings")
+        assertEquals("Reconnecting…", app.getString(R.string.returning))
+        tapIcon("Back")
+
+        for (tag in Language.ALL - "en") {
+            activity.onActivity { Language.choose(it, tag) }
+            val texts = texts(tag)
+            fun text(id: Int) = texts.getString(id)
+            see(text(R.string.add_server))
+            assertEquals(text(R.string.returning), app.getString(R.string.returning))
+            picture("8-$tag-1-servers")
+            tapIcon(text(R.string.search))
+            picture("8-$tag-2-search")
+            device.pressBack()
+            device.pressBack()
+            tapIcon(text(R.string.more))
+            picture("8-$tag-3-menu")
+            tap(text(R.string.settings))
+            see(text(R.string.language))
+            picture("8-$tag-4-settings")
+            for (part in 5..7) {
+                down(0.8f)
+                picture("8-$tag-$part-settings")
+            }
+            tap(text(R.string.backup_make))
+            picture("8-$tag-8-backup")
+            repeat(2) { tapIcon(text(R.string.back)) }
+            see(text(R.string.add_server))
+            tap(text(R.string.add_server))
+            see(text(R.string.server_address))
+            down(5f)
+            tap(text(R.string.more_options))
+            down(5f)
+            picture("8-$tag-9-server")
+            device.pressBack()
+            see(text(R.string.add_server))
+        }
+        activity.onActivity { Language.choose(it, "") }
+        see("Add a server")
     }
 }

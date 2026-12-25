@@ -2,6 +2,7 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Looper
 import kotlinx.coroutines.CompletableDeferred
@@ -24,7 +25,14 @@ class App : Application() {
         private set
     lateinit var connections: Connections
         private set
+    lateinit var lock: Lock
+        private set
 
+    /** Notifications and so on speak the same language as the pages. null if that's the one of the phone */
+    private var translated: Resources? = null
+
+    /** Not before there's a connection */
+    val network by lazy { Network(this) }
     val handover by lazy { Handover(this) }
     val ringer by lazy { Ringer(this) }
     val door by lazy { Door(this) }
@@ -45,6 +53,8 @@ class App : Application() {
         super.onCreate()
         check(Looper.getMainLooper().isCurrentThread)
         settings = Settings(this)
+        translate()
+        lock = Lock(this)
         store = Store(this, scope)
         connections = Connections(this)
         ready.start()
@@ -52,6 +62,13 @@ class App : Application() {
         // What was shared or opened the last time
         scope.launch(Dispatchers.IO) { File(cacheDir, SHARED).deleteRecursively() }
     }
+
+    /** Only before Android 13, see [Language] */
+    fun translate() {
+        translated = Language.own(this)?.let { createConfigurationContext(it).resources }
+    }
+
+    override fun getResources(): Resources = translated ?: super.getResources()
 
     companion object {
         const val SHARED = "shared"

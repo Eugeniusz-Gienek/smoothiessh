@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CancellationException
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.connectbot.sshlib.SessionExit
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshSession
 import org.connectbot.terminal.TerminalDimensions
@@ -20,7 +22,7 @@ import org.connectbot.terminal.TerminalEmulator
 import org.connectbot.terminal.TerminalEmulatorFactory
 
 /** A terminal */
-class Tab(private val connection: Connection, private val scope: CoroutineScope, val number: Int, private val folder: String?) {
+class Tab(private val connection: Connection, private val scope: CoroutineScope, val number: Int, private val folder: String?, private val first: Boolean) {
     private val paste = Paste()
     private val outgoing = Channel<ByteArray>(Channel.UNLIMITED)
     private val sizes = Channel<TerminalDimensions>(Channel.CONFLATED)
@@ -28,6 +30,10 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
 
     @Volatile
     private var running = false
+
+    /** When something was written here for the last time, 0 for never */
+    @Volatile
+    private var written = 0L
 
     /** The shell on the server */
     @Volatile
@@ -53,8 +59,9 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
     fun start(client: SshClient) {
         val before = job
         job = scope.launch(Dispatchers.Default) {
-            before?.join()
             if (before != null) {
+                before.cancel()
+                withTimeoutOrNull(3_000) { before.join() }
                 // It goes on in the same window, but whatever was running there is gone
                 paste.forget()
                 emulator.writeInput(RESET.toByteArray())
@@ -88,9 +95,15 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
                 if (!session.requestPty(connection.host.terminal ?: connection.app.settings.terminal, size.columns, size.rows, size.widthPixels, size.heightPixels)) throw Problem(R.string.problem_no_terminal)
                 val fine = if (folder == null) session.requestShell() else session.requestExec(Where.shellIn(folder))
                 if (!fine) throw Problem(R.string.problem_no_terminal)
+                written = 0
                 running = true
                 coroutineScope {
-                    launch { for (data in outgoing) session.write(data) }
+                    launch {
+                        for (data in outgoing) {
+                            connection.typed()
+                            session.write(data)
+                        }
+                    }
                     launch { for (new in sizes) session.resizeTerminal(new.columns, new.rows, new.widthPixels, new.heightPixels) }
                     launch { for (data in session.stderr) emulator.writeInput(data) }
                     launch {
@@ -100,9 +113,13 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
                             free()
                         }
                     }
+                    // In the others it would only be there once more. With tmux, they'd all show the same
+                    connection.host.start?.takeIf { first && it.isNotBlank() }?.let { launch { begin(session, it) } }
                     // It could have changed while all that was going on
                     sizes.trySend(emulator.dimensions)
                     for (data in session.stdout) {
+                        written = SystemClock.uptimeMillis()
+                        connection.heard()
                         paste.watch(data)
                         emulator.writeInput(data)
                     }
@@ -120,6 +137,14 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
         }
     }
 
+    /** The prompt comes first. What's entered before that would be on the screen twice */
+    private suspend fun begin(session: SshSession, command: String) {
+        withTimeoutOrNull(5_000) {
+            while (written == 0L || SystemClock.uptimeMillis() - written < 400) delay(100)
+        }
+        session.write((command.trim() + "\r").toByteArray())
+    }
+
     /** It takes the server a moment to get the shell going */
     private suspend fun find(before: Set<Int>): Int? {
         for (pause in listOf(300L, 700L, 1500L, 3000L)) {
@@ -132,7 +157,12 @@ class Tab(private val connection: Connection, private val scope: CoroutineScope,
 
     /** Either the shell has ended, then there's nothing more to do here, or the connection is gone and may come back */
     private suspend fun ended(client: SshClient, session: SshSession) {
-        val over = withTimeoutOrNull(1_500) { session.exitInfo.await() } != null || works(client)
+        // It's known already, and this terminal comes back
+        if (connection.client !== client) return
+        val exit = withTimeoutOrNull(1_500) { session.exitInfo.await() }
+        // Somebody has killed the shell. If that's because the server restarts, the connection goes away right after it
+        if (exit is SessionExit.Signal) delay(1_000)
+        val over = exit is SessionExit.Status || works(client)
         withContext(Dispatchers.Main) {
             if (over) scope.launch { connection.close(this@Tab) } else connection.lost(client, null)
         }

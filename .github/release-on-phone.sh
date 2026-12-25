@@ -39,6 +39,15 @@ sleep 2
 picture release-files
 sudo cat /home/tester/release.txt
 if [ "$(sudo cat /home/tester/release.txt)" != release ]; then echo "::error::The release build doesn't work"; exit 1; fi
+# It breaks, and has to come back by itself
+tap "Terminal"
+sudo pkill -f 'sshd.*tester'
+sleep 8
+adb shell input text "echo%sagain%s\>%s~/release.txt"
+adb shell input keyevent KEYCODE_ENTER
+sleep 2
+picture release-again
+if [ "$(sudo cat /home/tester/release.txt)" != again ]; then echo "::error::The release build doesn't come back"; exit 1; fi
 # The part that speaks with another app: JuiceSSH, or who pretends to be it, is still there from the tests
 adb shell am force-stop $app
 for what in READ_CONNECTIONS READ_CONNECTION_GROUPS OPEN_SESSIONS; do adb shell pm grant $app com.sonelli.juicessh.api.v1.permission.$what; done

@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Usual buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Peruuta</string>
+    <string name="back">Takaisin</string>
+    <string name="save">Tallenna</string>
+    <string name="delete">Poista</string>
+    <string name="edit">Muokkaa</string>
+    <string name="copy">Kopioi</string>
+    <string name="more">Lisää</string>
+    <string name="close">Sulje</string>
+    <string name="clear">Tyhjennä</string>
+
+    <!-- List of servers -->
+    <string name="add_server">Lisää palvelin</string>
+    <string name="no_servers">Ei vielä palvelimia</string>
+    <string name="no_servers_more">Lisää yksi, niin ensi kerralla riittää yksi napautus.</string>
+    <string name="connected">Yhdistetty</string>
+    <string name="connection_lost">Yhteys katkesi</string>
+    <string name="returning">Yhdistetään uudelleen…</string>
+    <string name="try_now">Yritä nyt</string>
+    <string name="duplicate">Monista</string>
+    <string name="disconnect">Katkaise yhteys</string>
+    <string name="delete_server">Poistetaanko %s?</string>
+    <string name="delete_server_more">Se poistetaan vain tästä puhelimesta.</string>
+    <string name="safe_broken">Puhelin ei pysty enää purkamaan tallennettujen palvelinten ja avainten salausta. Palauta varmuuskopio tai lisää ne uudelleen.</string>
+    <plurals name="incoming_choose">
+        <item quantity="one">Valitse palvelin tiedostollesi</item>
+        <item quantity="other">Valitse palvelin %d tiedostollesi</item>
+    </plurals>
+
+    <string name="no_user">%s · käyttäjänimi puuttuu</string>
+    <string name="search">Etsi</string>
+    <string name="search_hint">Nimi, osoite tai ryhmä</string>
+    <string name="nothing_found">Mitään ei löytynyt</string>
+    <string name="nothing_found_more">Haku käy läpi nimet, osoitteet, käyttäjät ja ryhmät.</string>
+
+    <!-- Groups of servers -->
+    <string name="groups">Ryhmät</string>
+    <string name="new_group">Uusi ryhmä</string>
+    <string name="edit_group">Muokkaa tätä ryhmää</string>
+    <string name="delete_group">Poista tämä ryhmä</string>
+    <string name="delete_group_title">Poistetaanko ryhmä %s?</string>
+    <string name="delete_group_more">Sen palvelimet pysyvät tallessa.</string>
+    <string name="group_name">Ryhmän nimi</string>
+    <string name="group_taken">Tämänniminen ryhmä on jo olemassa</string>
+    <string name="group_servers">Palvelimet tässä ryhmässä</string>
+    <string name="group_empty">Tässä ryhmässä ei ole vielä palvelimia</string>
+    <string name="group_choose">Valitse palvelimia</string>
+    <string name="groups_left">JuiceSSH:n ryhmäsi eivät ole vielä täällä</string>
+    <string name="groups_bring">Tuo nekin</string>
+
+    <!-- From JuiceSSH -->
+    <string name="import_juicessh">Tuo palvelimet JuiceSSH:sta</string>
+    <string name="from_juicessh">JuiceSSH:sta</string>
+    <string name="import_how">JuiceSSH kertoo muille sovelluksille, missä palvelimesi ovat, mutta ei sitä, miten niihin kirjaudutaan. Se voi kirjautua vielä kerran puolestasi ja jättää sinne avaimen, tai voit antaa kirjautumistiedot itse.</string>
+    <plurals name="import_way">
+        <item quantity="one">Miten SmoothieSSH kirjautuu tälle palvelimelle?</item>
+        <item quantity="other">Miten SmoothieSSH kirjautuu näille %d palvelimelle?</item>
+    </plurals>
+    <string name="import_way_handover">Omalla avaimella</string>
+    <string name="import_way_handover_more">JuiceSSH kirjautuu vielä kerran, ja SmoothieSSH jättää sinne avaimen. Vanhoja salasanoja ei tarvitse tietää.</string>
+    <plurals name="import_way_mosh">
+        <item quantity="one">%d niistä joutuu odottamaan, koska JuiceSSH ei pysty tähän Moshin kautta.</item>
+        <item quantity="other">%d niistä joutuu odottamaan, koska JuiceSSH ei pysty tähän Moshin kautta.</item>
+    </plurals>
+    <string name="import_way_login">Annan kirjautumistiedot itse</string>
+    <string name="import_way_login_more">Palvelimille, joilla on samat tiedot. Ota muut sen jälkeen.</string>
+    <string name="import_there">Jo täällä</string>
+    <string name="import_others">Jätetty pois, koska ne eivät ole SSH-yhteyksiä</string>
+    <plurals name="import_these">
+        <item quantity="one">Tuo %d palvelin</item>
+        <item quantity="other">Tuo %d palvelinta</item>
+    </plurals>
+    <plurals name="import_login">
+        <item quantity="one">Miten kirjaudut tälle palvelimelle?</item>
+        <item quantity="other">Miten kirjaudut näille %d palvelimelle?</item>
+    </plurals>
+    <string name="import_user_more">Tai jätä tyhjäksi ja täydennä myöhemmin</string>
+    <string name="import_now">Tuo</string>
+    <string name="select_none">Poista valinnat</string>
+    <string name="all_groups">Kaikki</string>
+    <string name="all_imported">Siinä kaikki</string>
+    <string name="all_imported_more">Kaikki JuiceSSH:n palvelimesi ovat täällä.</string>
+    <string name="try_again">Yritä uudelleen</string>
+    <string name="juicessh_empty">JuiceSSH:ssa ei ole palvelimia</string>
+    <string name="juicessh_silent">JuiceSSH ei vastaa. Avaa se kerran, anna sen salasana, jos se kysyy sitä, ja yritä uudelleen.</string>
+    <string name="juicessh_silent_why">JuiceSSH ei vastaa. Avaa se kerran, anna sen salasana, jos se kysyy sitä, ja yritä uudelleen. (%s)</string>
+    <string name="juicessh_not_allowed_login">Androidin täytyy sallia, että SmoothieSSH avaa yhteyksiä JuiceSSH:ssa. Jos se ei kysy sitä, etsi lupa SmoothieSSH:n käyttöoikeuksista Androidin asetuksissa.</string>
+    <string name="juicessh_not_allowed">Androidin täytyy sallia, että SmoothieSSH lukee palvelimet JuiceSSH:sta. Jos se ei kysy sitä, etsi lupa SmoothieSSH:n käyttöoikeuksista Androidin asetuksissa.</string>
+
+    <!-- JuiceSSH leaves a key on the servers -->
+    <string name="handover">Avain palvelimillesi</string>
+    <string name="handover_how">JuiceSSH avaa nämä palvelimet yksi kerrallaan ja kirjautuu niin kuin aina. SmoothieSSH lisää siellä yhden rivin tiedostoon ~/.ssh/authorized_keys ja yrittää sitten kirjautua itse.\n\nMuuta palvelimilla ei muuteta. Salasanat ja avaimet pysyvät JuiceSSH:ssa, ja se merkitsee lokiinsa, mitä tehtiin.</string>
+    <string name="handover_line">Tämä rivi lisätään</string>
+    <string name="handover_key">Avain</string>
+    <string name="handover_new_key">Uusi</string>
+    <string name="handover_servers">Palvelimet</string>
+    <plurals name="handover_start">
+        <item quantity="one">Lisää avain %d palvelimelle</item>
+        <item quantity="other">Lisää avain %d palvelimelle</item>
+    </plurals>
+    <plurals name="handover_count">
+        <item quantity="one">Valmiina %1$d/%2$d palvelin</item>
+        <item quantity="other">Valmiina %1$d/%2$d palvelinta</item>
+    </plurals>
+    <string name="handover_stop">Pysäytä</string>
+    <string name="handover_finish">Omiin palvelimiin</string>
+    <string name="handover_login">JuiceSSH kirjautuu…</string>
+    <string name="handover_adding">Lisätään avainta…</string>
+    <string name="handover_trying">Yritetään kirjautua sillä…</string>
+    <string name="handover_done">Toimii. SmoothieSSH voi nyt kirjautua</string>
+    <string name="handover_but">Avain on perillä. %s</string>
+    <string name="handover_no_login">JuiceSSH ei kirjautunut. Siellä ei muutettu mitään.</string>
+    <string name="handover_silent">Palvelin ei kertonut, onko avain nyt siellä. Siinä ei ehkä ole tavallista komentotulkkia.</string>
+    <string name="handover_refused">Palvelin ei ottanut avainta. Se sanoo: %s</string>
+    <string name="handover_stranger">Ensimmäisellä yhteydellä kysytään palvelimen sormenjälkeä.</string>
+    <string name="handover_locked">Yhdistettäessä kysytään avaimen salalausetta.</string>
+    <string name="handover_not_enough">Palvelin ei kuitenkaan päästä SmoothieSSH:ta sisään pelkällä avaimella. Ehkä se hyväksyy vain salasanat tai haluaa lisäksi koodin.</string>
+    <string name="handover_too_old">Tämä JuiceSSH:n versio ei osaa avata yhteyksiä muille sovelluksille.</string>
+
+    <!-- A server -->
+    <string name="new_server">Uusi palvelin</string>
+    <string name="edit_server">Muokkaa palvelinta</string>
+    <string name="server_address">Osoite</string>
+    <string name="server_address_more">Esimerkiksi 192.168.1.5, server.example.com tai mina@palvelin:22</string>
+    <string name="server_port">Portti</string>
+    <string name="server_user">Käyttäjänimi</string>
+    <string name="server_name">Nimi (valinnainen)</string>
+    <string name="login_with">Kirjautumistapa</string>
+    <string name="with_password">Salasana</string>
+    <string name="password">Salasana</string>
+    <string name="password_more">Jätä tyhjäksi, jos haluat antaa sen joka kerta</string>
+    <string name="manage_keys">Luo tai tuo avain</string>
+    <string name="save_and_connect">Tallenna ja yhdistä</string>
+    <string name="more_options">Lisää asetuksia</string>
+    <string name="terminal_type">Päätteen tyyppi</string>
+    <string name="terminal_type_more">Miksi pääte esittäytyy palvelimelle ($TERM). Muuta vain, jos palvelin ei tunne tavallista tyyppiä</string>
+    <string name="terminal_type_usual">Kuten asetuksissa (%s)</string>
+    <string name="start">Komento kirjautumisen jälkeen</string>
+    <string name="start_more">Annetaan ensimmäisessä päätteessä, myös kun yhteys palaa itsestään</string>
+    <string name="start_tmux">Jos palvelimella on tmux, riittää että napautat tätä. Silloin kaikki jatkuu siitä mihin jäi, vaikka yhteys olisi katkennut.</string>
+    <string name="agent">Tämä palvelin saa käyttää avaimiani</string>
+    <string name="agent_more">Sieltä voit kirjautua muille palvelimillesi tämän puhelimen avaimilla (SSH-agentin välitys). Avaimet eivät poistu puhelimesta, mutta yhteyden aikana niillä voi kirjautua myös se, jolla on siellä root-oikeudet. Siis vain palvelimille, joihin luotat</string>
+    <string name="show_password">Näytä kirjoitettu teksti</string>
+
+    <!-- Keys -->
+    <string name="keys">Avaimet</string>
+    <string name="no_keys">Ei vielä avaimia</string>
+    <string name="no_keys_more">Avaimella kirjaudut ilman salasanaa. Sen julkinen osa kuuluu palvelimen tiedostoon ~/.ssh/authorized_keys.</string>
+    <string name="create_key">Luo avain</string>
+    <string name="import_file">Tuo tiedostosta</string>
+    <string name="import_clipboard">Tuo leikepöydältä</string>
+    <string name="key_name">Avaimen nimi</string>
+    <string name="key_name_new">Puhelimeni</string>
+    <string name="copy_public">Kopioi julkinen avain</string>
+    <string name="share_public">Jaa julkinen avain</string>
+    <string name="copied_public">Kopioitu. Lisää se uutena rivinä palvelimen tiedostoon ~/.ssh/authorized_keys.</string>
+    <string name="delete_key">Poistetaanko avain %s?</string>
+    <string name="delete_key_more">Sitä ei saa takaisin. Palvelimet, jotka tuntevat vain tämän avaimen, eivät enää päästä sinua sisään tästä puhelimesta.</string>
+    <string name="passphrase">Salalause</string>
+    <string name="passphrase_wanted">Tämä avain on suojattu</string>
+    <string name="remember">Muista</string>
+    <string name="key_wrong_passphrase">Salalause ei ole oikea</string>
+    <string name="key_not_one">Tämä ei ole yksityinen avain, jota SmoothieSSH osaa lukea</string>
+    <string name="key_public_only">Tämä on avaimen julkinen osa. Kirjautumiseen tarvitaan yksityinen osa, yleensä tiedosto, jonka lopussa ei ole .pub.</string>
+    <string name="key_putty">Tämä avain on PuTTYn omassa muodossa. Avaa se PuTTYgenillä, valitse Conversions → Export OpenSSH key ja tuo se tiedosto.</string>
+
+    <!-- Logging in -->
+    <string name="connecting">Yhdistetään: %s…</string>
+    <string name="login_to">Kirjaudu: %s</string>
+    <string name="password_of">Käyttäjän %s salasana</string>
+    <string name="passphrase_of">Avaimen %s salalause</string>
+    <string name="wrong_try_again">Se ei ollut oikein. Yritä uudelleen.</string>
+    <string name="new_server_title">Onko tämä sinun palvelimesi?</string>
+    <string name="new_server_text">Yhdistät ensimmäistä kertaa palvelimeen %1$s. Tämä on sen sormenjälki (%2$s):</string>
+    <string name="new_server_more">Varmista vertaamalla sitä siihen, mitä tämä komento näyttää itse palvelimella:</string>
+    <string name="new_server_yes">Kyllä, yhdistä</string>
+    <string name="other_server_title">Tämä ei ole sama palvelin kuin ennen!</string>
+    <string name="other_server_text">%1$s näyttää eri avaimen kuin viimeksi. Jos se on juuri asennettu uudelleen, kaikki on kunnossa. Jos ei, joku saattaa yrittää lukea salasanasi.</string>
+    <string name="other_server_before">Ennen:</string>
+    <string name="other_server_now">Nyt (%s):</string>
+    <string name="other_server_yes">Tiedän miksi, yhdistä</string>
+    <string name="reconnect">Yhdistä uudelleen</string>
+
+    <!-- Terminal -->
+    <string name="terminal_number">Pääte %d</string>
+    <string name="new_terminal">Uusi pääte</string>
+    <string name="close_terminal">Sulje tämä pääte</string>
+    <string name="paste">Liitä</string>
+    <string name="clipboard_empty">Leikepöydällä ei ole tekstiä</string>
+    <string name="files">Tiedostot</string>
+    <string name="terminal">Pääte</string>
+
+    <!-- Files -->
+    <string name="unsure_place">Tämä pääte toimii toisena käyttäjänä (sudo tai su). SmoothieSSH ei näe sen kansiota, joten tässä on kansio, josta se käynnistettiin.</string>
+    <string name="empty_folder">Täällä ei ole mitään</string>
+    <string name="only_hidden">Täällä on vain piilotettuja tiedostoja</string>
+    <string name="upload">Lähetä tiedostoja</string>
+    <string name="new_folder">Uusi kansio</string>
+    <string name="folder_name">Kansion nimi</string>
+    <string name="file_name">Uusi nimi</string>
+    <string name="refresh">Päivitä</string>
+    <string name="terminal_here">Uusi pääte tähän</string>
+    <string name="copy_path">Kopioi polku</string>
+    <string name="show_hidden">Näytä piilotetut tiedostot</string>
+    <string name="sort_name">Nimen mukaan</string>
+    <string name="sort_date">Uusimmat ensin</string>
+    <string name="sort_size">Suurimmat ensin</string>
+    <string name="open">Avaa</string>
+    <string name="send">Lähetä sovellukseen</string>
+    <string name="save_downloads">Tallenna latauksiin</string>
+    <string name="save_elsewhere">Tallenna toiseen kansioon…</string>
+    <string name="rename">Nimeä uudelleen</string>
+    <string name="select">Valitse</string>
+    <string name="select_all">Valitse kaikki</string>
+    <plurals name="selected">
+        <item quantity="one">%d valittu</item>
+        <item quantity="other">%d valittu</item>
+    </plurals>
+    <string name="delete_one">Poistetaanko %s?</string>
+    <plurals name="delete_several">
+        <item quantity="one">Poistetaanko %d tiedosto?</item>
+        <item quantity="other">Poistetaanko %d tiedostoa?</item>
+    </plurals>
+    <string name="delete_file_more">Se poistetaan palvelimelta lopullisesti, siellä ei ole roskakoria.</string>
+    <string name="delete_folder_more">Kansiot poistetaan kaikkine sisältöineen. Lopullisesti, palvelimella ei ole roskakoria.</string>
+    <string name="folder_link">Linkki kansioon</string>
+    <string name="file_link">Linkki, %s</string>
+    <string name="no_app">Tällaisille tiedostoille ei ole sovellusta</string>
+    <string name="already_there">On jo olemassa</string>
+    <plurals name="already_there_more">
+        <item quantity="one">Tämä tiedosto on jo kansiossa:</item>
+        <item quantity="other">Nämä tiedostot ovat jo kansiossa:</item>
+    </plurals>
+    <string name="replace">Korvaa</string>
+    <string name="keep_both">Säilytä molemmat</string>
+    <plurals name="incoming_here">
+        <item quantity="one">Laitetaanko tiedostosi tähän kansioon?</item>
+        <item quantity="other">Laitetaanko %d tiedostoasi tähän kansioon?</item>
+    </plurals>
+    <string name="put_here">Laita tähän</string>
+
+    <!-- On the way -->
+    <string name="several_files">%d tiedostoa</string>
+    <string name="uploading">Lähetetään: %s</string>
+    <string name="downloading">Ladataan: %s</string>
+    <string name="uploaded">Lähetetty: %s</string>
+    <string name="downloaded">Puhelimessasi: %s</string>
+    <string name="transfer_cancelled">Peruutettu: %s</string>
+    <string name="progress">%1$s / %2$s</string>
+    <plurals name="not_copied">
+        <item quantity="one">%d jäi kopioimatta. Napauta nähdäksesi syyn</item>
+        <item quantity="other">%d jäi kopioimatta. Napauta nähdäksesi syyn</item>
+    </plurals>
+    <string name="not_copied_title">Kopioimatta</string>
+
+    <!-- Settings -->
+    <string name="settings">Asetukset</string>
+    <string name="look">Sovelluksen värit ja teksti</string>
+    <string name="language">Kieli</string>
+    <string name="language_phone">Kuten puhelimessa</string>
+    <string name="look_raspberry">Vadelma</string>
+    <string name="look_blueberry">Mustikka</string>
+    <string name="look_kiwi">Kiivi</string>
+    <string name="look_mango">Mango</string>
+    <string name="look_blackcurrant">Mustaherukka</string>
+    <string name="look_liquorice">Lakritsi</string>
+    <string name="look_wallpaper">Taustakuvastasi</string>
+    <string name="night">Vaalea vai tumma</string>
+    <string name="night_phone">Kuten puhelimessa</string>
+    <string name="night_light">Aina vaalea</string>
+    <string name="night_dark">Aina tumma</string>
+    <string name="black">Täysin musta</string>
+    <string name="black_more">Kun on tummaa. Säästää akkua OLED-näytöillä</string>
+    <string name="interface_size">Sovelluksen tekstin koko</string>
+    <string name="percent">%d %%</string>
+    <string name="text_size">Päätteen tekstin koko</string>
+    <string name="volume_keys">Äänenvoimakkuuspainikkeet muuttavat tekstin kokoa</string>
+    <string name="volume_keys_more">Kun pääte on auki</string>
+    <string name="screen_on">Pidä näyttö päällä</string>
+    <string name="screen_on_more">Kun pääte on auki</string>
+    <string name="come_back">Yhdistä itsestään uudelleen</string>
+    <string name="come_back_more">Jos yhteys katkeaa, esimerkiksi Wi-Fin ja mobiilidatan välillä</string>
+    <string name="terminal_colors">Päätteen värit</string>
+    <string name="colors_more">Päätteille, jotka avaat tästä lähtien</string>
+    <string name="bell">Päätteen soittokello</string>
+    <string name="bell_more">Kun ohjelma palvelimella soittaa</string>
+    <string name="bell_off">Mitään ei tapahdu</string>
+    <string name="bell_vibrate">Värinä</string>
+    <string name="bell_notify">Ilmoitus, jos en katso sitä päätettä</string>
+    <string name="bell_rings">Jokin soitti kelloa</string>
+    <string name="margin">Marginaali päätteen ympärillä</string>
+    <string name="margin_more">Jos suojakalvo tai kuori peittää reunat</string>
+    <string name="guests">Muut sovellukset</string>
+    <string name="guests_page">Mitä muut sovellukset tekivät</string>
+    <string name="guests_page_more">Sovellukset voivat pyytää päästä palvelimillesi SmoothieSSH:n kautta</string>
+    <string name="colors_smoothie">Smoothie</string>
+    <string name="colors_black">Musta</string>
+    <string name="colors_paper">Paperi</string>
+    <string name="about_more">Vapaa ja avoin. SSH ja pääte tulevat ConnectBotin kirjastoista.</string>
+
+    <!-- App lock -->
+    <string name="lock">Sovelluksen lukitus</string>
+    <string name="lock_app">Lukitse sovellus</string>
+    <string name="lock_off">Ei koskaan</string>
+    <string name="lock_at_once">Heti kun poistun siitä</string>
+    <string name="lock_minute">Minuutin jälkeen muissa sovelluksissa</string>
+    <string name="lock_minutes">5 minuutin jälkeen muissa sovelluksissa</string>
+    <string name="lock_long">Puolen tunnin jälkeen muissa sovelluksissa</string>
+    <string name="lock_more">Se avautuu sormenjäljellä, kasvoilla tai puhelimen PIN-koodilla. Yhteydet pysyvät sillä välin auki</string>
+    <string name="lock_open">Puhelimessa ei ole enää näytön lukitusta, joten SmoothieSSH:kaan ei ole lukittu</string>
+    <string name="lock_who">Oletko se sinä?</string>
+    <string name="lock_who_more">Tämä muuttaa SmoothieSSH:n lukitusta</string>
+    <string name="lock_missing">Puhelimessa ei ole näytön lukitusta</string>
+    <string name="lock_missing_more">SmoothieSSH käyttää samaa lukitusta kuin puhelin. Aseta sinne ensin PIN-koodi, kuvio tai salasana.</string>
+    <string name="lock_missing_set">Aseta</string>
+    <string name="lock_title">Avaa SmoothieSSH:n lukitus</string>
+    <string name="locked">SmoothieSSH on lukittu</string>
+    <string name="unlock">Avaa lukitus</string>
+
+    <!-- Backup -->
+    <string name="backup">Varmuuskopio</string>
+    <string name="backup_make">Tee varmuuskopio</string>
+    <string name="backup_never">Yhtään ei ole vielä</string>
+    <string name="backup_last">Viimeisin: %s</string>
+    <string name="backup_restore">Palauta varmuuskopio</string>
+    <string name="backup_restore_more">Uudessa puhelimessa tai jos jotain on kadonnut</string>
+    <string name="backup_how">Yksi tiedosto, jossa ovat kaikki palvelimesi ja niiden salasanat, avaimesi, ryhmät, sormenjäljet ja asetukset. Sinä valitset, minne se menee. Parasta säilyttää se muualla kuin tässä puhelimessa.</string>
+    <string name="backup_password_how">Se lukitaan tällä salasanalla, eikä kukaan voi avata tiedostoa ilman sitä. Salasanaa ei voi palauttaa. Muutama sana on parempi kuin yksi lyhyt, ja kirjoita se johonkin ylös.</string>
+    <string name="backup_password">Varmuuskopion salasana</string>
+    <string name="backup_password_again">Vielä kerran</string>
+    <string name="backup_password_short">Vähintään %d merkkiä</string>
+    <string name="backup_password_differs">Se ei ole sama</string>
+    <string name="backup_save">Tallenna varmuuskopio</string>
+    <string name="backup_locking">Lukitaan…</string>
+    <string name="backup_done">Varmuuskopiosi on tallennettu</string>
+    <string name="backup_done_more">%s\n\nSe on age-muodossa. Tietokoneella sen avaa myös ”age -d”.</string>
+    <string name="backup_who">Oletko se sinä?</string>
+    <string name="backup_who_more">Varmuuskopio sisältää kaikki salasanasi ja avaimesi</string>
+    <string name="backup_choose">Valitse tiedosto</string>
+    <string name="backup_choose_more">Nimen lopussa on yleensä .age</string>
+    <string name="backup_open">Avaa</string>
+    <string name="backup_opening">Avataan…</string>
+    <string name="backup_from">Varmuuskopio, %s</string>
+    <string name="backup_wrong">Tämä ei ole tämän varmuuskopion salasana</string>
+    <string name="backup_bring">Palauta kaikki</string>
+    <string name="backup_nothing_new">Kaikki sen sisältö on jo täällä</string>
+    <string name="backup_add">Lisää se, mikä täältä puuttuu</string>
+    <string name="backup_add_more">Uutta: %s. Se, mitä tässä puhelimessa on, pysyy ennallaan.</string>
+    <string name="backup_details">palvelimia ryhmissä, sormenjälkiä</string>
+    <string name="backup_replace">Korvaa kaikki täällä</string>
+    <string name="backup_replace_more">Se, mitä tässä puhelimessa nyt on, poistetaan, myös avaimet, joita ei ole varmuuskopiossa. Saat täsmälleen sen, mitä varmuuskopiossa on, sen asetuksineen.</string>
+    <string name="backup_replace_sure">Korvataanko kaikki?</string>
+    <string name="backup_brought">Kaikki on taas täällä</string>
+    <string name="backup_again">Android sulki SmoothieSSH:n ennen kuin se oli valmis. Tee se vielä kerran.</string>
+    <string name="backup_unknown">Tämä ei ole SmoothieSSH:n varmuuskopio</string>
+    <string name="backup_newer">Tämä varmuuskopio on uudemmasta SmoothieSSH:sta. Päivitä ensin tämä.</string>
+    <string name="backup_damaged">Tämä varmuuskopio on vahingoittunut. Tiedostosta puuttuu jotain tai sitä on muutettu.</string>
+    <string name="backup_memory">Tässä puhelimessa ei ole tarpeeksi muistia siihen</string>
+    <string name="backup_not_written">Tiedosto ei tallentunut niin kuin piti. Kokeile toista paikkaa.</string>
+    <plurals name="count_servers">
+        <item quantity="one">%d palvelin</item>
+        <item quantity="other">%d palvelinta</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d avain</item>
+        <item quantity="other">%d avainta</item>
+    </plurals>
+    <plurals name="count_groups">
+        <item quantity="one">%d ryhmä</item>
+        <item quantity="other">%d ryhmää</item>
+    </plurals>
+
+    <!-- Other apps -->
+    <string name="guests_how">Toinen sovellus voi nähdä palvelintesi nimet, osoitteet ja ryhmät, jos sallit sen Androidissa. Se ei koskaan saa käyttäjänimeä, salasanaa tai avainta. Jos se haluaa kirjautua jonnekin, sinulta kysytään, ja kaikki, mitä se siellä tekee, merkitään tänne.</string>
+    <string name="guests_none">Ei vielä mitään</string>
+    <string name="guest_now">Juuri nyt palvelimella %s</string>
+    <string name="guest_logged_in">%1$s kirjautui palvelimelle %2$s</string>
+    <string name="guest_refused">%1$s ei päässyt palvelimelle %2$s</string>
+    <string name="guest_ran">%1$s suoritti komennon palvelimella %2$s</string>
+    <string name="door_question">Saako %1$s kirjautua palvelimelle %2$s?</string>
+    <string name="door_question_more">Se voi suorittaa siellä minkä tahansa komennon käyttäjänä %s niin kauan kuin yhteys on auki. Näet asetusten kohdasta ”Muut sovellukset”, mitä se teki.</string>
+    <string name="door_always">Älä kysy tästä sovelluksesta enää ennen kuin SmoothieSSH suljetaan</string>
+    <string name="door_yes">Päästä sisään</string>
+    <string name="door_no">Ei</string>
+    <string name="permission_read">nähdä palvelimesi SmoothieSSH:ssa</string>
+    <string name="permission_read_more">Nimet, osoitteet ja ryhmät. Ei käyttäjänimiä, salasanoja eikä avaimia.</string>
+    <string name="permission_open">kirjautua palvelimillesi SmoothieSSH:n kautta</string>
+    <string name="permission_open_more">Ja suorittaa siellä komentoja. SmoothieSSH kysyy ensin.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Avoimet yhteydet</string>
+    <string name="notification_title">Yhdistetty</string>
+    <plurals name="disconnect_all">
+        <item quantity="one">Katkaise yhteys</item>
+        <item quantity="other">Katkaise kaikki</item>
+    </plurals>
+
+    <!-- What can go wrong -->
+    <string name="problem_other">Se ei onnistunut: %s</string>
+    <string name="problem_unknown_host">Tässä osoitteessa ei ole palvelinta. Onko se kirjoitettu oikein, ja onko puhelin verkossa?</string>
+    <string name="problem_no_route">Puhelin ei saa yhteyttä tähän palvelimeen. Onko se päällä, ja onko puhelin oikeassa verkossa?</string>
+    <string name="problem_no_answer">Palvelin ei vastaa. Onko se päällä, ja onko puhelin oikeassa verkossa?</string>
+    <string name="problem_refused">Palvelin löytyy, mutta tässä portissa ei ole SSH:ta</string>
+    <string name="problem_lost">Yhteys katkesi</string>
+    <string name="problem_not_trusted">Ei yhdistetty, koska palvelimen avainta ei hyväksytty</string>
+    <string name="problem_nothing_in_common">Palvelin tuntee vain vanhoja menetelmiä, jotka eivät ole enää turvallisia: %s</string>
+    <string name="problem_cancelled">Ei yhdistetty</string>
+    <string name="problem_wrong_password">Kolme väärää salasanaa. Kannattaa tarkistaa, mikä se on.</string>
+    <string name="problem_wants_key">Tämä palvelin hyväksyy vain avaimia, ei salasanoja. Valitse sille avain.</string>
+    <string name="problem_key_refused">Palvelin ei hyväksy tätä avainta. Onko sen julkinen osa siellä tiedostossa ~/.ssh/authorized_keys?</string>
+    <string name="problem_key_unreadable">Tätä avainta ei voi lukea</string>
+    <string name="problem_no_terminal">Palvelin ei avaa enää uutta päätettä</string>
+    <string name="problem_no_sftp">Tällä palvelimella ei ole tiedostonsiirtoa (SFTP)</string>
+    <string name="problem_not_allowed">Sinulla ei ole siihen oikeutta palvelimella</string>
+    <string name="problem_not_there">Sitä ei ole enää siellä</string>
+    <string name="problem_server_refused">Palvelin kieltäytyi kertomatta syytä</string>
+    <string name="problem_exists">%s on jo olemassa</string>
+    <string name="problem_phone_file">Puhelimessa olevaa tiedostoa ei voi avata</string>
+    <string name="problem_phone_full">Puhelimessa ei ole tarpeeksi tilaa</string>
+</resources>

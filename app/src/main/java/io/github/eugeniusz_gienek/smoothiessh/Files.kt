@@ -135,6 +135,7 @@ class Files(private val connection: Connection) {
         var all = ByteArray(0)
         while (all.size < PART) {
             val data = sftp.read(handle, at + all.size, PART - all.size).getOrThrow()
+            connection.heard()
             if (data == null || data.isEmpty()) break
             all = if (all.isEmpty()) data else all + data
         }
@@ -200,6 +201,7 @@ class Files(private val connection: Connection) {
                             val at = next
                             waiting += async {
                                 sftp.write(handle, at, data).getOrThrow()
+                                connection.heard()
                                 data.size
                             }
                             next += data.size

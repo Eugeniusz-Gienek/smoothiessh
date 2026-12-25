@@ -9,7 +9,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb logcat -G 16M; adb logcat -c
 mkdir -p pictures
-adb shell am instrument -w -r $app.test/androidx.test.runner.AndroidJUnitRunner | tee tests.txt
+adb shell am instrument -w -r -e timeout_msec 420000 $app.test/androidx.test.runner.AndroidJUnitRunner | tee tests.txt
 adb pull /sdcard/Android/data/$app/files/pictures/. pictures/ || true
 adb logcat -d -v time SmoothieSSH:V SmoothieSSHTest:V AndroidRuntime:E '*:S' > pictures/log.txt || true
 grep 'MB/s' pictures/log.txt

@@ -21,7 +21,10 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - It comes in raspberry, blueberry, kiwi, mango, blackcurrant, liquorice or the colours of your wallpaper, light, dark or really black, and the text can be bigger or smaller
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
 - [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
-- If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
+- **It comes back by itself**: out of the Wi-Fi, into the tunnel, server restarted, it logs in again as soon as that's possible, and what was in the terminal is still there to read. With tmux you don't even notice, see [below](#staying-connected)
+- **App lock**: fingerprint, face or the PIN of your phone, at once or after a while in other apps. Connections stay open meanwhile
+- Search in your servers, by name, address, user or group
+- It speaks several languages, and it doesn't have to be the one of your phone
 - **Backup**: servers, passwords, keys, groups and settings in one file that's locked with your password, see [below](#backup)
 - Asks if a server is new and warns you if it's suddenly another one
 
@@ -32,6 +35,14 @@ There are no ads, no accounts, and nothing goes anywhere except to your servers.
 Nothing is typed into your terminal and nothing gets installed on the server. SmoothieSSH runs a small command next to the terminal over the same connection, and Linux tells it where your shell is. It works with OpenSSH and BusyBox. With `sudo -i` or `su` the terminal belongs to another user and Linux keeps that to itself, so you get the folder where you started that.
 
 The file manager can do what the user you log in with can do, not more.
+
+## Staying connected
+
+When a connection breaks, the programs in its terminal end with it. That's how SSH works. If they should go on, they need something on the server that holds them, and [tmux](https://github.com/tmux/tmux) is made for that. So there's a "Command after login" for every server (Edit server → More options), and a tap fills in `tmux new -A -s phone`. From then on you get back to where you were, no matter if the phone was in a tunnel for a minute or in your pocket until the next morning.
+
+The command is typed into the first terminal of a connection, also after it came back. More terminals are just terminals.
+
+SmoothieSSH asks the server every half minute if it's still there, and right away when the phone gets into another network or when you come back to the app. If it has to log in again, it uses what's saved for this server. A password you only typed in is kept in the phone's memory until you disconnect, but never written down. If there's something else to enter, like a code, it waits until you look at that server. You can turn all of that off in the settings.
 
 ## Moving from JuiceSSH
 

@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Usual buttons -->
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="back">Zurück</string>
+    <string name="save">Speichern</string>
+    <string name="delete">Löschen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="copy">Kopieren</string>
+    <string name="more">Mehr</string>
+    <string name="close">Schließen</string>
+    <string name="clear">Leeren</string>
+
+    <!-- List of servers -->
+    <string name="add_server">Server hinzufügen</string>
+    <string name="no_servers">Noch keine Server</string>
+    <string name="no_servers_more">Füge einen hinzu, dann reicht beim nächsten Mal ein Tippen.</string>
+    <string name="connected">Verbunden</string>
+    <string name="connection_lost">Verbindung verloren</string>
+    <string name="returning">Verbindet neu…</string>
+    <string name="try_now">Jetzt versuchen</string>
+    <string name="duplicate">Duplizieren</string>
+    <string name="disconnect">Trennen</string>
+    <string name="delete_server">%s löschen?</string>
+    <string name="delete_server_more">Er wird nur von diesem Handy entfernt.</string>
+    <string name="safe_broken">Dein Handy kann die gespeicherten Server und Schlüssel nicht mehr entschlüsseln. Hol eine Sicherung zurück oder füge sie neu hinzu.</string>
+    <plurals name="incoming_choose">
+        <item quantity="one">Wähle den Server für deine Datei</item>
+        <item quantity="other">Wähle den Server für deine %d Dateien</item>
+    </plurals>
+
+    <string name="no_user">%s · Benutzername fehlt</string>
+    <string name="search">Suchen</string>
+    <string name="search_hint">Name, Adresse oder Gruppe</string>
+    <string name="nothing_found">Nichts gefunden</string>
+    <string name="nothing_found_more">Gesucht wird nach Namen, Adressen, Benutzern und Gruppen.</string>
+
+    <!-- Groups of servers -->
+    <string name="groups">Gruppen</string>
+    <string name="new_group">Neue Gruppe</string>
+    <string name="edit_group">Diese Gruppe bearbeiten</string>
+    <string name="delete_group">Diese Gruppe löschen</string>
+    <string name="delete_group_title">Gruppe %s löschen?</string>
+    <string name="delete_group_more">Ihre Server bleiben, wo sie sind.</string>
+    <string name="group_name">Name der Gruppe</string>
+    <string name="group_taken">Es gibt schon eine Gruppe mit diesem Namen</string>
+    <string name="group_servers">Server in dieser Gruppe</string>
+    <string name="group_empty">Noch keine Server in dieser Gruppe</string>
+    <string name="group_choose">Server auswählen</string>
+    <string name="groups_left">Deine Gruppen aus JuiceSSH sind noch nicht hier</string>
+    <string name="groups_bring">Auch holen</string>
+
+    <!-- From JuiceSSH -->
+    <string name="import_juicessh">Server aus JuiceSSH holen</string>
+    <string name="from_juicessh">Aus JuiceSSH</string>
+    <string name="import_how">JuiceSSH sagt anderen Apps, wo deine Server sind, aber nicht, wie du dich dort anmeldest. Es kann sich noch einmal für dich anmelden und dort einen Schlüssel hinterlassen, oder du gibst die Anmeldung selbst ein.</string>
+    <plurals name="import_way">
+        <item quantity="one">Wie soll sich SmoothieSSH bei diesem Server anmelden?</item>
+        <item quantity="other">Wie soll sich SmoothieSSH bei diesen %d Servern anmelden?</item>
+    </plurals>
+    <string name="import_way_handover">Mit einem eigenen Schlüssel</string>
+    <string name="import_way_handover_more">JuiceSSH meldet sich noch einmal an, und SmoothieSSH hinterlässt dort einen Schlüssel. Die alten Passwörter musst du nicht kennen.</string>
+    <plurals name="import_way_mosh">
+        <item quantity="one">%d davon muss warten, weil JuiceSSH das mit Mosh nicht kann.</item>
+        <item quantity="other">%d davon müssen warten, weil JuiceSSH das mit Mosh nicht kann.</item>
+    </plurals>
+    <string name="import_way_login">Ich gebe die Anmeldung ein</string>
+    <string name="import_way_login_more">Für Server mit derselben Anmeldung. Die anderen nimmst du danach.</string>
+    <string name="import_there">Schon hier</string>
+    <string name="import_others">Ausgelassen, weil sie kein SSH sind</string>
+    <plurals name="import_these">
+        <item quantity="one">%d Server importieren</item>
+        <item quantity="other">%d Server importieren</item>
+    </plurals>
+    <plurals name="import_login">
+        <item quantity="one">Wie meldest du dich bei diesem Server an?</item>
+        <item quantity="other">Wie meldest du dich bei diesen %d Servern an?</item>
+    </plurals>
+    <string name="import_user_more">Oder leer lassen und später ausfüllen</string>
+    <string name="import_now">Importieren</string>
+    <string name="select_none">Nichts auswählen</string>
+    <string name="all_groups">Alle</string>
+    <string name="all_imported">Das sind alle</string>
+    <string name="all_imported_more">Alle deine Server aus JuiceSSH sind hier.</string>
+    <string name="try_again">Noch mal versuchen</string>
+    <string name="juicessh_empty">In JuiceSSH gibt es keine Server</string>
+    <string name="juicessh_silent">JuiceSSH antwortet nicht. Öffne es einmal, gib sein Passwort ein, falls es eins will, und versuch es noch mal.</string>
+    <string name="juicessh_silent_why">JuiceSSH antwortet nicht. Öffne es einmal, gib sein Passwort ein, falls es eins will, und versuch es noch mal. (%s)</string>
+    <string name="juicessh_not_allowed_login">Android muss SmoothieSSH erlauben, Verbindungen in JuiceSSH zu öffnen. Wenn es nicht danach fragt, such in Androids Einstellungen bei den Berechtigungen von SmoothieSSH danach.</string>
+    <string name="juicessh_not_allowed">Android muss SmoothieSSH erlauben, die Server aus JuiceSSH zu lesen. Wenn es nicht danach fragt, such in Androids Einstellungen bei den Berechtigungen von SmoothieSSH danach.</string>
+
+    <!-- JuiceSSH leaves a key on the servers -->
+    <string name="handover">Ein Schlüssel für deine Server</string>
+    <string name="handover_how">JuiceSSH öffnet diese Server nacheinander und meldet sich an wie immer. SmoothieSSH fügt dort eine Zeile in ~/.ssh/authorized_keys ein und versucht dann, sich selbst anzumelden.\n\nSonst wird auf den Servern nichts geändert. Passwörter und Schlüssel bleiben in JuiceSSH, und es schreibt in sein Protokoll, was gemacht wurde.</string>
+    <string name="handover_line">Diese Zeile kommt dazu</string>
+    <string name="handover_key">Schlüssel</string>
+    <string name="handover_new_key">Ein neuer</string>
+    <string name="handover_servers">Server</string>
+    <plurals name="handover_start">
+        <item quantity="one">Schlüssel auf %d Server bringen</item>
+        <item quantity="other">Schlüssel auf %d Server bringen</item>
+    </plurals>
+    <plurals name="handover_count">
+        <item quantity="one">%1$d von %2$d Server ist fertig</item>
+        <item quantity="other">%1$d von %2$d Servern sind fertig</item>
+    </plurals>
+    <string name="handover_stop">Anhalten</string>
+    <string name="handover_finish">Zu meinen Servern</string>
+    <string name="handover_login">JuiceSSH meldet sich an…</string>
+    <string name="handover_adding">Der Schlüssel kommt dazu…</string>
+    <string name="handover_trying">Anmeldung damit wird versucht…</string>
+    <string name="handover_done">Klappt. SmoothieSSH kann sich jetzt anmelden</string>
+    <string name="handover_but">Der Schlüssel ist da. %s</string>
+    <string name="handover_no_login">JuiceSSH hat sich nicht angemeldet. Dort wurde nichts geändert.</string>
+    <string name="handover_silent">Der Server hat nicht gesagt, ob der Schlüssel jetzt da ist. Vielleicht hat er keine übliche Shell.</string>
+    <string name="handover_refused">Der Server hat den Schlüssel nicht genommen. Er sagt: %s</string>
+    <string name="handover_stranger">Beim ersten Verbinden wirst du nach dem Fingerabdruck des Servers gefragt.</string>
+    <string name="handover_locked">Beim Verbinden wirst du nach seiner Passphrase gefragt.</string>
+    <string name="handover_not_enough">Aber damit allein lässt der Server SmoothieSSH nicht rein. Vielleicht nimmt er nur Passwörter oder will zusätzlich einen Code.</string>
+    <string name="handover_too_old">Diese Version von JuiceSSH kann keine Verbindungen für andere Apps öffnen.</string>
+
+    <!-- A server -->
+    <string name="new_server">Neuer Server</string>
+    <string name="edit_server">Server bearbeiten</string>
+    <string name="server_address">Adresse</string>
+    <string name="server_address_more">Zum Beispiel 192.168.1.5, server.example.com oder ich@server:22</string>
+    <string name="server_port">Port</string>
+    <string name="server_user">Benutzername</string>
+    <string name="server_name">Name (optional)</string>
+    <string name="login_with">Anmelden mit</string>
+    <string name="with_password">Passwort</string>
+    <string name="password">Passwort</string>
+    <string name="password_more">Leer lassen, um jedes Mal gefragt zu werden</string>
+    <string name="manage_keys">Schlüssel erstellen oder importieren</string>
+    <string name="save_and_connect">Speichern und verbinden</string>
+    <string name="more_options">Mehr Optionen</string>
+    <string name="terminal_type">Terminaltyp</string>
+    <string name="terminal_type_more">Als was sich das Terminal beim Server vorstellt ($TERM). Ändere das nur, wenn ein Server den üblichen Typ nicht kennt</string>
+    <string name="terminal_type_usual">Wie in den Einstellungen (%s)</string>
+    <string name="start">Befehl nach dem Anmelden</string>
+    <string name="start_more">Wird im ersten Terminal eingegeben, auch wenn die Verbindung von selbst zurückkommt</string>
+    <string name="start_tmux">Wenn es auf dem Server tmux gibt, reicht ein Tippen darauf. Dann geht alles dort weiter, wo es war, auch wenn die Verbindung weg war.</string>
+    <string name="agent">Dieser Server darf meine Schlüssel benutzen</string>
+    <string name="agent_more">Von dort aus kannst du dich mit den Schlüsseln dieses Handys bei deinen anderen Servern anmelden (SSH-Agent-Weiterleitung). Sie verlassen das Handy nicht, aber solange du verbunden bist, kann sich auch jeder damit anmelden, der dort root ist. Also nur für Server, denen du vertraust</string>
+    <string name="show_password">Eingabe anzeigen</string>
+
+    <!-- Keys -->
+    <string name="keys">Schlüssel</string>
+    <string name="no_keys">Noch keine Schlüssel</string>
+    <string name="no_keys_more">Mit einem Schlüssel meldest du dich ohne Passwort an. Sein öffentlicher Teil kommt auf dem Server in die Datei ~/.ssh/authorized_keys.</string>
+    <string name="create_key">Schlüssel erstellen</string>
+    <string name="import_file">Aus einer Datei importieren</string>
+    <string name="import_clipboard">Aus der Zwischenablage importieren</string>
+    <string name="key_name">Name des Schlüssels</string>
+    <string name="key_name_new">Mein Handy</string>
+    <string name="copy_public">Öffentlichen Schlüssel kopieren</string>
+    <string name="share_public">Öffentlichen Schlüssel teilen</string>
+    <string name="copied_public">Kopiert. Füge ihn auf dem Server als neue Zeile in ~/.ssh/authorized_keys ein.</string>
+    <string name="delete_key">Schlüssel %s löschen?</string>
+    <string name="delete_key_more">Er lässt sich nicht zurückholen. Server, die nur diesen Schlüssel kennen, lassen dich von diesem Handy aus nicht mehr rein.</string>
+    <string name="passphrase">Passphrase</string>
+    <string name="passphrase_wanted">Dieser Schlüssel ist geschützt</string>
+    <string name="remember">Merken</string>
+    <string name="key_wrong_passphrase">Das ist nicht die richtige Passphrase</string>
+    <string name="key_not_one">Das ist kein privater Schlüssel, den SmoothieSSH lesen kann</string>
+    <string name="key_public_only">Das ist der öffentliche Teil eines Schlüssels. Zum Anmelden brauchst du den privaten, meistens die Datei ohne .pub am Ende.</string>
+    <string name="key_putty">Das ist ein Schlüssel in PuTTYs eigenem Format. Öffne ihn mit PuTTYgen, wähle Conversions → Export OpenSSH key und importiere dann diese Datei.</string>
+
+    <!-- Logging in -->
+    <string name="connecting">Verbindet mit %s…</string>
+    <string name="login_to">Bei %s anmelden</string>
+    <string name="password_of">Passwort von %s</string>
+    <string name="passphrase_of">Passphrase des Schlüssels %s</string>
+    <string name="wrong_try_again">Das war nicht richtig. Versuch es noch mal.</string>
+    <string name="new_server_title">Ist das dein Server?</string>
+    <string name="new_server_text">Du verbindest dich zum ersten Mal mit %1$s. Das ist sein Fingerabdruck (%2$s):</string>
+    <string name="new_server_more">Um sicherzugehen, vergleiche ihn mit dem, was dieser Befehl auf dem Server selbst sagt:</string>
+    <string name="new_server_yes">Ja, verbinden</string>
+    <string name="other_server_title">Das ist nicht derselbe Server wie vorher!</string>
+    <string name="other_server_text">%1$s zeigt einen anderen Schlüssel als beim letzten Mal. Wenn du ihn gerade neu installiert hast, ist das in Ordnung. Wenn nicht, könnte jemand versuchen, dein Passwort mitzulesen.</string>
+    <string name="other_server_before">Vorher:</string>
+    <string name="other_server_now">Jetzt (%s):</string>
+    <string name="other_server_yes">Ich weiß warum, verbinden</string>
+    <string name="reconnect">Neu verbinden</string>
+
+    <!-- Terminal -->
+    <string name="terminal_number">Terminal %d</string>
+    <string name="new_terminal">Neues Terminal</string>
+    <string name="close_terminal">Dieses Terminal schließen</string>
+    <string name="paste">Einfügen</string>
+    <string name="clipboard_empty">In der Zwischenablage ist kein Text</string>
+    <string name="files">Dateien</string>
+    <string name="terminal">Terminal</string>
+
+    <!-- Files -->
+    <string name="unsure_place">Dieses Terminal läuft als anderer Benutzer (sudo oder su). SmoothieSSH kann seinen Ordner nicht sehen, darum ist das hier der, in dem du das gestartet hast.</string>
+    <string name="empty_folder">Hier ist nichts</string>
+    <string name="only_hidden">Hier sind nur versteckte Dateien</string>
+    <string name="upload">Dateien hochladen</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="folder_name">Name des Ordners</string>
+    <string name="file_name">Neuer Name</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="terminal_here">Neues Terminal hier</string>
+    <string name="copy_path">Pfad kopieren</string>
+    <string name="show_hidden">Versteckte Dateien zeigen</string>
+    <string name="sort_name">Nach Namen</string>
+    <string name="sort_date">Neueste zuerst</string>
+    <string name="sort_size">Größte zuerst</string>
+    <string name="open">Öffnen</string>
+    <string name="send">An eine App senden</string>
+    <string name="save_downloads">In Downloads speichern</string>
+    <string name="save_elsewhere">In einem anderen Ordner speichern…</string>
+    <string name="rename">Umbenennen</string>
+    <string name="select">Auswählen</string>
+    <string name="select_all">Alles auswählen</string>
+    <plurals name="selected">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <string name="delete_one">%s löschen?</string>
+    <plurals name="delete_several">
+        <item quantity="one">%d Datei löschen?</item>
+        <item quantity="other">%d Dateien löschen?</item>
+    </plurals>
+    <string name="delete_file_more">Sie wird auf dem Server endgültig gelöscht, dort gibt es keinen Papierkorb.</string>
+    <string name="delete_folder_more">Ordner werden mit allem gelöscht, was darin ist. Und zwar endgültig, auf dem Server gibt es keinen Papierkorb.</string>
+    <string name="folder_link">Link zu einem Ordner</string>
+    <string name="file_link">Link, %s</string>
+    <string name="no_app">Für diese Art von Datei gibt es keine App</string>
+    <string name="already_there">Schon da</string>
+    <plurals name="already_there_more">
+        <item quantity="one">Diese Datei ist schon in dem Ordner:</item>
+        <item quantity="other">Diese Dateien sind schon in dem Ordner:</item>
+    </plurals>
+    <string name="replace">Ersetzen</string>
+    <string name="keep_both">Beide behalten</string>
+    <plurals name="incoming_here">
+        <item quantity="one">Deine Datei in diesen Ordner legen?</item>
+        <item quantity="other">Deine %d Dateien in diesen Ordner legen?</item>
+    </plurals>
+    <string name="put_here">Hier ablegen</string>
+
+    <!-- On the way -->
+    <string name="several_files">%d Dateien</string>
+    <string name="uploading">Wird hochgeladen: %s</string>
+    <string name="downloading">Wird heruntergeladen: %s</string>
+    <string name="uploaded">Hochgeladen: %s</string>
+    <string name="downloaded">Auf deinem Handy: %s</string>
+    <string name="transfer_cancelled">Abgebrochen: %s</string>
+    <string name="progress">%1$s von %2$s</string>
+    <plurals name="not_copied">
+        <item quantity="one">%d konnte nicht kopiert werden. Tippe, um zu sehen, warum</item>
+        <item quantity="other">%d konnten nicht kopiert werden. Tippe, um zu sehen, warum</item>
+    </plurals>
+    <string name="not_copied_title">Nicht kopiert</string>
+
+    <!-- Settings -->
+    <string name="settings">Einstellungen</string>
+    <string name="look">Farben und Text der App</string>
+    <string name="language">Sprache</string>
+    <string name="language_phone">Wie das Handy</string>
+    <string name="look_raspberry">Himbeere</string>
+    <string name="look_blueberry">Heidelbeere</string>
+    <string name="look_kiwi">Kiwi</string>
+    <string name="look_mango">Mango</string>
+    <string name="look_blackcurrant">Schwarze Johannisbeere</string>
+    <string name="look_liquorice">Lakritz</string>
+    <string name="look_wallpaper">Aus deinem Hintergrundbild</string>
+    <string name="night">Hell oder dunkel</string>
+    <string name="night_phone">Wie das Handy</string>
+    <string name="night_light">Immer hell</string>
+    <string name="night_dark">Immer dunkel</string>
+    <string name="black">Richtig schwarz</string>
+    <string name="black_more">Wenn es dunkel ist. Spart Strom auf OLED-Bildschirmen</string>
+    <string name="interface_size">Textgröße der App</string>
+    <string name="percent">%d %%</string>
+    <string name="text_size">Textgröße im Terminal</string>
+    <string name="volume_keys">Lautstärketasten ändern die Textgröße</string>
+    <string name="volume_keys_more">Solange ein Terminal offen ist</string>
+    <string name="screen_on">Bildschirm anlassen</string>
+    <string name="screen_on_more">Solange ein Terminal offen ist</string>
+    <string name="come_back">Von selbst neu verbinden</string>
+    <string name="come_back_more">Wenn die Verbindung abreißt, zum Beispiel zwischen WLAN und Mobilfunk</string>
+    <string name="terminal_colors">Farben des Terminals</string>
+    <string name="colors_more">Für Terminals, die du ab jetzt öffnest</string>
+    <string name="bell">Terminalglocke</string>
+    <string name="bell_more">Wenn ein Programm auf dem Server klingelt</string>
+    <string name="bell_off">Nichts passiert</string>
+    <string name="bell_vibrate">Vibrieren</string>
+    <string name="bell_notify">Benachrichtigung, wenn ich dieses Terminal nicht ansehe</string>
+    <string name="bell_rings">Etwas hat geklingelt</string>
+    <string name="margin">Rand um das Terminal</string>
+    <string name="margin_more">Wenn eine Schutzfolie oder Hülle die Kanten verdeckt</string>
+    <string name="guests">Andere Apps</string>
+    <string name="guests_page">Was andere Apps gemacht haben</string>
+    <string name="guests_page_more">Apps können darum bitten, sich über SmoothieSSH bei deinen Servern anzumelden</string>
+    <string name="colors_smoothie">Smoothie</string>
+    <string name="colors_black">Schwarz</string>
+    <string name="colors_paper">Papier</string>
+    <string name="about_more">Frei und quelloffen. SSH und das Terminal kommen aus den Bibliotheken von ConnectBot.</string>
+
+    <!-- App lock -->
+    <string name="lock">App-Sperre</string>
+    <string name="lock_app">App sperren</string>
+    <string name="lock_off">Nie</string>
+    <string name="lock_at_once">Sobald ich sie verlasse</string>
+    <string name="lock_minute">Nach einer Minute in anderen Apps</string>
+    <string name="lock_minutes">Nach 5 Minuten in anderen Apps</string>
+    <string name="lock_long">Nach einer halben Stunde in anderen Apps</string>
+    <string name="lock_more">Sie öffnet sich mit Fingerabdruck, Gesicht oder der PIN deines Handys. Verbindungen bleiben währenddessen offen</string>
+    <string name="lock_open">Dein Handy hat keine Bildschirmsperre mehr, darum ist auch SmoothieSSH nicht gesperrt</string>
+    <string name="lock_who">Bist du es?</string>
+    <string name="lock_who_more">Das ändert die App-Sperre von SmoothieSSH</string>
+    <string name="lock_missing">Dein Handy hat keine Bildschirmsperre</string>
+    <string name="lock_missing_more">SmoothieSSH benutzt dieselbe wie das Handy. Richte dort zuerst eine PIN, ein Muster oder ein Passwort ein.</string>
+    <string name="lock_missing_set">Einrichten</string>
+    <string name="lock_title">SmoothieSSH entsperren</string>
+    <string name="locked">SmoothieSSH ist gesperrt</string>
+    <string name="unlock">Entsperren</string>
+
+    <!-- Backup -->
+    <string name="backup">Sicherung</string>
+    <string name="backup_make">Sicherung erstellen</string>
+    <string name="backup_never">Es gibt noch keine</string>
+    <string name="backup_last">Die letzte: %s</string>
+    <string name="backup_restore">Sicherung zurückholen</string>
+    <string name="backup_restore_more">Auf einem neuen Handy, oder wenn etwas verloren ging</string>
+    <string name="backup_how">Eine Datei mit allen deinen Servern und ihren Passwörtern, deinen Schlüsseln, Gruppen, Fingerabdrücken und Einstellungen. Du bestimmst, wohin sie kommt. Am besten woanders hin als auf dieses Handy.</string>
+    <string name="backup_password_how">Sie wird mit diesem Passwort verschlossen, und ohne das kann niemand die Datei öffnen. Es lässt sich nicht zurücksetzen. Ein paar Wörter sind besser als ein kurzes, und schreib es dir irgendwo auf.</string>
+    <string name="backup_password">Passwort für die Sicherung</string>
+    <string name="backup_password_again">Noch einmal</string>
+    <string name="backup_password_short">Mindestens %d Zeichen</string>
+    <string name="backup_password_differs">Das ist nicht dasselbe</string>
+    <string name="backup_save">Sicherung speichern</string>
+    <string name="backup_locking">Wird verschlossen…</string>
+    <string name="backup_done">Deine Sicherung ist gespeichert</string>
+    <string name="backup_done_more">%s\n\nSie ist im age-Format. Auf einem Computer öffnet sie auch „age -d“.</string>
+    <string name="backup_who">Bist du es?</string>
+    <string name="backup_who_more">Die Sicherung enthält alle deine Passwörter und Schlüssel</string>
+    <string name="backup_choose">Datei auswählen</string>
+    <string name="backup_choose_more">Der Name endet normalerweise auf .age</string>
+    <string name="backup_open">Öffnen</string>
+    <string name="backup_opening">Wird geöffnet…</string>
+    <string name="backup_from">Sicherung vom %s</string>
+    <string name="backup_wrong">Das ist nicht das Passwort dieser Sicherung</string>
+    <string name="backup_bring">Alles zurückholen</string>
+    <string name="backup_nothing_new">Alles darin ist schon hier</string>
+    <string name="backup_add">Hinzufügen, was hier fehlt</string>
+    <string name="backup_add_more">Neu: %s. Was du auf diesem Handy hast, bleibt, wie es ist.</string>
+    <string name="backup_details">Server in Gruppen, Fingerabdrücke</string>
+    <string name="backup_replace">Hier alles ersetzen</string>
+    <string name="backup_replace_more">Was jetzt auf diesem Handy ist, wird gelöscht, auch Schlüssel, die nicht in der Sicherung sind. Du bekommst genau das, was in der Sicherung ist, mit ihren Einstellungen.</string>
+    <string name="backup_replace_sure">Alles ersetzen?</string>
+    <string name="backup_brought">Alles ist wieder da</string>
+    <string name="backup_again">Android hat SmoothieSSH geschlossen, bevor es fertig war. Bitte mach es noch einmal.</string>
+    <string name="backup_unknown">Das ist keine Sicherung von SmoothieSSH</string>
+    <string name="backup_newer">Diese Sicherung kommt von einem neueren SmoothieSSH. Aktualisiere dieses hier zuerst.</string>
+    <string name="backup_damaged">Diese Sicherung ist beschädigt. In der Datei fehlt etwas, oder sie wurde verändert.</string>
+    <string name="backup_memory">Dieses Handy hat dafür nicht genug Speicher</string>
+    <string name="backup_not_written">Die Datei kam nicht so an, wie sie abgeschickt wurde. Versuch einen anderen Ort.</string>
+    <plurals name="count_servers">
+        <item quantity="one">%d Server</item>
+        <item quantity="other">%d Server</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d Schlüssel</item>
+        <item quantity="other">%d Schlüssel</item>
+    </plurals>
+    <plurals name="count_groups">
+        <item quantity="one">%d Gruppe</item>
+        <item quantity="other">%d Gruppen</item>
+    </plurals>
+
+    <!-- Other apps -->
+    <string name="guests_how">Eine andere App kann die Namen, Adressen und Gruppen deiner Server sehen, wenn du das in Android erlaubst. Sie bekommt nie einen Benutzernamen, ein Passwort oder einen Schlüssel. Wenn sie sich irgendwo anmelden will, wirst du gefragt, und alles, was sie dort macht, wird hier aufgeschrieben.</string>
+    <string name="guests_none">Noch nichts</string>
+    <string name="guest_now">Gerade bei %s angemeldet</string>
+    <string name="guest_logged_in">%1$s hat sich bei %2$s angemeldet</string>
+    <string name="guest_refused">%1$s wurde nicht zu %2$s gelassen</string>
+    <string name="guest_ran">%1$s hat auf %2$s einen Befehl ausgeführt</string>
+    <string name="door_question">Darf sich %1$s bei %2$s anmelden?</string>
+    <string name="door_question_more">Die App kann dort als %s jeden Befehl ausführen, solange sie verbunden ist. Was sie gemacht hat, findest du in den Einstellungen unter „Andere Apps“.</string>
+    <string name="door_always">Für diese App nicht mehr fragen, bis SmoothieSSH geschlossen wird</string>
+    <string name="door_yes">Reinlassen</string>
+    <string name="door_no">Nein</string>
+    <string name="permission_read">deine Server in SmoothieSSH zu sehen</string>
+    <string name="permission_read_more">Namen, Adressen und Gruppen. Keine Benutzernamen, Passwörter oder Schlüssel.</string>
+    <string name="permission_open">sich über SmoothieSSH bei deinen Servern anzumelden</string>
+    <string name="permission_open_more">Und dort Befehle auszuführen. SmoothieSSH fragt vorher.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Offene Verbindungen</string>
+    <string name="notification_title">Verbunden</string>
+    <plurals name="disconnect_all">
+        <item quantity="one">Trennen</item>
+        <item quantity="other">Alle trennen</item>
+    </plurals>
+
+    <!-- What can go wrong -->
+    <string name="problem_other">Das hat nicht geklappt: %s</string>
+    <string name="problem_unknown_host">Es gibt keinen Server mit dieser Adresse. Ist sie richtig geschrieben, und ist dein Handy online?</string>
+    <string name="problem_no_route">Dein Handy kann diesen Server nicht erreichen. Ist er an, und ist dein Handy im richtigen Netz?</string>
+    <string name="problem_no_answer">Der Server antwortet nicht. Ist er an, und ist dein Handy im richtigen Netz?</string>
+    <string name="problem_refused">Der Server ist da, aber auf diesem Port läuft kein SSH</string>
+    <string name="problem_lost">Die Verbindung ist weg</string>
+    <string name="problem_not_trusted">Nicht verbunden, weil der Schlüssel des Servers nicht akzeptiert wurde</string>
+    <string name="problem_nothing_in_common">Der Server kennt nur alte Verfahren, die nicht mehr sicher sind: %s</string>
+    <string name="problem_cancelled">Nicht verbunden</string>
+    <string name="problem_wrong_password">Drei falsche Passwörter. Schau besser nach, welches es ist.</string>
+    <string name="problem_wants_key">Dieser Server nimmt nur Schlüssel, keine Passwörter. Wähle einen Schlüssel für ihn aus.</string>
+    <string name="problem_key_refused">Der Server akzeptiert diesen Schlüssel nicht. Steht sein öffentlicher Teil dort in ~/.ssh/authorized_keys?</string>
+    <string name="problem_key_unreadable">Dieser Schlüssel lässt sich nicht lesen</string>
+    <string name="problem_no_terminal">Der Server öffnet kein weiteres Terminal</string>
+    <string name="problem_no_sftp">Dieser Server hat keine Dateiübertragung (SFTP)</string>
+    <string name="problem_not_allowed">Das darfst du auf dem Server nicht</string>
+    <string name="problem_not_there">Das ist nicht mehr da</string>
+    <string name="problem_server_refused">Der Server hat das abgelehnt, ohne zu sagen, warum</string>
+    <string name="problem_exists">Etwas mit dem Namen %s gibt es schon</string>
+    <string name="problem_phone_file">Die Datei auf dem Handy lässt sich nicht öffnen</string>
+    <string name="problem_phone_full">Auf dem Handy ist nicht genug Platz</string>
+</resources>
