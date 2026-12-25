@@ -50,8 +50,19 @@ Nothing goes anywhere except to your servers. Passwords and keys are encrypted w
 APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/smoothiessh/releases). It needs Android 8 or newer. If you want updates without checking that page, [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you:
 
 [<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FEugeniusz-Gienek%2Fsmoothiessh)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9)
 
-All of them are signed with the same key. To check one with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy this:
+There's also an F-Droid repository with the same APKs, for F-Droid and the other apps that read F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9), or add it in the app under Settings → Repositories:
+
+```
+https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9
+```
+
+It gets a new version a bit after the release is out, when all the tests on the emulated phones are through.
+
+## Checking the APK
+
+All releases are signed with the same key. To check one with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy this:
 
 ```
 io.github.eugeniusz_gienek.smoothiessh
