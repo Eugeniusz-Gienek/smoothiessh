@@ -15,6 +15,14 @@ class Settings(context: Context) {
     private val file: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val all = mutableListOf<Setting<*>>()
 
+    /** Texts of the app itself, 1 is as usual */
+    var interfaceSize by saved("interface size", 1f, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
+
+    /** Black instead of nearly black, whenever it's dark */
+    var black by saved("black", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    private var lookName by saved("look", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+    private var nightName by saved("night", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
     /** Of the terminal, in sp */
     var textSize by saved("text size", 12f, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
     var volumeKeys by saved("volume keys", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
@@ -35,6 +43,14 @@ class Settings(context: Context) {
 
     /** When the last backup was made, or 0. Of this phone, so it isn't part of one */
     var lastBackup by Setting("last backup", 0L, SharedPreferences::getLong, SharedPreferences.Editor::putLong)
+
+    var look: Look
+        get() = Look.entries.find { it.name == lookName } ?: Look.RASPBERRY
+        set(value) { lookName = value.name }
+
+    var night: Night
+        get() = Night.entries.find { it.name == nightName } ?: Night.PHONE
+        set(value) { nightName = value.name }
 
     var colors: Colors
         get() = Colors.entries.find { it.name == colorsName } ?: Colors.SMOOTHIE
@@ -60,6 +76,7 @@ class Settings(context: Context) {
         all.forEach { it.take(json) }
         textSize = textSize.coerceIn(SMALLEST, BIGGEST)
         margin = margin.coerceIn(0, WIDEST_MARGIN)
+        interfaceSize = interfaceSize.coerceIn(SMALLEST_INTERFACE, BIGGEST_INTERFACE)
     }
 
     /** One that's part of a backup */
@@ -108,11 +125,22 @@ class Settings(context: Context) {
         const val SMALLEST = 6f
         const val BIGGEST = 30f
         const val WIDEST_MARGIN = 32
+        const val SMALLEST_INTERFACE = 0.8f
+        const val BIGGEST_INTERFACE = 1.4f
 
         /** The first one is what it really is. The others are for servers that don't know it, or want something simpler */
         val TERMINALS = listOf("xterm-256color", "xterm-color", "xterm", "linux", "vt100")
     }
 }
+
+/** Colours of the app itself. The terminal has its own, see [Colors] */
+enum class Look(val label: Int) {
+    RASPBERRY(R.string.look_raspberry), BLUEBERRY(R.string.look_blueberry), KIWI(R.string.look_kiwi), MANGO(R.string.look_mango),
+    BLACKCURRANT(R.string.look_blackcurrant), LIQUORICE(R.string.look_liquorice), WALLPAPER(R.string.look_wallpaper),
+}
+
+/** When it's dark */
+enum class Night(val label: Int) { PHONE(R.string.night_phone), LIGHT(R.string.night_light), DARK(R.string.night_dark) }
 
 /** What happens when a program on the server rings */
 enum class Bell(val label: Int) { OFF(R.string.bell_off), VIBRATE(R.string.bell_vibrate), NOTIFY(R.string.bell_notify) }

@@ -71,6 +71,10 @@ class ServerTest {
             app.settings.group = ""
             app.settings.margin = 0
             app.settings.lastBackup = 0
+            app.settings.look = Look.RASPBERRY
+            app.settings.night = Night.PHONE
+            app.settings.black = false
+            app.settings.interfaceSize = 1f
             app.settings.textSize = 12f
             app.settings.bell = Bell.OFF
             app.settings.terminal = Settings.TERMINALS.first()
@@ -97,11 +101,14 @@ class ServerTest {
 
     private fun <T> now(what: suspend () -> T): T = runBlocking { withTimeout(60_000) { what() } }
 
+    @Suppress("DEPRECATION")
+    private val webp = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+
     private fun picture(name: String) {
         Thread.sleep(1000)
         val folder = File(app.getExternalFilesDir(null), "pictures").apply { mkdirs() }
         instrumentation.uiAutomation.takeScreenshot()?.let { picture ->
-            File(folder, "$name.webp").outputStream().use { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 70, it) }
+            File(folder, "$name.webp").outputStream().use { picture.compress(webp, 70, it) }
         }
     }
 
@@ -114,10 +121,16 @@ class ServerTest {
     private fun see(what: BySelector, text: String, seconds: Int): UiObject2 {
         repeat(seconds / 4) {
             device.wait(Until.findObject(what), 4_000)?.let { return it }
-            // It remembers what was there and doesn't always notice a change
-            if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+            lookAgain()
         }
         throw AssertionError("Not on the screen: $text")
+    }
+
+    /** It remembers what was on the screen and doesn't always notice a change */
+    private fun lookAgain() {
+        val eyes = instrumentation.uiAutomation
+        // Before Android 14, that's a side effect of this
+        if (Build.VERSION.SDK_INT >= 34) eyes.clearCache() else eyes.serviceInfo = eyes.serviceInfo
     }
 
     private fun tap(text: String) {
@@ -193,10 +206,23 @@ class ServerTest {
         device.waitForIdle()
     }
 
+    /** Further down on the page, if there's more of it */
+    private fun down(pages: Float) {
+        Thread.sleep(300)
+        lookAgain()
+        // Some rows scroll sideways
+        steady { device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() }?.scroll(Direction.DOWN, pages) }
+        device.waitForIdle()
+    }
+
     /** What Android asks */
     private fun allow(times: Int) = repeat(times) {
-        device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 8_000)?.click()
-        Thread.sleep(1000)
+        for (attempt in 1..8) {
+            lookAgain()
+            val button = device.wait(Until.findObject(By.text(Pattern.compile("allow", Pattern.CASE_INSENSITIVE))), 1_000) ?: continue
+            if (runCatching { button.click() }.isSuccess) break
+        }
+        Thread.sleep(1500)
     }
 
     private fun clipboard(): String? {
@@ -287,16 +313,22 @@ class ServerTest {
         assertFalse(device.hasObject(By.text(".hidden")))
         picture("07-files")
         tap("photo.jpg")
-        see("Save to Downloads")
+        see("Save to another folder…")
         picture("08-what-to-do")
-        tap("Save to Downloads")
-        see("On your phone: photo.jpg")
-        picture("09-downloaded")
-        val transfer = connection.transfers.list.value.single()
-        val uri = now { transfer.result.await() }.single()
-        val saved = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-        assertArrayEquals(content(connection, "/home/tester/site/conf/photo.jpg"), saved)
-        app.contentResolver.delete(uri, null, null)
+        if (Build.VERSION.SDK_INT >= 29) {
+            tap("Save to Downloads")
+            see("On your phone: photo.jpg")
+            picture("09-downloaded")
+            val transfer = connection.transfers.list.value.single()
+            val uri = now { transfer.result.await() }.single()
+            val saved = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            assertArrayEquals(content(connection, "/home/tester/site/conf/photo.jpg"), saved)
+            app.contentResolver.delete(uri, null, null)
+        } else {
+            // It would need a permission for that
+            assertFalse(device.hasObject(By.text("Save to Downloads")))
+            device.pressBack()
+        }
 
         // Into a folder, and up again on the way there
         tap("backup")
@@ -403,11 +435,13 @@ class ServerTest {
         val connection = connect(host())
         now { connection.run("rm -rf ~/tree; mkdir -p ~/tree/a/b ~/tree/ż; echo 1 > ~/tree/1; echo 2 > ~/tree/a/b/2; echo 3 > ~/tree/ż/3; ln -s .. ~/tree/a/up") }
         val tree = now { connection.files.look("/home/tester/tree") }!!
-        val transfer = connection.transfers.download(listOf(tree), DownloadFolder(app))
-        val uris = now { transfer.result.await() }
-        assertEquals(emptyList<String>(), transfer.state.value.problems.map { "${it.first}: ${it.second.text(app)}" })
-        assertEquals(setOf("1\n", "2\n", "3\n"), uris.map { uri -> app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) } }.toSet())
-        uris.forEach { app.contentResolver.delete(it, null, null) }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val transfer = connection.transfers.download(listOf(tree), DownloadFolder(app))
+            val uris = now { transfer.result.await() }
+            assertEquals(emptyList<String>(), transfer.state.value.problems.map { "${it.first}: ${it.second.text(app)}" })
+            assertEquals(setOf("1\n", "2\n", "3\n"), uris.map { uri -> app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) } }.toSet())
+            uris.forEach { app.contentResolver.delete(it, null, null) }
+        }
         now { connection.files.rename("/home/tester/tree/1", "/home/tester/tree/one") }
         now { connection.files.newFolder("/home/tester/tree/new") }
         assertEquals(setOf("a", "one", "ż", "new"), now { connection.files.list("/home/tester/tree") }.map { it.name }.toSet())
@@ -501,7 +535,7 @@ class ServerTest {
         tapIcon("Back")
         tapIcon("More")
         tap("Settings")
-        see("Colours of the terminal")
+        see("Colours and text of the app")
         picture("17-settings")
         device.executeShellCommand("cmd uimode night yes")
         picture("18-settings-at-night")
@@ -709,9 +743,9 @@ class ServerTest {
         tap("Add a server")
         enter("Address", "me@192.168.0.9")
         device.pressBack()
-        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 2f)
+        down(2f)
         tap("More options")
-        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 2f)
+        down(2f)
         see("As in the settings (xterm-256color)")
         picture("33-more-options")
         tap("Terminal type")
@@ -873,9 +907,10 @@ class ServerTest {
 
         tapIcon("More")
         tap("Settings")
+        down(0.8f)
         see("Terminal bell")
         picture("39-settings")
-        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+        down(5f)
         tap("What other apps did")
         see("Visitor wasn't let in to Kitchen")
         picture("40-what-other-apps-did")
@@ -906,7 +941,7 @@ class ServerTest {
         try {
             tapIcon("More")
             tap("Settings")
-            device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+            down(5f)
             see("There's none yet")
             tap("Make a backup")
             see("2 servers, 1 key, 2 groups")
@@ -914,6 +949,11 @@ class ServerTest {
             enter("Once more", secret)
             device.pressBack()
             picture("41-backup")
+            // What did arrive there?
+            repeat(2) { steady { device.findObjects(By.desc("Show what's typed"))[it].click() } }
+            Thread.sleep(500)
+            lookAgain()
+            assertEquals(listOf(secret, secret), steady { device.findObjects(By.clazz("android.widget.EditText")).sortedBy { it.visibleBounds.top }.map { it.text } })
             tap("Save the backup")
             seePart("all your passwords and keys")
             picture("42-is-it-you")
@@ -969,7 +1009,7 @@ class ServerTest {
         }
         tapIcon("More")
         tap("Settings")
-        device.findObject(By.scrollable(true)).scroll(Direction.DOWN, 5f)
+        down(5f)
         tap("Bring back a backup")
         tap("Choose the file")
         see(By.textStartsWith("smoothiessh-"), "the file", 20).click()
@@ -983,5 +1023,73 @@ class ServerTest {
         assertEquals(setOf("Zażółć box", "Router", "New one"), now { app.store.ready() }.hosts.map { it.title }.toSet())
         assertEquals(saved.groups, now { app.store.ready() }.groups)
         // The computer has a look at it, too, see .github/test-on-phone.sh
+    }
+
+    @Test
+    fun s_look() {
+        val key = now { Keys.create(app, "My phone") }
+        main {
+            app.store.put(key)
+            app.store.add(
+                mapOf(
+                    host { it.copy(id = "kitchen", name = "Kitchen") } to listOf("Home"),
+                    Host(name = "Media box", address = "192.168.0.11", user = "root", key = key.id) to listOf("Home"),
+                    Host(name = "Website", address = "www.example.org", user = "me") to listOf("Internet"),
+                ),
+            )
+        }
+        see("Website")
+        tapIcon("More")
+        tap("Settings")
+        steady { icon("Blueberry").click() }
+        wait("another look") { app.settings.look == Look.BLUEBERRY }
+        see("Blueberry")
+        picture("46-look")
+        tap("Light or dark")
+        tap("Always dark")
+        tap("Pure black")
+        wait("the night") { app.settings.night == Night.DARK && app.settings.black }
+        picture("47-look-at-night")
+        // The slider, one step from where it is
+        steady { icon("Text size of the app").visibleBounds }.let { device.click(it.left + it.width() * 9 / 10, it.centerY()) }
+        wait("bigger text") { app.settings.interfaceSize > 1.2f }
+        picture("48-big-text")
+        tapIcon("Back")
+        see("Website")
+        picture("49-big-and-black")
+
+        // Every one of them, by day and by night
+        main { app.settings.black = false; app.settings.interfaceSize = 1f }
+        for (look in Look.entries) {
+            for (night in listOf(Night.LIGHT, Night.DARK)) {
+                main {
+                    app.settings.look = look
+                    app.settings.night = night
+                }
+                picture("5${look.ordinal}-${look.name.lowercase()}-${night.name.lowercase()}")
+            }
+        }
+        main {
+            app.settings.look = Look.KIWI
+            app.settings.night = Night.PHONE
+        }
+        // The terminal has its own size. Only what's around it changes
+        val connection = connect(app.store.host("kitchen")!!)
+        tap("Kitchen")
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        Thread.sleep(1500)
+        val before = connection.tab.value!!.emulator.dimensions
+        main { app.settings.interfaceSize = 1.4f }
+        picture("60-terminal-and-big-text")
+        assertEquals(before, connection.tab.value!!.emulator.dimensions)
+        // And it's all in a backup
+        val saved = app.settings.json()
+        main {
+            app.settings.look = Look.MANGO
+            app.settings.interfaceSize = 0.8f
+            app.settings.take(saved)
+        }
+        assertEquals(Look.KIWI, app.settings.look)
+        assertEquals(1.4f, app.settings.interfaceSize)
     }
 }

@@ -18,6 +18,7 @@ I've used JuiceSSH for years and it did its job, but nobody works on it any more
 - A long press is the right mouse button: paste, copy, select
 - Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
 - Some servers want another terminal type (`linux`, `vt100` and so on), so you can choose one for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
+- It comes in raspberry, blueberry, kiwi, mango, blackcurrant, liquorice or the colours of your wallpaper, light, dark or really black, and the text can be bigger or smaller
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
 - [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
 - If the connection breaks, one tap brings it back, and what was in the terminal is still there to read
@@ -57,7 +58,7 @@ After that `backup.json` has all your passwords and keys in it for everyone to r
 
 ## Building
 
-`./gradlew assembleDebug`, or open the folder in Android Studio. It needs Android 8 or newer.
+`./gradlew assembleDebug`, or open the folder in Android Studio. It needs Android 8 or newer, and every change is tested on Android 8 and 16.
 
 ## Licence
 

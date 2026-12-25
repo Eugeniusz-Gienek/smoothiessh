@@ -15,6 +15,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,12 +28,18 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class PretendedSessions {
     private static final String LIBRARY = "com.sonelli.juicessh.pluginlibrary.";
-    private static final Map<String, String> USERS = Map.of("r1", "anna", "r2", "filip", "r3", "olek");
+    private static final Map<String, String> USERS = new HashMap<>();
     /** The key of the session, and the server */
     private static final Map<Integer, String[]> OPEN = new ConcurrentHashMap<>();
     private static volatile String announced;
     private static volatile boolean wasSlow;
     private static int count = 40;
+
+    static {
+        USERS.put("r1", "anna");
+        USERS.put("r2", "filip");
+        USERS.put("r3", "olek");
+    }
 
     private static String[] session(int id, String key) {
         String[] session = OPEN.get(id);

@@ -1,0 +1,3 @@
+- Colours for the app: six of our own, or the ones of your wallpaper
+- Light, dark or pure black, no matter what the phone does
+- Text size of the app

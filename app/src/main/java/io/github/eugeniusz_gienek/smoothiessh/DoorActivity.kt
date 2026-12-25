@@ -40,7 +40,7 @@ class DoorActivity : ComponentActivity() {
         // Nobody can put something over the buttons, so that one doesn't see what they really are
         window.decorView.filterTouchesWhenObscured = true
         setContent {
-            SmoothieTheme {
+            SmoothieTheme(window = false) {
                 DoorPage(
                     who, packageName, host, connection,
                     no = {

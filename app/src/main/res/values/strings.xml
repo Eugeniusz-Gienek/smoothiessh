@@ -251,6 +251,22 @@
 
     <!-- Settings -->
     <string name="settings">Settings</string>
+    <string name="look">Colours and text of the app</string>
+    <string name="look_raspberry">Raspberry</string>
+    <string name="look_blueberry">Blueberry</string>
+    <string name="look_kiwi">Kiwi</string>
+    <string name="look_mango">Mango</string>
+    <string name="look_blackcurrant">Blackcurrant</string>
+    <string name="look_liquorice">Liquorice</string>
+    <string name="look_wallpaper">From your wallpaper</string>
+    <string name="night">Light or dark</string>
+    <string name="night_phone">Like the phone</string>
+    <string name="night_light">Always light</string>
+    <string name="night_dark">Always dark</string>
+    <string name="black">Pure black</string>
+    <string name="black_more">When it\'s dark. Saves power on OLED screens</string>
+    <string name="interface_size">Text size of the app</string>
+    <string name="percent">%d %%</string>
     <string name="text_size">Text size in the terminal</string>
     <string name="volume_keys">Volume keys change the text size</string>
     <string name="volume_keys_more">While a terminal is open</string>

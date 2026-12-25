@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+import android.os.Build
 import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.CancellationException
@@ -376,6 +377,8 @@ class Connection(val app: App, host: Host, private val quiet: Boolean = false) {
                 }
                 // Servers have several keys. The kind that's known already comes first, or it would look like another one
                 hostKeyAlgorithms = knownFirst(hostKeyAlgorithms, known.map { it.type }.toSet())
+                // Android 8 doesn't know this one yet. The library offers it anyway, and then nothing works with it
+                if (Build.VERSION.SDK_INT < 28) encryptionAlgorithms = encryptionAlgorithms.split(',').filterNot { it.startsWith("chacha20") }.joinToString(",")
                 // Some smaller servers don't have the newer ones
                 macAlgorithms = "$macAlgorithms,hmac-sha2-256,hmac-sha2-512"
                 autoDisconnectOnLastChannelClose = false

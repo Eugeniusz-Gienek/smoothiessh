@@ -127,5 +127,6 @@ fun somethingInFront(): Boolean {
             inFront = true
         }
     }
-    return inFront
+    // At once, and not only after the effect: on older phones the keyboard is gone by then
+    return inFront || (before && !focused)
 }

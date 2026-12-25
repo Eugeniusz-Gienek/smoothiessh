@@ -2,16 +2,22 @@ package io.github.eugeniusz_gienek.smoothiessh.ui
 
 import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +43,9 @@ import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
+import io.github.eugeniusz_gienek.smoothiessh.Look
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
+import io.github.eugeniusz_gienek.smoothiessh.Night
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Settings
 import kotlin.math.roundToInt
@@ -41,7 +53,22 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settings), go::back) { inside ->
     val settings = app.settings
+    // For those who hear the page and don't see it
+    val names = listOf(R.string.interface_size, R.string.text_size, R.string.margin).associateWith { stringResource(it) }
+    fun Modifier.named(id: Int) = padding(horizontal = 20.dp).semantics { contentDescription = names.getValue(id) }
     Column(Modifier.padding(inside).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Title(stringResource(R.string.look))
+        Fruits(settings)
+        Pick(stringResource(R.string.night), Night.entries, settings.night, { stringResource(it.label) }) { settings.night = it }
+        OnOff(stringResource(R.string.black), stringResource(R.string.black_more), settings.black) { settings.black = it }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.interface_size), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.percent, (settings.interfaceSize * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(
+            settings.interfaceSize, { settings.interfaceSize = (it * 20).roundToInt() / 20f }, Modifier.named(R.string.interface_size),
+            valueRange = Settings.SMALLEST_INTERFACE..Settings.BIGGEST_INTERFACE, steps = 11,
+        )
         Title(stringResource(R.string.text_size))
         Text(
             "me@server:~$ ls",
@@ -49,7 +76,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
             color = Color(settings.colors.text), fontFamily = FontFamily.Monospace, fontSize = settings.textSize.sp, lineHeight = (settings.textSize * 1.3f).sp, maxLines = 1,
         )
         Slider(
-            settings.textSize, { settings.textSize = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 20.dp),
+            settings.textSize, { settings.textSize = it.roundToInt().toFloat() }, Modifier.named(R.string.text_size),
             valueRange = Settings.SMALLEST..Settings.BIGGEST, steps = (Settings.BIGGEST - Settings.SMALLEST).toInt() - 1,
         )
         OnOff(stringResource(R.string.volume_keys), stringResource(R.string.volume_keys_more), settings.volumeKeys) { settings.volumeKeys = it }
@@ -67,7 +94,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
             Text(stringResource(R.string.margin_more), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
-            settings.margin.toFloat(), { settings.margin = it.roundToInt() }, Modifier.padding(horizontal = 20.dp).testTag("margin"),
+            settings.margin.toFloat(), { settings.margin = it.roundToInt() }, Modifier.named(R.string.margin),
             valueRange = 0f..Settings.WIDEST_MARGIN.toFloat(), steps = Settings.WIDEST_MARGIN / 4 - 1,
         )
         Title(stringResource(R.string.terminal_colors), stringResource(R.string.colors_more))
@@ -92,6 +119,31 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         Line(stringResource(R.string.guests_page), stringResource(R.string.guests_page_more), Modifier.clickable { go.go(Page.GUESTS) })
         Title(stringResource(R.string.about, BuildConfig.VERSION_NAME), stringResource(R.string.about_more))
     }
+}
+
+/** The colours, each as a slice of what it looks like right now */
+@Composable
+private fun Fruits(settings: Settings) = Column {
+    Row(Modifier.fillMaxWidth().selectableGroup().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        for (look in Look.entries) {
+            if (look == Look.WALLPAPER && !wallpaperWorks) continue
+            val colors = colors(look)
+            val name = stringResource(look.label)
+            val chosen = settings.look == look
+            Box(
+                Modifier.size(56.dp).clip(CircleShape).selectable(chosen, role = Role.RadioButton) { settings.look = look }.semantics { contentDescription = name }.padding(6.dp)
+                    .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier).padding(5.dp),
+                Alignment.Center,
+            ) {
+                Canvas(Modifier.fillMaxSize().clip(CircleShape)) {
+                    drawRect(colors.primary)
+                    drawRect(colors.primaryContainer, Offset(0f, size.height / 2), Size(size.width / 2, size.height / 2))
+                    drawRect(colors.tertiary, Offset(size.width / 2, size.height / 2), Size(size.width / 2, size.height / 2))
+                }
+            }
+        }
+    }
+    Text(stringResource(settings.look.label), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

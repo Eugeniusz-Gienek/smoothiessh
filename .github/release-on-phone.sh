@@ -68,7 +68,7 @@ adb shell am force-stop $app
 adb shell am start -W -n $app/.MainActivity
 tap "More"
 tap "Settings"
-for i in 1 2 3; do adb shell input swipe 500 1700 500 400 200; done; sleep 1
+for i in 1 2 3 4 5; do adb shell input swipe 500 1700 500 400 200; done; sleep 1
 tap "Make a backup"
 tap "Password for the backup"
 adb shell input text "release%swords%s7"
