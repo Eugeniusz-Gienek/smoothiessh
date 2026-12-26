@@ -4,6 +4,8 @@
         <item name="android:windowBackground">@color/window</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Before Android 10, the handles of a selection in the editor can only have this one -->
+        <item name="android:colorAccent">#FFA6254F</item>
     </style>
 
     <!-- Something small in front of another app -->

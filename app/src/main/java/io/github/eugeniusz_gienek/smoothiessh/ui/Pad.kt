@@ -5,11 +5,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.Layout
+import android.text.Selection
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.CharacterStyle
@@ -72,8 +75,12 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         // Nothing should "correct" a config
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         imeOptions = EditorInfo.IME_FLAG_NO_ENTER_ACTION or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        // != stays two signs, one can be in the middle of them
-        fontFeatureSettings = "'liga' 0, 'calt' 0"
+        // What a long text doesn't need, and what takes time
+        breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+        hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+        textDirection = TEXT_DIRECTION_LTR
+        // Every line has the same height, whatever letters are in it
+        if (Build.VERSION.SDK_INT >= 28) isFallbackLineSpacing = false
         setLineSpacing(0f, 1.15f)
         filters = arrayOf(InputFilter { source, from, to, there, start, end -> typed(source, from, to, there, start, end) })
         setEditableFactory(object : Editable.Factory() {
@@ -87,9 +94,12 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         if (ready) return
         rows.reset(paper.text)
         tabs()
-        ready = true
         margins()
+        // It would begin at the top again
+        val (from, to) = Selection.getSelectionStart(paper.text) to Selection.getSelectionEnd(paper.text)
         setText(paper.text, BufferType.EDITABLE)
+        if (from >= 0 && to >= 0) Selection.setSelection(paper.text, from, to)
+        ready = true
         // As long as nobody touches it, it's only to be read
         still = true
         restore = paper.top
@@ -155,7 +165,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     /** Returns what should be there instead, or null if it's fine */
     private fun typed(source: CharSequence, from: Int, to: Int, there: Spanned, start: Int, end: Int): CharSequence? {
-        if (locked) return there.subSequence(start, end)
+        if (paper.locked || paper.part != null) return there.subSequence(start, end)
         // The next line begins below this one
         if (to - from == 1 && source[from] == '\n') {
             var line = start
@@ -220,7 +230,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         val layout = layout ?: return
         val line = layout.getLineForOffset(from.coerceIn(0, text.length))
         val (top, bottom) = layout.getLineTop(line) to layout.getLineBottom(line)
-        val room = height - paddingTop - paddingBottom
+        val room = height
         val y = if (top < scrollY || bottom > scrollY + room) (top - room / 3).coerceIn(0, lowest()) else scrollY
         var x = scrollX
         if (nowrap) {
@@ -324,7 +334,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     private fun margins() {
         gutter = if (numbers) (numberPaint.measureText("0".repeat(digits())) + 14 * density).roundToInt() else 0
         val side = (8 * density).roundToInt()
-        setPadding(gutter + side, 0, side, (24 * density).roundToInt())
+        setPadding(gutter + side, 0, side, 0)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -488,7 +498,10 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         }
     }
 
-    private fun lowest() = maxOf(0, (layout?.height ?: 0) + paddingTop + paddingBottom - height)
+    /** How far it goes down. The last line doesn't have to be at the very edge */
+    override fun onMeasure(a: Int, b: Int) { val t = android.os.SystemClock.uptimeMillis(); super.onMeasure(a, b); val d = android.os.SystemClock.uptimeMillis() - t; if (d > 30) android.util.Log.i("SmoothieSSHTest", "MEASURE $d ms ${length()}") }
+
+    private fun lowest(): Int = (layout?.height ?: 0).let { if (it > height) it - height + (48 * density).toInt() else 0 }
 
     private fun rightmost(): Int {
         if (!nowrap) return 0

@@ -84,6 +84,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -104,6 +105,7 @@ import io.github.eugeniusz_gienek.smoothiessh.Paper
 import io.github.eugeniusz_gienek.smoothiessh.Paths
 import io.github.eugeniusz_gienek.smoothiessh.Phone
 import io.github.eugeniusz_gienek.smoothiessh.R
+import io.github.eugeniusz_gienek.smoothiessh.Said
 import io.github.eugeniusz_gienek.smoothiessh.Syntax
 import io.github.eugeniusz_gienek.smoothiessh.nextSpot
 import io.github.eugeniusz_gienek.smoothiessh.said
@@ -146,7 +148,7 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
     val settings = app.settings
     val connections by app.connections.list.collectAsStateWithLifecycle()
     val connection = connections.find { it.host.id == paper.server }
-    val connected by remember(connection) { connection?.state ?: flowOf(null) }.collectAsStateWithLifecycle(connection?.state?.value)
+    val connected by remember(connection) { connection?.state ?: flowOf(null) }.collectAsStateWithLifecycle(null)
     val question by remember(connection) { connection?.question ?: flowOf(null) }.collectAsStateWithLifecycle(null)
     val ready = paper.state == Paper.State.Ready
     val reachable = remember(connection, connected) { paper.reachable }
@@ -162,7 +164,7 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
     // It's closed as soon as it's saved
     var leaving by remember { mutableStateOf(false) }
 
-    fun say(text: Int, vararg args: Any) = Toast.makeText(context, context.getString(text, *args), Toast.LENGTH_SHORT).show()
+    fun say(text: Int, vararg args: Any) = Toast.makeText(context, Said(text, *args).text(context), Toast.LENGTH_SHORT).show()
 
     fun leave() {
         app.desk.close(paper)
@@ -454,6 +456,7 @@ private fun PadKeys(pad: Pad) = Row(Modifier.fillMaxWidth().background(MaterialT
 @Composable
 private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val focus = remember { FocusRequester() }
 
     fun go(to: Int) {
@@ -516,7 +519,7 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
                 TextButton({
                     val count = search.spots.size
                     paper.replaceAll(search.spots, search.what.length, search.with)
-                    Toast.makeText(context, context.resources.getQuantityString(R.plurals.replaced, count, count), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getQuantityString(R.plurals.replaced, count, count), Toast.LENGTH_SHORT).show()
                 }, enabled = some) { Text(stringResource(R.string.replace_all)) }
             }
         }

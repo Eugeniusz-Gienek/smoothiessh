@@ -521,7 +521,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
 
     companion object {
         /** More than that would make a phone slow */
-        const val BIGGEST = 2_000_000
+        const val BIGGEST = 1_000_000
 
         /** And how much of a bigger one is shown at once */
         const val PART = 512 * 1024

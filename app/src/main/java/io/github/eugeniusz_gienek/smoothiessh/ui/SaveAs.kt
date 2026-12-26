@@ -111,7 +111,7 @@ fun SaveAs(paper: Paper, no: () -> Unit, yes: (String) -> Unit) {
                 Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
-                    name, { name = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.file_name)) }, singleLine = true,
+                    name, { name = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.file_called)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions { finish() },
                 )

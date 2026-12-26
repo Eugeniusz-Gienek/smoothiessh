@@ -11,13 +11,12 @@ class Rows {
     fun reset(text: CharSequence) {
         size = 1
         starts[0] = 0
-        val part = CharArray(8192)
         var from = 0
         while (from < text.length) {
-            val to = minOf(text.length, from + part.size)
-            if (text is android.text.GetChars) text.getChars(from, to, part, 0) else for (i in from until to) part[i - from] = text[i]
-            for (i in 0 until to - from) if (part[i] == '\n') add(from + i + 1)
-            from = to
+            // Going through a text that can be changed takes longer, letter by letter
+            val part = text.substring(from, minOf(text.length, from + 8192))
+            for (i in part.indices) if (part[i] == '\n') add(from + i + 1)
+            from += part.length
         }
     }
 

@@ -2,6 +2,8 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import android.os.SystemClock
 import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -62,12 +64,29 @@ class EditorTest : OnPhone() {
 
     private fun put(at: Int) = pad().let { pad -> main { pad.setSelection(at) } }
 
+    /** With the speed of a finger, however busy the phone is */
+    private fun swipe(pad: Pad, x: Float, y: Float) = main {
+        val begin = SystemClock.uptimeMillis() - 200
+        val (fromX, fromY) = (if (x < 0) pad.width - 50f else 200f) to (if (y < 0) pad.height - 50f else 200f)
+        for (i in 0..10) {
+            val action = when (i) { 0 -> MotionEvent.ACTION_DOWN; 10 -> MotionEvent.ACTION_UP; else -> MotionEvent.ACTION_MOVE }
+            val part = minOf(i, 9) / 9f
+            MotionEvent.obtain(begin, begin + i * 12, action, fromX + x * part, fromY + y * part, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }.let {
+                pad.dispatchTouchEvent(it)
+                it.recycle()
+            }
+        }
+    }
+
     private fun paper() = app.desk.papers.single()
 
     private fun ready() = wait("the text") { app.desk.papers.singleOrNull()?.state == Paper.State.Ready }
 
+    /** A new folder for this test, with these files */
+    private fun prepare(connection: Connection, commands: String = "true") = run(connection, "rm -rf edit; mkdir edit; cd edit; $commands")
+
     /** From the list of servers to a file in this folder */
-    private fun files(connection: Connection, folder: String) {
+    private fun files(connection: Connection, folder: String = "/home/tester/edit") {
         tap(connection.host.title)
         tapIcon("Files")
         wait("the files") { connection.browser.folder != null && !connection.browser.loading }
@@ -88,9 +107,10 @@ class EditorTest : OnPhone() {
     @Test
     fun a_aConfig() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        now { connection.files.write("/home/tester/nginx.conf", false, nginx.toByteArray().inputStream()) { } }
-        run(connection, "chmod 640 nginx.conf; ln -s nginx.conf link.conf")
-        files(connection, "/home/tester")
+        prepare(connection)
+        now { connection.files.write("/home/tester/edit/nginx.conf", false, nginx.toByteArray().inputStream()) { } }
+        run(connection, "cd edit; chmod 640 nginx.conf; ln -s nginx.conf link.conf")
+        files(connection)
         tap("link.conf")
         picture("90-open-in-the-editor")
         tap("Open in the editor")
@@ -118,9 +138,9 @@ class EditorTest : OnPhone() {
         assertTrue(paper().text.contains("\n\tlisten 80;\n\tlisten 443 ssl;\n\tserver_name"))
         see("• nginx.conf")
         save()
-        assertEquals(nginx.replace("80;\n", "80;\n\tlisten 443 ssl;\n"), text(connection, "/home/tester/nginx.conf"))
-        assertEquals("640 tester", run(connection, "stat -c '%a %U' nginx.conf"))
-        assertEquals("nginx.conf", run(connection, "readlink link.conf"))
+        assertEquals(nginx.replace("80;\n", "80;\n\tlisten 443 ssl;\n"), text(connection, "/home/tester/edit/nginx.conf"))
+        assertEquals("640 tester", run(connection, "stat -c '%a %U' edit/nginx.conf"))
+        assertEquals("nginx.conf", run(connection, "readlink edit/link.conf"))
         see("nginx.conf")
 
         // Back to what it was, and forward again
@@ -164,20 +184,21 @@ class EditorTest : OnPhone() {
         tap("Discard changes")
         see("link.conf")
         assertEquals(0, app.desk.papers.size)
-        assertTrue(text(connection, "/home/tester/nginx.conf").startsWith("# The"))
+        assertTrue(text(connection, "/home/tester/edit/nginx.conf").startsWith("# The"))
     }
 
     @Test
     fun b_findAndReplace() {
         val connection = connect(host { it.copy(name = "Kitchen") })
         val lines = (1..3000).joinToString("") { "line $it # Server\n" }
-        now { connection.files.write("/home/tester/long.conf", false, lines.toByteArray().inputStream()) { } }
-        files(connection, "/home/tester")
+        prepare(connection)
+        now { connection.files.write("/home/tester/edit/long.conf", false, lines.toByteArray().inputStream()) { } }
+        files(connection)
         open("long.conf")
         ready()
         val pad = pad()
         // One swipe goes a long way
-        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 6)
+        swipe(pad, 0f, -900f)
         Thread.sleep(2500)
         assertTrue("${pad.scrollY}", pad.scrollY > pad.height)
         picture("95-long-text")
@@ -222,8 +243,8 @@ class EditorTest : OnPhone() {
     @Test
     fun c_anotherName() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "mkdir -p site; echo 'a = 1' > config1.txt; echo old > site/there.txt")
-        files(connection, "/home/tester")
+        prepare(connection, "mkdir site; echo 'a = 1' > config1.txt; echo old > site/there.txt")
+        files(connection)
         open("config1.txt")
         ready()
         write("b = 2\n")
@@ -233,9 +254,9 @@ class EditorTest : OnPhone() {
         name("config2.txt")
         picture("97-save-as")
         tap("Save")
-        wait("the other file") { runCatching { text(connection, "/home/tester/config2.txt") }.getOrNull() == "b = 2\na = 1\n" }
-        assertEquals("a = 1\n", text(connection, "/home/tester/config1.txt"))
-        wait("the new name") { paper().path == "/home/tester/config2.txt" && !paper().changed }
+        wait("the other file") { runCatching { text(connection, "/home/tester/edit/config2.txt") }.getOrNull() == "b = 2\na = 1\n" }
+        assertEquals("a = 1\n", text(connection, "/home/tester/edit/config1.txt"))
+        wait("the new name") { paper().path == "/home/tester/edit/config2.txt" && !paper().changed }
         see("config2.txt")
 
         // In another folder, where there's one with this name already
@@ -247,17 +268,17 @@ class EditorTest : OnPhone() {
         tap("Save")
         see("There's already a file there.txt")
         picture("98-already-there")
-        assertEquals("old\n", text(connection, "/home/tester/site/there.txt"))
+        assertEquals("old\n", text(connection, "/home/tester/edit/site/there.txt"))
         tap("Another name")
         see("config2.txt")
         name("new.txt")
         tap("site")
         see("there.txt")
         tap("Save")
-        wait("the new file") { paper().path == "/home/tester/site/new.txt" && !paper().changed }
-        assertEquals("b = 2\nc = 3\na = 1\n", text(connection, "/home/tester/site/new.txt"))
-        assertEquals("old\n", text(connection, "/home/tester/site/there.txt"))
-        assertEquals("b = 2\na = 1\n", text(connection, "/home/tester/config2.txt"))
+        wait("the new file") { paper().path == "/home/tester/edit/site/new.txt" && !paper().changed }
+        assertEquals("b = 2\nc = 3\na = 1\n", text(connection, "/home/tester/edit/site/new.txt"))
+        assertEquals("old\n", text(connection, "/home/tester/edit/site/there.txt"))
+        assertEquals("b = 2\na = 1\n", text(connection, "/home/tester/edit/config2.txt"))
         tapIcon("Back")
         // The list knows about it
         see("config2.txt")
@@ -272,37 +293,37 @@ class EditorTest : OnPhone() {
     @Test
     fun d_somebodyElseChangesIt() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "echo one > shared.txt")
-        files(connection, "/home/tester")
+        prepare(connection, "echo one > shared.txt")
+        files(connection)
         open("shared.txt")
         ready()
         write("mine ")
-        run(connection, "echo somebody else was here > shared.txt")
+        run(connection, "echo somebody else was here > edit/shared.txt")
         save()
         see("shared.txt was changed on the server")
         picture("99-changed-on-the-server")
-        assertEquals("somebody else was here\n", text(connection, "/home/tester/shared.txt"))
+        assertEquals("somebody else was here\n", text(connection, "/home/tester/edit/shared.txt"))
         tap("Cancel")
         assertTrue(paper().changed)
         save()
         tap("Overwrite it")
         wait("saving") { !paper().changed }
-        assertEquals("mine one\n", text(connection, "/home/tester/shared.txt"))
+        assertEquals("mine one\n", text(connection, "/home/tester/edit/shared.txt"))
         // It knows what it has written itself
         write("really ")
         save()
         assertNull(paper().obstacle)
-        assertEquals("mine really one\n", text(connection, "/home/tester/shared.txt"))
+        assertEquals("mine really one\n", text(connection, "/home/tester/edit/shared.txt"))
 
-        run(connection, "rm shared.txt")
+        run(connection, "rm edit/shared.txt")
         write("again ")
         save()
         see("shared.txt isn't on the server any more")
         tap("Create it again")
         wait("saving") { !paper().changed }
-        assertEquals("mine really again one\n", text(connection, "/home/tester/shared.txt"))
+        assertEquals("mine really again one\n", text(connection, "/home/tester/edit/shared.txt"))
         // And what's there now instead of the own changes
-        run(connection, "echo new > shared.txt")
+        run(connection, "echo new > edit/shared.txt")
         write("x")
         tapIcon("More")
         tap("Load it from the server again")
@@ -314,9 +335,8 @@ class EditorTest : OnPhone() {
     @Test
     fun e_filesOfRoot() {
         val connection = connect(host { it.copy(name = "Kitchen", user = "berta") })
-        run(connect(host { it.copy(id = "helper", name = "Helper") }), "echo 'Port 22' | sudo tee /etc/kitchen.conf; echo 'key = 1' | sudo install -m 600 /dev/stdin /etc/kitchen.key")
-        files(connection, "/etc")
-        goTo("kitchen.conf")
+        run(connect(host { it.copy(id = "helper", name = "Helper") }), "sudo mkdir -p /etc/kitchen; echo 'Port 22' | sudo tee /etc/kitchen/kitchen.conf; echo 'key = 1' | sudo install -m 600 /dev/stdin /etc/kitchen/kitchen.key")
+        files(connection, "/etc/kitchen")
         open("kitchen.conf")
         ready()
         write("# mine\n")
@@ -326,8 +346,8 @@ class EditorTest : OnPhone() {
         tap("Save with sudo")
         wait("root") { !paper().changed }
         assertTrue(paper().root)
-        assertEquals("# mine\nPort 22\n", text(connection, "/etc/kitchen.conf"))
-        assertEquals("root 644", run(connection, "stat -c '%U %a' /etc/kitchen.conf"))
+        assertEquals("# mine\nPort 22\n", text(connection, "/etc/kitchen/kitchen.conf"))
+        assertEquals("root 644", run(connection, "stat -c '%U %a' /etc/kitchen/kitchen.conf"))
         seePart("root · Kitchen")
         // The file manager itself isn't root because of that
         assertFalse((connection.files as ServerFiles).root)
@@ -339,8 +359,8 @@ class EditorTest : OnPhone() {
         picture("101-as-root")
         write("# x\n")
         save()
-        assertEquals("root 600", run(connection, "stat -c '%U %a' /etc/kitchen.key"))
-        assertEquals("# x\nkey = 1\n", String(content(connection, now { connection.files(true) }, "/etc/kitchen.key")))
+        assertEquals("root 600", run(connection, "stat -c '%U %a' /etc/kitchen/kitchen.key"))
+        assertEquals("# x\nkey = 1\n", String(content(connection, now { connection.files(true) }, "/etc/kitchen/kitchen.key")))
     }
 
     private fun content(connection: Connection, files: Files, path: String): ByteArray {
@@ -352,8 +372,8 @@ class EditorTest : OnPhone() {
     fun f_theConnectionBreaks() {
         main { app.settings.reconnect = false }
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "echo one > lost.txt")
-        files(connection, "/home/tester")
+        prepare(connection, "echo one > lost.txt")
+        files(connection)
         open("lost.txt")
         ready()
         write("before ")
@@ -373,7 +393,7 @@ class EditorTest : OnPhone() {
         main { connection.connect() }
         wait("the connection") { connection.state.value is Connection.State.Connected }
         wait("saving") { !paper().changed }
-        assertEquals("before after later one\n", text(connection, "/home/tester/lost.txt"))
+        assertEquals("before after later one\n", text(connection, "/home/tester/edit/lost.txt"))
         wait("no copy") { !place(paper()).exists() }
         // Again, but this time with a button in the editor
         now { connection.run("sudo pkill -f 'sshd.*tester' &") }
@@ -388,8 +408,8 @@ class EditorTest : OnPhone() {
     @Test
     fun g_notYet() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "echo one > wait.txt")
-        files(connection, "/home/tester")
+        prepare(connection, "echo one > wait.txt")
+        files(connection)
         open("wait.txt")
         ready()
         write("not yet ")
@@ -398,7 +418,7 @@ class EditorTest : OnPhone() {
         see("wait.txt has changes that aren't saved on the server yet")
         seePart("Not saved yet · ")
         picture("104-changes-wait")
-        assertEquals("one\n", text(connection, "/home/tester/wait.txt"))
+        assertEquals("one\n", text(connection, "/home/tester/edit/wait.txt"))
         // Android could end the app now. The next one only has what's on the phone
         wait("the copy") { place(paper()).exists() }
         val desk = Desk(app)
@@ -407,7 +427,7 @@ class EditorTest : OnPhone() {
         main { again.wake() }
         wait("the text") { again.state == Paper.State.Ready }
         assertEquals("not yet one\n", again.text.toString())
-        assertEquals("/home/tester/wait.txt", again.path)
+        assertEquals("/home/tester/edit/wait.txt", again.path)
         assertFalse(again.canUndo)
 
         // Without a connection, from the list of servers
@@ -422,7 +442,7 @@ class EditorTest : OnPhone() {
         seePart("These are your changes from")
         save()
         wait("saving") { !paper().changed }
-        assertEquals("not yet one\n", text(app.connections.find(connection.host.id)!!, "/home/tester/wait.txt"))
+        assertEquals("not yet one\n", text(app.connections.find(connection.host.id)!!, "/home/tester/edit/wait.txt"))
         tapIcon("Back")
         see("Add a server")
         assertEquals(0, app.desk.papers.size)
@@ -433,8 +453,9 @@ class EditorTest : OnPhone() {
         val connection = connect(host { it.copy(name = "Kitchen", letters = "ISO-8859-2") })
         val old = "# żółty\r\nname = łąka\r\n"
         val latin = Charset.forName("ISO-8859-2")
-        now { connection.files.write("/home/tester/old.ini", false, old.toByteArray(latin).inputStream()) { } }
-        files(connection, "/home/tester")
+        prepare(connection)
+        now { connection.files.write("/home/tester/edit/old.ini", false, old.toByteArray(latin).inputStream()) { } }
+        files(connection)
         open("old.ini")
         ready()
         assertEquals("# żółty\nname = łąka\n", paper().text.toString())
@@ -442,26 +463,27 @@ class EditorTest : OnPhone() {
         see("ISO-8859-2")
         write("# ćma\n")
         save()
-        assertArrayEquals(("# ćma\r\n" + old).toByteArray(latin), content(connection, "/home/tester/old.ini"))
+        assertArrayEquals(("# ćma\r\n" + old).toByteArray(latin), content(connection, "/home/tester/edit/old.ini"))
         write("# їжак\n")
         save()
         see("Some letters don't exist in ISO-8859-2")
         picture("106-other-letters")
         tap("Save as UTF-8")
         wait("saving") { !paper().changed }
-        assertEquals("# ćma\r\n# їжак\r\n$old", text(connection, "/home/tester/old.ini"))
+        assertEquals("# ćma\r\n# їжак\r\n$old", text(connection, "/home/tester/edit/old.ini"))
     }
 
     @Test
     fun i_bigOnes() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "yes 'location /api { # the \"api\" is here' | head -c 1950000 > big.conf; head -c 400000 /dev/zero | tr '\\0' x > wide.txt; seq 1 4000000 > huge.log; head -c 5000 /bin/ls > program")
-        files(connection, "/home/tester")
+        prepare(connection, "yes 'location /api { # the \"api\" is here' | head -c 990000 > big.conf; head -c 200000 /dev/zero | tr '\\0' x > wide.txt; seq 1 4000000 > huge.log; head -c 5000 /bin/ls > program")
+        files(connection)
         for (name in listOf("big.conf", "wide.txt")) {
             val begin = SystemClock.uptimeMillis()
             open(name)
             ready()
             val pad = pad()
+            main { }
             Log.i("SmoothieSSHTest", "$name is there after ${SystemClock.uptimeMillis() - begin} ms, ${paper().text.length} letters")
             val times = List(20) {
                 Thread.sleep(150)
@@ -508,8 +530,9 @@ class EditorTest : OnPhone() {
     fun j_itsOwnLook() {
         val connection = connect(host { it.copy(name = "Kitchen") })
         val compose = "# My services\nservices:\n  web:\n    image: \"nginx:1.27\"  # the page\n    ports:\n      - \"80:80\"\n    restart: always\n    environment:\n      DEBUG: false\n      WORKERS: 4\n      A_VERY_LONG_NAME_FOR_SOMETHING: https://example.com/a/very/long/address/that/does/not/fit\n"
-        now { connection.files.write("/home/tester/docker-compose.yml", false, compose.toByteArray().inputStream()) { } }
-        files(connection, "/home/tester")
+        prepare(connection)
+        now { connection.files.write("/home/tester/edit/docker-compose.yml", false, compose.toByteArray().inputStream()) { } }
+        files(connection)
         open("docker-compose.yml")
         ready()
         Thread.sleep(500)
@@ -539,7 +562,7 @@ class EditorTest : OnPhone() {
         picture("115-dark")
         // Sideways, and it stays there
         val pad = pad()
-        device.swipe(device.displayWidth * 4 / 5, 900, device.displayWidth / 5, 900, 12)
+        swipe(pad, -600f, 0f)
         Thread.sleep(1500)
         assertTrue("${pad.scrollX}", pad.scrollX > 50)
         picture("116-sideways")
@@ -547,12 +570,12 @@ class EditorTest : OnPhone() {
         picture("117-dos")
         // Read only
         tapIcon("More")
-        tap("Read only")
+        readOnly()
         write("x")
         assertEquals(compose, paper().text.toString())
         // When the phone is turned, everything is still there
         tapIcon("More")
-        tap("Read only")
+        readOnly()
         write("# mine\n")
         device.setOrientationLeft()
         try {
@@ -569,11 +592,18 @@ class EditorTest : OnPhone() {
         Thread.sleep(2000)
     }
 
+    /** Not what's at the bottom, that's only to know it */
+    private fun readOnly() {
+        see("Look of the editor")
+        steady { device.findObjects(By.text("Read only")).minBy { it.visibleBounds.top }.click() }
+        device.waitForIdle()
+    }
+
     @Test
     fun k_aNewOne() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "rm -rf new; mkdir new")
-        files(connection, "/home/tester/new")
+        prepare(connection)
+        files(connection)
         tapIcon("Upload files")
         tap("New text file")
         enter("Name of the file", "hello.sh")
@@ -583,7 +613,7 @@ class EditorTest : OnPhone() {
         write("#!/bin/sh\necho hello\n")
         save()
         wait("saving") { !paper().changed }
-        assertEquals("hello", run(connection, "sh new/hello.sh"))
+        assertEquals("hello", run(connection, "sh edit/hello.sh"))
         tapIcon("Back")
         see("hello.sh")
         // And one of the phone's own terminal
@@ -605,8 +635,8 @@ class EditorTest : OnPhone() {
     @Test
     fun l_noAppForThat() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        run(connection, "echo 'a = 1' > thing.conf; head -c 3000 /dev/urandom > thing.xyz")
-        files(connection, "/home/tester")
+        prepare(connection, "echo 'a = 1' > thing.conf; head -c 3000 /dev/urandom > thing.xyz")
+        files(connection)
         tap("thing.xyz")
         tap("Open in another app")
         see("There's no app for this kind of file")
