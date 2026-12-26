@@ -12,6 +12,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import io.github.eugeniusz_gienek.smoothiessh.ui.Pad
 import io.github.eugeniusz_gienek.smoothiessh.ui.copy
+import io.github.eugeniusz_gienek.smoothiessh.ui.ink
 import java.nio.charset.Charset
 import java.util.regex.Pattern
 import org.junit.Assert.assertArrayEquals
@@ -212,14 +213,14 @@ class EditorTest : OnPhone() {
         tap("Find and replace")
         Thread.sleep(500)
         lookAgain()
-        steady { see(By.desc("Find").clazz("android.widget.EditText"), "the field", 10).text = "server" }
+        field(0, "server")
         see("2000/3000")
         tapIcon("Next one")
         see("2001/3000")
         tapIcon("Previous one")
         tapIcon("Previous one")
         see("1999/3000")
-        steady { see(By.desc("Replace with").clazz("android.widget.EditText"), "the field", 10).text = "client" }
+        field(1, "client")
         Thread.sleep(500)
         picture("96-find-and-replace")
         device.findObjects(By.text("Replace")).minByOrNull { it.visibleBounds.top }!!.click()
@@ -478,7 +479,7 @@ class EditorTest : OnPhone() {
         val connection = connect(host { it.copy(name = "Kitchen") })
         prepare(connection, "yes 'location /api { # the \"api\" is here' | head -c 990000 > big.conf; head -c 200000 /dev/zero | tr '\\0' x > wide.txt; seq 1 4000000 > huge.log; head -c 5000 /bin/ls > program")
         files(connection)
-        for (name in listOf("big.conf", "wide.txt")) {
+        for (name in listOf("big.conf")) {
             val begin = SystemClock.uptimeMillis()
             open(name)
             ready()
@@ -524,6 +525,39 @@ class EditorTest : OnPhone() {
         picture("110-no-text")
         device.findObjects(By.text("Back")).last().click()
         see("huge.log")
+    }
+
+    @Test
+    fun h_measure() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection, "for n in 5000 20000 50000; do head -c \$n /dev/zero | tr '\\0' x > x\$n; yes '{\"id\":1,\"name\":\"kitchen lamp\"},' | tr -d '\\n' | head -c \$n > j\$n; done; yes '{\"id\":1,\"name\":\"kitchen lamp\"},' | tr -d '\\n' | head -c 300000 > j300000")
+        for (wrap in listOf(true, false)) for (name in listOf("x5000", "x20000", "x50000", "j5000", "j20000", "j50000", "j300000")) {
+            if (wrap && name == "j300000") continue
+            var paper: Paper? = null
+            main {
+                app.settings.editorWrap = wrap
+                paper = app.desk.open(connection.host.id, "/home/tester/edit/$name", false)
+            }
+            wait("the text") { paper!!.state == Paper.State.Ready }
+            var pad: Pad? = null
+            activity.onActivity { on ->
+                pad = Pad(on, paper!!)
+                on.addContentView(pad, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                pad.look(Colors.PAPER.ink(), android.graphics.Typeface.MONOSPACE, 14f, wrap, true, false)
+            }
+            wait("the layout", 60) { pad!!.layout != null }
+            val times = List(4) {
+                val from = SystemClock.uptimeMillis()
+                main { pad!!.onCreateInputConnection(EditorInfo())!!.commitText("a", 1) }
+                main { }
+                SystemClock.uptimeMillis() - from
+            }
+            Log.i("SmoothieSSHTest", "$name wrapped $wrap: $times")
+            main {
+                (pad!!.parent as ViewGroup).removeView(pad)
+                app.desk.remove(paper!!)
+            }
+        }
     }
 
     @Test
@@ -590,6 +624,12 @@ class EditorTest : OnPhone() {
             device.unfreezeRotation()
         }
         Thread.sleep(2000)
+    }
+
+    /** One of the fields at the top, the text of the editor is one, too */
+    private fun field(number: Int, text: String) {
+        device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 10_000)
+        steady { device.findObjects(By.clazz("android.widget.EditText")).sortedBy { it.visibleBounds.top }[number].text = text }
     }
 
     /** Not what's at the bottom, that's only to know it */

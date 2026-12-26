@@ -33,8 +33,11 @@ interface Made {
     fun discard()
 }
 
+/** The type of a file nobody knows more about */
+const val UNKNOWN = "application/octet-stream"
+
 fun typeOf(name: String): String =
-    MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+    MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: UNKNOWN
 
 /** Not for a picture or a song. All the others could be one, only what's in it can tell */
 fun couldBeText(name: String): Boolean {
@@ -51,7 +54,7 @@ private val NO_TEXT = setOf(
 /** Of a copy for another app. Android knows only a few endings, but a config is a text, whatever it's called */
 fun Context.typeOf(copy: Uri): String {
     val type = typeOf(copy.lastPathSegment.orEmpty())
-    if (type != "application/octet-stream") return type
+    if (type != UNKNOWN) return type
     val begin = ByteArray(4096)
     val got = contentResolver.openInputStream(copy)?.use { it.read(begin) } ?: 0
     return if (got > 0 && Writing.looksLikeText(begin.copyOf(got))) "text/plain" else type

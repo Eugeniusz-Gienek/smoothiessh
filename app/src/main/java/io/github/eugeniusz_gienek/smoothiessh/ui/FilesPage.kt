@@ -99,6 +99,7 @@ import io.github.eugeniusz_gienek.smoothiessh.RemoteFile
 import io.github.eugeniusz_gienek.smoothiessh.SharedCopies
 import io.github.eugeniusz_gienek.smoothiessh.Transfer
 import io.github.eugeniusz_gienek.smoothiessh.Transfers
+import io.github.eugeniusz_gienek.smoothiessh.UNKNOWN
 import io.github.eugeniusz_gienek.smoothiessh.couldBeText
 import io.github.eugeniusz_gienek.smoothiessh.nameAndSize
 import io.github.eugeniusz_gienek.smoothiessh.typeOf
@@ -127,7 +128,7 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
     var newFolder by remember { mutableStateOf(false) }
     var newFile by remember { mutableStateOf(false) }
     // One no other app can open
-    var unknown by remember { mutableStateOf<RemoteFile?>(null) }
+    var unknown by remember { mutableStateOf<Pair<RemoteFile, Boolean>?>(null) }
     var adding by remember { mutableStateOf(false) }
     var conflict by remember { mutableStateOf<Conflict?>(null) }
     // What the file picker is asked for. The answer comes later
@@ -177,7 +178,8 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
             val uris = runCatching { transfer.result.await() }.getOrDefault(emptyList())
             if (uris.isNotEmpty()) {
                 connection.transfers.forget(transfer)
-                if (!context.give(uris, open, withContext(Dispatchers.IO) { context.typeOf(uris[0]) }) && open) unknown = files[0]
+                val type = withContext(Dispatchers.IO) { context.typeOf(uris[0]) }
+                if (!context.give(uris, open, type) && open) unknown = files[0] to (type != UNKNOWN && couldBeText(files[0].name))
             }
         }
     }
@@ -341,8 +343,7 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
             if (there?.folder == true) browser.go(there.path) else edit(Paths.join(folder, new), fresh = there == null)
         }
     }
-    unknown?.let { file ->
-        val text = couldBeText(file.name)
+    unknown?.let { (file, text) ->
         Choice(stringResource(R.string.no_app), stringResource(if (text) R.string.no_app_text else R.string.no_app_more), { unknown = null }) { answer ->
             if (text) answer(stringResource(R.string.open_editor)) { edit(file.path) }
             answer(stringResource(R.string.send)) { give(listOf(file), false) }

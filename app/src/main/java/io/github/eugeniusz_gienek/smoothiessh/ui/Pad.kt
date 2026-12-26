@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.text.LineBreaker
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.text.Editable
@@ -76,7 +75,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         imeOptions = EditorInfo.IME_FLAG_NO_ENTER_ACTION or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         // What a long text doesn't need, and what takes time
-        breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+        breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
         hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
         textDirection = TEXT_DIRECTION_LTR
         // Every line has the same height, whatever letters are in it
@@ -91,7 +90,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     /** After everything is set up, so the text is only measured once */
     private fun begin() {
-        if (ready) return
+        if (ready) return; android.util.Log.i("SmoothieSSHTest", "PHASE pad")
         rows.reset(paper.text)
         tabs()
         margins()
@@ -103,7 +102,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         // As long as nobody touches it, it's only to be read
         still = true
         restore = paper.top
-        tell()
+        tell(); android.util.Log.i("SmoothieSSHTest", "PHASE pad done")
     }
 
     fun look(ink: Ink, face: Typeface, size: Float, wrap: Boolean, numbers: Boolean, locked: Boolean) {
@@ -165,6 +164,8 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     /** Returns what should be there instead, or null if it's fine */
     private fun typed(source: CharSequence, from: Int, to: Int, there: Spanned, start: Int, end: Int): CharSequence? {
+        // Android also asks about what's there from the beginning
+        if (!ready) return null
         if (paper.locked || paper.part != null) return there.subSequence(start, end)
         // The next line begins below this one
         if (to - from == 1 && source[from] == '\n') {

@@ -215,7 +215,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
     fun load(end: Boolean? = null, asRoot: Boolean = root) {
         loading?.cancel()
         loading = app.scope.launch {
-            state = State.Loading(0, null)
+            state = State.Loading(0, null); Log.i("SmoothieSSHTest", "PHASE begin")
             try {
                 val files = files(asRoot)
                 val about = files.look(path)
@@ -225,14 +225,14 @@ class Paper(private val app: App, private val place: File, val server: String, p
                     return@launch
                 }
                 val (data, whole) = if (end == null) all(files, about) to 0L else part(files, end)
-                val usual = connection?.host?.letters ?: app.settings.letters
+                Log.i("SmoothieSSHTest", "PHASE got"); val usual = connection?.host?.letters ?: app.settings.letters
                 val read = withContext(Dispatchers.Default) { Writing.read(data, usual) }
                 root = asRoot
                 if (read == null) {
                     state = State.Strange
                     return@launch
                 }
-                put(read.first)
+                Log.i("SmoothieSSHTest", "PHASE read"); put(read.first); Log.i("SmoothieSSHTest", "PHASE put")
                 writing = read.second
                 part = end?.let { Part(it, whole) }
                 time = about?.time ?: 0
