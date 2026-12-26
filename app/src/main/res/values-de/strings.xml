@@ -303,7 +303,10 @@
     <string name="sort_name">Nach Namen</string>
     <string name="sort_date">Neueste zuerst</string>
     <string name="sort_size">Größte zuerst</string>
-    <string name="open">Öffnen</string>
+    <string name="open_editor">Im Editor öffnen</string>
+    <string name="open_app">In einer anderen App öffnen</string>
+    <string name="new_file">Neue Textdatei</string>
+    <string name="file_called">Name der Datei</string>
     <string name="send">An eine App senden</string>
     <string name="save_downloads">In Downloads speichern</string>
     <string name="save_elsewhere">In einem anderen Ordner speichern…</string>
@@ -324,6 +327,8 @@
     <string name="folder_link">Link zu einem Ordner</string>
     <string name="file_link">Link, %s</string>
     <string name="no_app">Für diese Art von Datei gibt es keine App</string>
+    <string name="no_app_text">Aber SmoothieSSH hat einen eigenen Editor, der sie öffnen kann.</string>
+    <string name="no_app_more">Wenn du eine App installierst, die sie öffnen kann, wird sie beim nächsten Mal hier angeboten. Bis dahin kannst du die Datei an eine andere App senden oder auf dem Handy speichern.</string>
     <string name="already_there">Schon da</string>
     <plurals name="already_there_more">
         <item quantity="one">Diese Datei ist schon in dem Ordner:</item>
@@ -336,6 +341,89 @@
         <item quantity="other">Deine %d Dateien in diesen Ordner legen?</item>
     </plurals>
     <string name="put_here">Hier ablegen</string>
+
+    <!-- Editor -->
+    <string name="editor">Editor</string>
+    <string name="undo">Rückgängig</string>
+    <string name="redo">Wiederholen</string>
+    <string name="find">Suchen</string>
+    <string name="find_next">Nächste Stelle</string>
+    <string name="find_before">Vorherige Stelle</string>
+    <string name="find_replace">Suchen und ersetzen</string>
+    <string name="replace_with">Ersetzen durch</string>
+    <string name="replace_all">Alle</string>
+    <plurals name="replaced">
+        <item quantity="one">Einmal ersetzt</item>
+        <item quantity="other">%d-mal ersetzt</item>
+    </plurals>
+    <string name="exactly">Groß und klein unterscheiden</string>
+    <string name="go_to_line">Gehe zu Zeile</string>
+    <string name="line_number">Zeile, 1 bis %d</string>
+    <string name="place">Zeile %1$d, Spalte %2$d</string>
+    <string name="read_only">Nur lesen</string>
+    <string name="save_as">Speichern unter…</string>
+    <string name="save_copy">Kopie auf diesem Handy speichern</string>
+    <string name="editor_saved">Gespeichert</string>
+    <string name="editor_copied">Auf deinem Handy ist jetzt eine Kopie</string>
+    <string name="read_again">Noch mal vom Server laden</string>
+    <string name="read_again_more">Was du geändert hast, ist dann weg.</string>
+    <string name="discard">Änderungen verwerfen</string>
+    <string name="close_title">%s speichern?</string>
+    <string name="close_more">Du hast etwas geändert. Wenn du noch nicht fertig bist, können deine Änderungen auf diesem Handy warten, und die Datei auf dem Server bleibt, wie sie ist.</string>
+    <string name="keep_later">Noch nicht, hier behalten</string>
+    <string name="go_on">Weiter</string>
+    <string name="show">Zeigen</string>
+    <string name="unsaved_one">%s hat Änderungen, die noch nicht auf dem Server gespeichert sind</string>
+    <plurals name="unsaved">
+        <item quantity="one">%d Datei hat Änderungen, die noch nicht auf dem Server gespeichert sind</item>
+        <item quantity="other">%d Dateien haben Änderungen, die noch nicht auf dem Server gespeichert sind</item>
+    </plurals>
+    <string name="unsaved_mark">Noch nicht gespeichert · %s</string>
+    <string name="changes_from">Das sind deine Änderungen vom %s. Sie sind noch nicht auf dem Server gespeichert.</string>
+    <string name="offline">Gerade gibt es keine Verbindung</string>
+    <string name="offline_changed">Gerade gibt es keine Verbindung. Du kannst weiterschreiben, alles bleibt auf diesem Handy erhalten.</string>
+    <string name="saved_later">Wird gespeichert, sobald die Verbindung wieder da ist</string>
+    <string name="no_server_any_more">Der Server dazu ist nicht mehr in deiner Liste</string>
+    <string name="open_sudo">Mit sudo öffnen</string>
+    <string name="save_sudo">Mit sudo speichern</string>
+    <string name="too_big">Zu groß zum Bearbeiten</string>
+    <string name="too_big_more">Sie hat %s. Hier kannst du dir einen Teil davon ansehen, oder du öffnest sie im Terminal mit less oder nano.</string>
+    <string name="show_end">Das Ende zeigen</string>
+    <string name="show_begin">Den Anfang zeigen</string>
+    <string name="part_end">Nur die letzten %1$s von %2$s, zum Lesen</string>
+    <string name="part_begin">Nur die ersten %1$s von %2$s, zum Lesen</string>
+    <string name="no_text">Das ist kein Text</string>
+    <string name="no_text_more">Es könnte ein Programm sein, ein Bild oder etwas Gepacktes. Vielleicht kann es eine andere App öffnen.</string>
+    <string name="way_changed">%s wurde auf dem Server geändert</string>
+    <string name="way_changed_more">Jemand oder etwas hat die Datei geändert, seit du sie geöffnet hast. Wenn du sie überschreibst, sind diese Änderungen weg.</string>
+    <string name="overwrite">Überschreiben</string>
+    <string name="way_gone">%s ist nicht mehr auf dem Server</string>
+    <string name="way_gone_more">Jemand hat die Datei gelöscht, verschoben oder umbenannt.</string>
+    <string name="create_again">Neu anlegen</string>
+    <string name="way_exists">%s gibt es schon</string>
+    <string name="way_exists_more">Wenn du die Datei ersetzt, ist ihr Inhalt weg.</string>
+    <string name="other_name">Anderer Name</string>
+    <string name="way_letters">Einige Buchstaben gibt es in %s nicht</string>
+    <string name="way_letters_more">Das ist die Kodierung dieser Datei. UTF-8 hat alle Buchstaben, aber ein altes Programm kann es vielleicht nicht lesen.</string>
+    <string name="save_unicode">Als UTF-8 speichern</string>
+    <string name="way_offline">Gerade gibt es keine Verbindung</string>
+    <string name="way_offline_more">Es ist nichts verloren, deine Änderungen bleiben auf diesem Handy.</string>
+    <string name="save_later">Speichern, sobald sie da ist</string>
+    <string name="way_other">%s ist nicht gespeichert</string>
+    <string name="editor_look">Aussehen des Editors</string>
+    <string name="editor_colors">Farben des Editors</string>
+    <string name="editor_colors_app">Wie die App</string>
+    <string name="editor_font">Schrift</string>
+    <string name="font_phone">Schreibmaschinenschrift des Handys</string>
+    <string name="font_sans">Serifenlos, wie die App</string>
+    <string name="font_serif">Mit Serifen</string>
+    <string name="editor_size">Textgröße im Editor</string>
+    <string name="editor_hues">Syntax einfärben</string>
+    <string name="editor_hues_more">Kommentare, Namen und Werte sehen verschieden aus</string>
+    <string name="editor_numbers">Zeilennummern</string>
+    <string name="editor_numbers_more">Links neben dem Text</string>
+    <string name="editor_wrap">Lange Zeilen umbrechen</string>
+    <string name="editor_wrap_more">Sonst kannst du den Text zur Seite schieben</string>
 
     <!-- On the way -->
     <string name="several_files">%d Dateien</string>
@@ -376,7 +464,7 @@
     <string name="percent">%d %%</string>
     <string name="text_size">Textgröße im Terminal</string>
     <string name="volume_keys">Lautstärketasten ändern die Textgröße</string>
-    <string name="volume_keys_more">Solange ein Terminal offen ist</string>
+    <string name="volume_keys_more">Solange ein Terminal oder der Editor offen ist</string>
     <string name="screen_on">Bildschirm anlassen</string>
     <string name="screen_on_more">Solange ein Terminal offen ist</string>
     <string name="come_back">Von selbst neu verbinden</string>
@@ -407,7 +495,7 @@
     <string name="colors_lcd">Taschen-LCD</string>
     <string name="about_more">Frei und quelloffen. SSH und das Terminal kommen aus den Bibliotheken von ConnectBot. BusyBox, nano und Mosh sind als eigene Programme dabei, unter der GNU GPL.</string>
     <string name="licences">Lizenzen</string>
-    <string name="licences_more">Diese Programme sind Teil von SmoothieSSH, aber andere haben sie gemacht. Ihre Quelltexte hängen an jeder Version auf GitHub.</string>
+    <string name="licences_more">Diese Programme und Schriften sind Teil von SmoothieSSH, aber andere haben sie gemacht. Die Quelltexte der Programme hängen an jeder Version auf GitHub.</string>
 
     <!-- App lock -->
     <string name="lock">App-Sperre</string>

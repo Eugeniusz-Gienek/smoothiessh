@@ -318,7 +318,10 @@
     <string name="sort_name">За назвою</string>
     <string name="sort_date">Спочатку найновіші</string>
     <string name="sort_size">Спочатку найбільші</string>
-    <string name="open">Відкрити</string>
+    <string name="open_editor">Відкрити в редакторі</string>
+    <string name="open_app">Відкрити в іншому застосунку</string>
+    <string name="new_file">Новий текстовий файл</string>
+    <string name="file_called">Назва файлу</string>
     <string name="send">Надіслати в застосунок</string>
     <string name="save_downloads">Зберегти в Завантаження</string>
     <string name="save_elsewhere">Зберегти в іншу папку…</string>
@@ -343,6 +346,8 @@
     <string name="folder_link">Посилання на папку</string>
     <string name="file_link">Посилання, %s</string>
     <string name="no_app">Немає застосунку для таких файлів</string>
+    <string name="no_app_text">Але SmoothieSSH має власний редактор, який його відкриє.</string>
+    <string name="no_app_more">Якщо встановити застосунок, який його відкриває, наступного разу він з’явиться тут. А поки можна надіслати файл в інший застосунок або зберегти його на телефоні.</string>
     <string name="already_there">Уже є</string>
     <plurals name="already_there_more">
         <item quantity="one">У папці вже є:</item>
@@ -359,6 +364,93 @@
         <item quantity="other">Покласти %d файлу в цю папку?</item>
     </plurals>
     <string name="put_here">Покласти сюди</string>
+
+    <!-- Editor -->
+    <string name="editor">Редактор</string>
+    <string name="undo">Скасувати дію</string>
+    <string name="redo">Повторити дію</string>
+    <string name="find">Знайти</string>
+    <string name="find_next">Наступне</string>
+    <string name="find_before">Попереднє</string>
+    <string name="find_replace">Знайти й замінити</string>
+    <string name="replace_with">Замінити на</string>
+    <string name="replace_all">Усі</string>
+    <plurals name="replaced">
+        <item quantity="one">Замінено %d раз</item>
+        <item quantity="few">Замінено %d рази</item>
+        <item quantity="many">Замінено %d разів</item>
+        <item quantity="other">Замінено %d раза</item>
+    </plurals>
+    <string name="exactly">Зважати на великі літери</string>
+    <string name="go_to_line">Перейти до рядка</string>
+    <string name="line_number">Рядок, від 1 до %d</string>
+    <string name="place">Рядок %1$d, стовпець %2$d</string>
+    <string name="read_only">Лише для читання</string>
+    <string name="save_as">Зберегти як…</string>
+    <string name="save_copy">Зберегти копію на телефоні</string>
+    <string name="editor_saved">Збережено</string>
+    <string name="editor_copied">Копія вже на телефоні</string>
+    <string name="read_again">Завантажити із сервера знову</string>
+    <string name="read_again_more">Ваші зміни тоді пропадуть.</string>
+    <string name="discard">Відкинути зміни</string>
+    <string name="close_title">Зберегти %s?</string>
+    <string name="close_more">Тут є зміни. Якщо ви ще не закінчили, вони можуть почекати на цьому телефоні, а файл на сервері залишиться таким, як є.</string>
+    <string name="keep_later">Ще ні, залишити їх тут</string>
+    <string name="go_on">Продовжити</string>
+    <string name="show">Показати</string>
+    <string name="unsaved_one">Зміни в %s ще не збережено на сервері</string>
+    <plurals name="unsaved">
+        <item quantity="one">Зміни в %d файлі ще не збережено на сервері</item>
+        <item quantity="few">Зміни в %d файлах ще не збережено на сервері</item>
+        <item quantity="many">Зміни в %d файлах ще не збережено на сервері</item>
+        <item quantity="other">Зміни в %d файлу ще не збережено на сервері</item>
+    </plurals>
+    <string name="unsaved_mark">Ще не збережено · %s</string>
+    <string name="changes_from">Це ваші зміни від %s. Їх ще не збережено на сервері.</string>
+    <string name="offline">Зараз немає з’єднання</string>
+    <string name="offline_changed">Зараз немає з’єднання. Можна писати далі, усе залишається на цьому телефоні.</string>
+    <string name="saved_later">Файл буде збережено, щойно відновиться з’єднання</string>
+    <string name="no_server_any_more">Його сервера більше немає у вашому списку</string>
+    <string name="open_sudo">Відкрити через sudo</string>
+    <string name="save_sudo">Зберегти через sudo</string>
+    <string name="too_big">Завеликий для редагування</string>
+    <string name="too_big_more">Він має %s. Тут можна переглянути його частину або відкрити його в терміналі, в less чи nano.</string>
+    <string name="show_end">Показати кінець</string>
+    <string name="show_begin">Показати початок</string>
+    <string name="part_end">Лише останні %1$s із %2$s, для читання</string>
+    <string name="part_begin">Лише перші %1$s із %2$s, для читання</string>
+    <string name="no_text">Це не текст</string>
+    <string name="no_text_more">Це може бути програма, зображення або щось запаковане. Можливо, його відкриє інший застосунок.</string>
+    <string name="way_changed">Файл %s змінився на сервері</string>
+    <string name="way_changed_more">Хтось або щось змінило його, відколи ви його відкрили. Якщо перезаписати його, ті зміни пропадуть.</string>
+    <string name="overwrite">Перезаписати</string>
+    <string name="way_gone">Файлу %s більше немає на сервері</string>
+    <string name="way_gone_more">Хтось видалив, перемістив або перейменував його.</string>
+    <string name="create_again">Створити його знову</string>
+    <string name="way_exists">Файл %s уже існує</string>
+    <string name="way_exists_more">Якщо замінити його, попередній уміст пропаде.</string>
+    <string name="other_name">Інша назва</string>
+    <string name="way_letters">Деяких літер немає в %s</string>
+    <string name="way_letters_more">Це кодування цього файлу. UTF-8 має всі літери, але стара програма може його не прочитати.</string>
+    <string name="save_unicode">Зберегти в UTF-8</string>
+    <string name="way_offline">Зараз немає з’єднання</string>
+    <string name="way_offline_more">Нічого не пропало, ваші зміни залишаються на цьому телефоні.</string>
+    <string name="save_later">Зберегти, коли з’явиться</string>
+    <string name="way_other">Файл %s не збережено</string>
+    <string name="editor_look">Вигляд редактора</string>
+    <string name="editor_colors">Кольори редактора</string>
+    <string name="editor_colors_app">Як у застосунку</string>
+    <string name="editor_font">Шрифт</string>
+    <string name="font_phone">Моноширинний шрифт телефона</string>
+    <string name="font_sans">Без зарубок, як у застосунку</string>
+    <string name="font_serif">Із зарубками</string>
+    <string name="editor_size">Розмір тексту в редакторі</string>
+    <string name="editor_hues">Підсвічувати синтаксис</string>
+    <string name="editor_hues_more">Коментарі, назви й значення мають різний вигляд</string>
+    <string name="editor_numbers">Номери рядків</string>
+    <string name="editor_numbers_more">Ліворуч від тексту</string>
+    <string name="editor_wrap">Переносити довгі рядки</string>
+    <string name="editor_wrap_more">Інакше текст можна рухати вбік</string>
 
     <!-- On the way -->
     <string name="several_files">файли (%d)</string>
@@ -401,7 +493,7 @@
     <string name="percent">%d%%</string>
     <string name="text_size">Розмір тексту в терміналі</string>
     <string name="volume_keys">Кнопки гучності змінюють розмір тексту</string>
-    <string name="volume_keys_more">Поки відкрито термінал</string>
+    <string name="volume_keys_more">Поки відкрито термінал або редактор</string>
     <string name="screen_on">Не вимикати екран</string>
     <string name="screen_on_more">Поки відкрито термінал</string>
     <string name="come_back">Відновлювати з’єднання автоматично</string>
@@ -432,7 +524,7 @@
     <string name="colors_lcd">Кишеньковий LCD</string>
     <string name="about_more">Вільне й безкоштовне. SSH і термінал — із бібліотек ConnectBot. BusyBox, nano і Mosh додано як окремі програми за ліцензією GNU GPL.</string>
     <string name="licences">Ліцензії</string>
-    <string name="licences_more">Ці програми — частина SmoothieSSH, але створили їх інші. Їхній вихідний код додано до кожного випуску на GitHub.</string>
+    <string name="licences_more">Ці програми та шрифти — частина SmoothieSSH, але створили їх інші. Вихідний код програм додано до кожного випуску на GitHub.</string>
 
     <!-- App lock -->
     <string name="lock">Блокування застосунку</string>

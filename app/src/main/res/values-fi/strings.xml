@@ -303,7 +303,10 @@
     <string name="sort_name">Nimen mukaan</string>
     <string name="sort_date">Uusimmat ensin</string>
     <string name="sort_size">Suurimmat ensin</string>
-    <string name="open">Avaa</string>
+    <string name="open_editor">Avaa muokkaimessa</string>
+    <string name="open_app">Avaa toisessa sovelluksessa</string>
+    <string name="new_file">Uusi tekstitiedosto</string>
+    <string name="file_called">Tiedoston nimi</string>
     <string name="send">Lähetä sovellukseen</string>
     <string name="save_downloads">Tallenna latauksiin</string>
     <string name="save_elsewhere">Tallenna toiseen kansioon…</string>
@@ -324,6 +327,8 @@
     <string name="folder_link">Linkki kansioon</string>
     <string name="file_link">Linkki, %s</string>
     <string name="no_app">Tällaisille tiedostoille ei ole sovellusta</string>
+    <string name="no_app_text">Mutta SmoothieSSH:ssa on oma muokkain, joka voi avata sen.</string>
+    <string name="no_app_more">Jos asennat sovelluksen, joka osaa avata sen, se näkyy täällä ensi kerralla. Siihen asti voit lähettää tiedoston toiseen sovellukseen tai tallentaa sen puhelimeen.</string>
     <string name="already_there">On jo olemassa</string>
     <plurals name="already_there_more">
         <item quantity="one">Tämä tiedosto on jo kansiossa:</item>
@@ -336,6 +341,89 @@
         <item quantity="other">Laitetaanko %d tiedostoasi tähän kansioon?</item>
     </plurals>
     <string name="put_here">Laita tähän</string>
+
+    <!-- Editor -->
+    <string name="editor">Muokkain</string>
+    <string name="undo">Kumoa</string>
+    <string name="redo">Tee uudelleen</string>
+    <string name="find">Etsi</string>
+    <string name="find_next">Seuraava</string>
+    <string name="find_before">Edellinen</string>
+    <string name="find_replace">Etsi ja korvaa</string>
+    <string name="replace_with">Korvaava teksti</string>
+    <string name="replace_all">Kaikki</string>
+    <plurals name="replaced">
+        <item quantity="one">Korvattu kerran</item>
+        <item quantity="other">Korvattu %d kertaa</item>
+    </plurals>
+    <string name="exactly">Erota isot kirjaimet</string>
+    <string name="go_to_line">Siirry riville</string>
+    <string name="line_number">Rivi, 1–%d</string>
+    <string name="place">Rivi %1$d, sarake %2$d</string>
+    <string name="read_only">Vain luku</string>
+    <string name="save_as">Tallenna nimellä…</string>
+    <string name="save_copy">Tallenna kopio tähän puhelimeen</string>
+    <string name="editor_saved">Tallennettu</string>
+    <string name="editor_copied">Puhelimessasi on nyt kopio</string>
+    <string name="read_again">Lataa palvelimelta uudelleen</string>
+    <string name="read_again_more">Tekemäsi muutokset katoavat silloin.</string>
+    <string name="discard">Hylkää muutokset</string>
+    <string name="close_title">Tallennetaanko %s?</string>
+    <string name="close_more">Olet muuttanut jotain. Jos et ole vielä valmis, muutokset voivat odottaa tässä puhelimessa, ja tiedosto palvelimella pysyy ennallaan.</string>
+    <string name="keep_later">Ei vielä, säilytä ne täällä</string>
+    <string name="go_on">Jatka</string>
+    <string name="show">Näytä</string>
+    <string name="unsaved_one">Tiedostossa %s on muutoksia, joita ei ole vielä tallennettu palvelimelle</string>
+    <plurals name="unsaved">
+        <item quantity="one">%d tiedostossa on muutoksia, joita ei ole vielä tallennettu palvelimelle</item>
+        <item quantity="other">%d tiedostossa on muutoksia, joita ei ole vielä tallennettu palvelimelle</item>
+    </plurals>
+    <string name="unsaved_mark">Ei vielä tallennettu · %s</string>
+    <string name="changes_from">Nämä ovat muutoksesi ajalta %s. Niitä ei ole vielä tallennettu palvelimelle.</string>
+    <string name="offline">Yhteyttä ei ole juuri nyt</string>
+    <string name="offline_changed">Yhteyttä ei ole juuri nyt. Voit jatkaa kirjoittamista, kaikki säilyy tässä puhelimessa.</string>
+    <string name="saved_later">Tallennetaan heti, kun yhteys palaa</string>
+    <string name="no_server_any_more">Sen palvelin ei ole enää luettelossasi</string>
+    <string name="open_sudo">Avaa sudolla</string>
+    <string name="save_sudo">Tallenna sudolla</string>
+    <string name="too_big">Liian suuri muokattavaksi</string>
+    <string name="too_big_more">Sen koko on %s. Voit katsoa osaa siitä täällä tai avata sen päätteessä ohjelmalla less tai nano.</string>
+    <string name="show_end">Näytä loppu</string>
+    <string name="show_begin">Näytä alku</string>
+    <string name="part_end">Vain viimeiset %1$s / %2$s, luettavaksi</string>
+    <string name="part_begin">Vain ensimmäiset %1$s / %2$s, luettavaksi</string>
+    <string name="no_text">Tämä ei ole tekstiä</string>
+    <string name="no_text_more">Se voi olla ohjelma, kuva tai jotain pakattua. Ehkä toinen sovellus osaa avata sen.</string>
+    <string name="way_changed">Tiedosto %s on muuttunut palvelimella</string>
+    <string name="way_changed_more">Joku tai jokin on muuttanut sitä sen jälkeen, kun avasit sen. Jos korvaat sen, ne muutokset katoavat.</string>
+    <string name="overwrite">Korvaa se</string>
+    <string name="way_gone">Tiedostoa %s ei ole enää palvelimella</string>
+    <string name="way_gone_more">Joku on poistanut, siirtänyt tai nimennyt sen uudelleen.</string>
+    <string name="create_again">Luo se uudelleen</string>
+    <string name="way_exists">Tiedosto %s on jo olemassa</string>
+    <string name="way_exists_more">Jos korvaat sen, sen vanha sisältö katoaa.</string>
+    <string name="other_name">Toinen nimi</string>
+    <string name="way_letters">Kaikkia kirjaimia ei ole merkistössä %s</string>
+    <string name="way_letters_more">Se on tämän tiedoston merkistö. UTF-8:ssa on kaikki kirjaimet, mutta vanha ohjelma ei ehkä osaa lukea sitä.</string>
+    <string name="save_unicode">Tallenna UTF-8:na</string>
+    <string name="way_offline">Yhteyttä ei ole juuri nyt</string>
+    <string name="way_offline_more">Mitään ei ole kadonnut, muutoksesi säilyvät tässä puhelimessa.</string>
+    <string name="save_later">Tallenna, kun se palaa</string>
+    <string name="way_other">Tiedostoa %s ei tallennettu</string>
+    <string name="editor_look">Muokkaimen ulkoasu</string>
+    <string name="editor_colors">Muokkaimen värit</string>
+    <string name="editor_colors_app">Kuten sovelluksessa</string>
+    <string name="editor_font">Fontti</string>
+    <string name="font_phone">Puhelimen tasalevyinen</string>
+    <string name="font_sans">Päätteetön, kuten sovelluksessa</string>
+    <string name="font_serif">Päätteellinen</string>
+    <string name="editor_size">Muokkaimen tekstin koko</string>
+    <string name="editor_hues">Väritä syntaksi</string>
+    <string name="editor_hues_more">Kommentit, nimet ja arvot näyttävät erilaisilta</string>
+    <string name="editor_numbers">Rivinumerot</string>
+    <string name="editor_numbers_more">Tekstin vasemmalla puolella</string>
+    <string name="editor_wrap">Rivitä pitkät rivit</string>
+    <string name="editor_wrap_more">Muuten voit siirtää tekstiä sivusuunnassa</string>
 
     <!-- On the way -->
     <string name="several_files">%d tiedostoa</string>
@@ -376,7 +464,7 @@
     <string name="percent">%d %%</string>
     <string name="text_size">Päätteen tekstin koko</string>
     <string name="volume_keys">Äänenvoimakkuuspainikkeet muuttavat tekstin kokoa</string>
-    <string name="volume_keys_more">Kun pääte on auki</string>
+    <string name="volume_keys_more">Kun pääte tai muokkain on auki</string>
     <string name="screen_on">Pidä näyttö päällä</string>
     <string name="screen_on_more">Kun pääte on auki</string>
     <string name="come_back">Yhdistä itsestään uudelleen</string>
@@ -407,7 +495,7 @@
     <string name="colors_lcd">Tasku-LCD</string>
     <string name="about_more">Vapaa ja avoin. SSH ja pääte tulevat ConnectBotin kirjastoista. BusyBox, nano ja Mosh ovat mukana omina ohjelminaan GNU GPL -lisenssillä.</string>
     <string name="licences">Lisenssit</string>
-    <string name="licences_more">Nämä ohjelmat ovat osa SmoothieSSH:ta, mutta muut ovat tehneet ne. Niiden lähdekoodi on jokaisen julkaisun liitteenä GitHubissa.</string>
+    <string name="licences_more">Nämä ohjelmat ja fontit ovat osa SmoothieSSH:ta, mutta muut ovat tehneet ne. Ohjelmien lähdekoodi on jokaisen julkaisun liitteenä GitHubissa.</string>
 
     <!-- App lock -->
     <string name="lock">Sovelluksen lukitus</string>
