@@ -33,6 +33,15 @@ class PhoneTest : OnPhone() {
         }
     }
 
+    /** An editor, until it's closed. It reads ahead: what's typed before that is gone with it, not only here */
+    private fun edit(tab: Tab, command: String, work: () -> Unit) {
+        val closed = File(home, "closed")
+        type(tab, "$command; touch ~/closed\r")
+        work()
+        wait("the end of $command") { closed.exists() }
+        closed.delete()
+    }
+
     private fun open(): Tab {
         tapIcon("More")
         tap("Terminal of this phone")
@@ -57,25 +66,26 @@ class PhoneTest : OnPhone() {
         val text = "server {\n\tlisten 80;\n    root /srv/it's here;\n}\n"
         type(tab, "mkdir -p site; cd site; clear\r")
         wait("the folder") { now { tab.place() }?.folder == "${home.canonicalPath}/site" }
-        type(tab, "nano -i new.conf\r")
-        Thread.sleep(2000)
-        main { app.copy(text) }
-        tapIcon("Paste")
-        Thread.sleep(1000)
-        picture("60-phone-nano")
-        type(tab, "\u000f\r\u0018")
-        wait("nano's file") { File(home, "site/new.conf").let { it.exists() && it.length() > 0 } }
+        edit(tab, "nano -i new.conf") {
+            Thread.sleep(2000)
+            main { app.copy(text) }
+            tapIcon("Paste")
+            Thread.sleep(1000)
+            picture("60-phone-nano")
+            type(tab, "\u000f\r\u0018")
+        }
         assertEquals(text, File(home, "site/new.conf").readText().trimEnd() + "\n")
 
-        type(tab, "vi new.conf\r")
-        Thread.sleep(1500)
-        type(tab, "ddO# from vi")
-        Thread.sleep(300)
-        picture("61-phone-vi")
-        type(tab, "\u001b")
-        Thread.sleep(500)
-        type(tab, ":wq\r")
-        wait("vi's file") { File(home, "site/new.conf").readText().startsWith("# from vi\n\tlisten 80;") }
+        edit(tab, "vi new.conf") {
+            Thread.sleep(1500)
+            type(tab, "ddO# from vi")
+            Thread.sleep(300)
+            picture("61-phone-vi")
+            type(tab, "\u001b")
+            Thread.sleep(500)
+            type(tab, ":wq\r")
+        }
+        assertEquals("# from vi\n" + text.substringAfter("\n"), File(home, "site/new.conf").readText().trimEnd() + "\n")
 
         // A script, as everywhere else. Android itself doesn't want to start one
         assertEquals("a script for you", ask(tab, "printf '#!/usr/bin/env bash\\necho a script for \$1\\n' > run.sh; chmod +x run.sh; ./run.sh you"))

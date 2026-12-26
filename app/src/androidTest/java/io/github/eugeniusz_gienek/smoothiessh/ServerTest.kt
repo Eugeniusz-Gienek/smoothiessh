@@ -35,6 +35,14 @@ import kotlin.random.Random
 @RunWith(AndroidJUnit4::class)
 @org.junit.FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class ServerTest : OnPhone() {
+    /** An editor on the server, until it's closed. It reads ahead: what's typed before that is gone with it */
+    private fun edit(connection: Connection, command: String, work: () -> Unit) {
+        type(connection.tab.value!!, "$command; touch ~/closed\r")
+        work()
+        wait("the end of $command") { now { connection.files.look("/home/tester/closed") } != null }
+        now { connection.run("rm ~/closed") }
+    }
+
     @Test
     fun a_fromTheFirstPageToAFile() {
         // As on the first day: the other tests have been to this server already
@@ -66,15 +74,15 @@ class ServerTest : OnPhone() {
 
         type(tab, "mkdir -p ~/site/conf; cd ~/site/conf; clear\r")
         wait("the folder") { now { tab.place() }?.folder == "/home/tester/site/conf" }
-        type(tab, "nano -i new.conf\r")
-        Thread.sleep(1500)
-        main { app.copy(config) }
-        tapIcon("Paste")
-        picture("05-pasted-into-nano")
-        type(tab, "\u000f\r")
-        Thread.sleep(500)
-        type(tab, "\u0018")
-        wait("the file") { now { connection.files.look("/home/tester/site/conf/new.conf") } != null }
+        edit(connection, "nano -i new.conf") {
+            Thread.sleep(1500)
+            main { app.copy(config) }
+            tapIcon("Paste")
+            picture("05-pasted-into-nano")
+            type(tab, "\u000f\r")
+            Thread.sleep(500)
+            type(tab, "\u0018")
+        }
         assertEquals(config, String(content(connection, "/home/tester/site/conf/new.conf")))
 
         type(tab, "ls -la --color; head -c 700000 /dev/urandom > photo.jpg; mkdir -p backup; ln -sf /var/log logs; touch .hidden\r")
@@ -373,13 +381,13 @@ class ServerTest : OnPhone() {
         // Pasting, from this menu and from the one at the top
         main { app.copy(config) }
         for ((name, paste) in listOf<Pair<String, () -> Unit>>("right1" to { longPress(3); tap("Paste") }, "right2" to { tapIcon("More"); tap("Paste") })) {
-            type(tab, "nano -i $name.txt\r")
-            Thread.sleep(1500)
-            assertEquals(listOf(size), sizes(tab, paste))
-            type(tab, "\u000f\r")
-            Thread.sleep(500)
-            type(tab, "\u0018")
-            wait("the file") { now { connection.files.look("/home/tester/$name.txt") } != null }
+            edit(connection, "nano -i $name.txt") {
+                Thread.sleep(1500)
+                assertEquals(listOf(size), sizes(tab, paste))
+                type(tab, "\u000f\r")
+                Thread.sleep(500)
+                type(tab, "\u0018")
+            }
             assertEquals(config, String(content(connection, "/home/tester/$name.txt")))
         }
 
