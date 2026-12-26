@@ -46,6 +46,9 @@ class App : Application() {
     val visits by lazy { Visits(this) }
     val outbox by lazy { Outbox(this) }
 
+    /** The texts somebody works on */
+    val desk by lazy { Desk(this) }
+
     /** The terminal somebody is looking at */
     var shown: Tab? = null
 

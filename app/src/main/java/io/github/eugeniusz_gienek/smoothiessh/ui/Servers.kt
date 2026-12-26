@@ -163,6 +163,7 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                     TextButton({ app.incoming.value = emptyList() }) { Text(stringResource(R.string.cancel)) }
                 }
             }
+            if (search == null) Unsaved(app, go)
             if (hosts.isEmpty()) {
                 if (phoneShown) Box(Modifier.padding(12.dp, 4.dp)) { PhoneCard(app, phone) { open(app.phone.host()) } }
                 Nothing(stringResource(R.string.no_servers), stringResource(R.string.no_servers_more), Modifier.weight(1f).fillMaxWidth(), Icons.Filled.Dns)

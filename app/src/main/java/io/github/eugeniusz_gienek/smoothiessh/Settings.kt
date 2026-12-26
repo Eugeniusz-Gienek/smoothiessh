@@ -2,6 +2,7 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Typeface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,6 +44,16 @@ class Settings(context: Context) {
     /** The encoding of the servers, if one has nothing else. See [Letters] */
     var letters by saved("letters", Letters.UTF, { name, usual -> getString(name, usual)!! }, SharedPreferences.Editor::putString)
 
+    /** Of the editor, in sp. It can look different from the terminal and from the rest of the app */
+    var editorSize by saved("editor text size", 14f, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
+    var editorWrap by saved("editor wrap", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    var editorNumbers by saved("editor line numbers", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+    /** If comments, names and so on have colours of their own */
+    var editorHues by saved("editor syntax", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    private var editorColorsName by saved("editor colors", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+    private var editorFontName by saved("editor font", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+
     /** If other apps can get at the files of the servers, in Android's file picker */
     var shelf by saved("shelf", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 
@@ -80,6 +91,15 @@ class Settings(context: Context) {
         get() = Colors.entries.find { it.name == colorsName } ?: Colors.SMOOTHIE
         set(value) { colorsName = value.name }
 
+    /** null if they are those of the app */
+    var editorColors: Colors?
+        get() = Colors.entries.find { it.name == editorColorsName }
+        set(value) { editorColorsName = value?.name.orEmpty() }
+
+    var editorFont: Font
+        get() = Font.entries.find { it.name == editorFontName } ?: Font.PHONE
+        set(value) { editorFontName = value.name }
+
     var bell: Bell
         get() = Bell.entries.find { it.name == bellName } ?: Bell.OFF
         set(value) { bellName = value.name }
@@ -92,6 +112,10 @@ class Settings(context: Context) {
         textSize = (textSize + by).coerceIn(SMALLEST, BIGGEST)
     }
 
+    fun changeEditorSize(by: Float) {
+        editorSize = (editorSize + by).coerceIn(SMALLEST, BIGGEST)
+    }
+
     /** For a backup */
     fun json() = JSONObject().also { json -> all.forEach { it.put(json) } }
 
@@ -99,6 +123,7 @@ class Settings(context: Context) {
     fun take(json: JSONObject) {
         all.forEach { it.take(json) }
         textSize = textSize.coerceIn(SMALLEST, BIGGEST)
+        editorSize = editorSize.coerceIn(SMALLEST, BIGGEST)
         margin = margin.coerceIn(0, WIDEST_MARGIN)
         interfaceSize = interfaceSize.coerceIn(SMALLEST_INTERFACE, BIGGEST_INTERFACE)
     }
@@ -174,6 +199,23 @@ enum class Look(val label: Int, val retro: Colors? = null) {
 
     /** Null if it can be both. An old screen was what it was, no matter what time it is */
     val dark: Boolean? = retro?.let { Color(it.background).luminance() < 0.5f }
+}
+
+/**
+ * For the editor. Most of them have the same width for each letter, so what's below each other in a file is that here, too.
+ *
+ * @property title for those that have a name
+ */
+enum class Font(val label: Int, val title: String? = null, val file: Int? = null, val usual: Typeface = Typeface.MONOSPACE) {
+    PHONE(R.string.font_phone),
+    JETBRAINS(R.string.as_it_is, "JetBrains Mono", R.font.jetbrains_mono),
+    PLEX(R.string.as_it_is, "IBM Plex Mono", R.font.ibm_plex_mono),
+    SCREEN(R.string.as_it_is, "VT323", R.font.vt323),
+    SANS(R.string.font_sans, usual = Typeface.SANS_SERIF),
+    SERIF(R.string.font_serif, usual = Typeface.SERIF),
+    ;
+
+    fun typeface(context: Context): Typeface = file?.let { runCatching { context.resources.getFont(it) }.getOrNull() } ?: usual
 }
 
 /** When it's dark */

@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.text.format.DateUtils
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
@@ -98,6 +99,7 @@ import io.github.eugeniusz_gienek.smoothiessh.RemoteFile
 import io.github.eugeniusz_gienek.smoothiessh.SharedCopies
 import io.github.eugeniusz_gienek.smoothiessh.Transfer
 import io.github.eugeniusz_gienek.smoothiessh.Transfers
+import io.github.eugeniusz_gienek.smoothiessh.couldBeText
 import io.github.eugeniusz_gienek.smoothiessh.nameAndSize
 import io.github.eugeniusz_gienek.smoothiessh.typeOf
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +108,7 @@ import kotlinx.coroutines.withContext
 
 /** The files on the server */
 @Composable
-fun FilesPage(app: App, connection: Connection) {
+fun FilesPage(app: App, go: Navigation, connection: Connection) {
     val browser = connection.browser
     val settings = app.settings
     val context = LocalContext.current
@@ -123,6 +125,9 @@ fun FilesPage(app: App, connection: Connection) {
     var delete by remember { mutableStateOf<List<RemoteFile>>(emptyList()) }
     var rename by remember { mutableStateOf<RemoteFile?>(null) }
     var newFolder by remember { mutableStateOf(false) }
+    var newFile by remember { mutableStateOf(false) }
+    // One no other app can open
+    var unknown by remember { mutableStateOf<RemoteFile?>(null) }
     var adding by remember { mutableStateOf(false) }
     var conflict by remember { mutableStateOf<Conflict?>(null) }
     // What the file picker is asked for. The answer comes later
@@ -161,6 +166,10 @@ fun FilesPage(app: App, connection: Connection) {
         if (Build.VERSION.SDK_INT >= 29) connection.transfers.download(files, DownloadFolder(context)) else saveElsewhere(files)
     }
 
+    fun edit(path: String, root: Boolean = browser.root, fresh: Boolean = false) {
+        go.go(Page.EDITOR + app.desk.open(connection.host.id, path, root, fresh).id)
+    }
+
     fun give(files: List<RemoteFile>, open: Boolean) {
         browser.selected = emptySet()
         val transfer = connection.transfers.download(files, SharedCopies(context))
@@ -168,7 +177,7 @@ fun FilesPage(app: App, connection: Connection) {
             val uris = runCatching { transfer.result.await() }.getOrDefault(emptyList())
             if (uris.isNotEmpty()) {
                 connection.transfers.forget(transfer)
-                context.give(uris, open)
+                if (!context.give(uris, open, withContext(Dispatchers.IO) { context.typeOf(uris[0]) }) && open) unknown = files[0]
             }
         }
     }
@@ -249,6 +258,7 @@ fun FilesPage(app: App, connection: Connection) {
             (state as? Connection.State.Lost)?.let { Note(it.why.text()) { TextButton({ connection.connect() }) { Text(stringResource(R.string.reconnect)) } } }
             if (state is Connection.State.Returning) Note(stringResource(R.string.returning)) { TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) } }
             if (state is Connection.State.Connected) browser.problem?.let { Note(it.text()) { TextButton({ browser.problem = null }) { Text(stringResource(R.string.ok)) } } }
+            if (incoming.isEmpty()) Unsaved(app, go, connection.host.id)
             if (incoming.isNotEmpty() && folder != null) {
                 Note(pluralStringResource(R.plurals.incoming_here, incoming.size, incoming.size)) {
                     TextButton({ app.incoming.value = emptyList() }) { Text(stringResource(R.string.cancel)) }
@@ -268,8 +278,9 @@ fun FilesPage(app: App, connection: Connection) {
                     items(shown, { it.path }) { file ->
                         val selected = file.path in browser.selected
                         val toggle = { browser.selected = if (selected) browser.selected - file.path else browser.selected + file.path }
+                        val waiting = app.desk.papers.any { it.path == file.path && it.server == connection.host.id && it.changed }
                         Line(
-                            file.name, about(context, file),
+                            file.name, if (waiting) stringResource(R.string.unsaved_mark, about(context, file)) else about(context, file),
                             Modifier
                                 .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background)
                                 .combinedClickable(onLongClick = toggle) {
@@ -302,7 +313,8 @@ fun FilesPage(app: App, connection: Connection) {
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!file.folder) {
-                Item(stringResource(R.string.open), Icons.AutoMirrored.Filled.OpenInNew) { close(); give(listOf(file), true) }
+                if (couldBeText(file.name)) Item(stringResource(R.string.open_editor), Icons.Filled.EditNote) { close(); edit(file.path) }
+                Item(stringResource(R.string.open_app), Icons.AutoMirrored.Filled.OpenInNew) { close(); give(listOf(file), true) }
             }
             if (Build.VERSION.SDK_INT >= 29) Item(stringResource(R.string.save_downloads), Icons.Filled.Download) { close(); saveDownloads(listOf(file)) }
             Item(stringResource(R.string.save_elsewhere), Icons.Filled.SaveAs) { close(); saveElsewhere(listOf(file)) }
@@ -317,10 +329,26 @@ fun FilesPage(app: App, connection: Connection) {
     if (adding) {
         Sheet({ adding = false }) { close ->
             Item(stringResource(R.string.upload), Icons.Filled.Upload) { close(); pick.launch(arrayOf("*/*")) }
+            Item(stringResource(R.string.new_file), Icons.AutoMirrored.Filled.NoteAdd) { close(); newFile = true }
             Item(stringResource(R.string.new_folder), Icons.Filled.CreateNewFolder) { close(); newFolder = true }
         }
     }
-    val name: (String) -> Boolean = { it.isNotBlank() && '/' !in it && it != "." && it != ".." }
+    val name: (String) -> Boolean = ::isFileName
+    if (newFile && folder != null) {
+        AskName(stringResource(R.string.new_file), stringResource(R.string.file_called), "", { newFile = false }, name) { new ->
+            // If it's there already, that one is meant
+            val there = all.find { it.name == new }
+            if (there?.folder == true) browser.go(there.path) else edit(Paths.join(folder, new), fresh = there == null)
+        }
+    }
+    unknown?.let { file ->
+        val text = couldBeText(file.name)
+        Choice(stringResource(R.string.no_app), stringResource(if (text) R.string.no_app_text else R.string.no_app_more), { unknown = null }) { answer ->
+            if (text) answer(stringResource(R.string.open_editor)) { edit(file.path) }
+            answer(stringResource(R.string.send)) { give(listOf(file), false) }
+            answer(stringResource(R.string.save_elsewhere)) { saveElsewhere(listOf(file)) }
+        }
+    }
     if (newFolder && folder != null) {
         AskName(stringResource(R.string.new_folder), stringResource(R.string.folder_name), "", { newFolder = false }, name) { new ->
             browser.change { it.newFolder(Paths.join(folder, new)) }
@@ -404,7 +432,7 @@ private fun about(context: Context, file: RemoteFile): String {
 
 /** The way to the folder, each step of it can be tapped */
 @Composable
-private fun Steps(path: String, home: String?, go: (String) -> Unit) {
+fun Steps(path: String, home: String?, go: (String) -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -482,9 +510,14 @@ private fun TransferLine(connection: Connection, transfer: Transfer) {
     }
 }
 
-/** Opens copies of files in another app, or sends them there */
-private fun Context.give(uris: List<Uri>, open: Boolean) {
-    val types = uris.map { typeOf(it.lastPathSegment.orEmpty()) }.toSet()
+/**
+ * Opens copies of files in another app, or sends them there.
+ *
+ * @param first what the first one of them is
+ * @return false if there's no app for that
+ */
+private fun Context.give(uris: List<Uri>, open: Boolean, first: String): Boolean {
+    val types = (listOf(first) + uris.drop(1).map { typeOf(it.lastPathSegment.orEmpty()) }).toSet()
     val type = types.singleOrNull() ?: "*/*"
     val intent = when {
         open -> Intent(Intent.ACTION_VIEW).setDataAndType(uris[0], type)
@@ -496,7 +529,35 @@ private fun Context.give(uris: List<Uri>, open: Boolean) {
     intent.clipData = ClipData.newUri(contentResolver, null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
     try {
         startActivity(if (open) intent else Intent.createChooser(intent, null))
+        return true
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, R.string.no_app, Toast.LENGTH_LONG).show()
+        return false
+    }
+}
+
+/** What isn't saved yet, on this server or on all of them. It can be forgotten easily otherwise */
+@Composable
+fun Unsaved(app: App, go: Navigation, server: String? = null) {
+    val papers = app.desk.waiting(server)
+    var all by remember { mutableStateOf(false) }
+    val one = papers.singleOrNull()
+    if (one != null) {
+        Note(stringResource(R.string.unsaved_one, one.name)) { TextButton({ go.go(Page.EDITOR + one.id) }) { Text(stringResource(R.string.go_on)) } }
+    } else if (papers.isNotEmpty()) {
+        Note(pluralStringResource(R.plurals.unsaved, papers.size, papers.size)) { TextButton({ all = true }) { Text(stringResource(R.string.show)) } }
+    }
+    if (all && papers.isNotEmpty()) {
+        Sheet({ all = false }) { close ->
+            for (paper in papers) {
+                Line(
+                    paper.name, listOfNotNull(paper.where, Paths.parent(paper.path)).joinToString(" · "),
+                    Modifier.clickable {
+                        close()
+                        go.go(Page.EDITOR + paper.id)
+                    },
+                    start = { Icon(Icons.Filled.EditNote, null, tint = MaterialTheme.colorScheme.primary) },
+                )
+            }
+        }
     }
 }

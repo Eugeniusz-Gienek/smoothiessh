@@ -125,17 +125,21 @@ fun SessionPage(app: App, go: Navigation, connection: Connection) {
         if (incoming.isNotEmpty() && state is Connection.State.Connected && !browser.visible) browser.show(tab)
     }
     if (browser.visible) {
-        FilesPage(app, connection)
+        FilesPage(app, go, connection)
         // From the files back to the terminal, and from there to the servers
         BackHandler { browser.visible = false }
     } else {
         Terminals(app, go, connection, state, tab, asking = question != null)
     }
-    when (val now = question) {
-        is Question.Secret -> key(now) { SecretQuestion(now) }
-        is Question.Server -> key(now) { ServerQuestion(now) }
-        null -> Unit
-    }
+    Questions(question)
+}
+
+/** What a connection wants to know */
+@Composable
+fun Questions(question: Question?) = when (question) {
+    is Question.Secret -> key(question) { SecretQuestion(question) }
+    is Question.Server -> key(question) { ServerQuestion(question) }
+    null -> Unit
 }
 
 @Composable

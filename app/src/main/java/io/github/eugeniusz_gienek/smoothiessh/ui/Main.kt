@@ -35,6 +35,7 @@ object Page {
     const val GROUP = "group "
     const val SERVER = "server "
     const val SESSION = "session "
+    const val EDITOR = "editor "
 }
 
 class Navigation(private val pages: SnapshotStateList<String>) {
@@ -112,6 +113,7 @@ fun Main(app: App) {
             page == Page.BACKUP -> BackupPage(app, go)
             page == Page.RESTORE -> RestorePage(app, go)
             page.startsWith(Page.GROUP) -> GroupPage(app, go, page.removePrefix(Page.GROUP))
+            page.startsWith(Page.EDITOR) -> EditorPage(app, go, page.removePrefix(Page.EDITOR))
             page.startsWith(Page.SERVER) -> ServerPage(app, go, page.removePrefix(Page.SERVER)) { connect(it) }
             page.startsWith(Page.SESSION) -> {
                 val connection = connections.find { it.host.id == page.removePrefix(Page.SESSION) }

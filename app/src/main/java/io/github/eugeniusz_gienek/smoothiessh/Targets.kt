@@ -36,6 +36,27 @@ interface Made {
 fun typeOf(name: String): String =
     MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
 
+/** Not for a picture or a song. All the others could be one, only what's in it can tell */
+fun couldBeText(name: String): Boolean {
+    val type = typeOf(name)
+    return type.substringBefore('/') !in setOf("image", "video", "audio", "font") && type !in NO_TEXT || name.endsWith(".svg", true) || name.endsWith(".ts", true)
+}
+
+private val NO_TEXT = setOf(
+    "application/zip", "application/gzip", "application/x-gzip", "application/x-tar", "application/x-7z-compressed", "application/x-xz", "application/x-bzip2",
+    "application/vnd.rar", "application/x-rar-compressed", "application/rar", "application/pdf", "application/vnd.android.package-archive", "application/java-archive",
+    "application/epub+zip", "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint", "application/x-iso9660-image",
+)
+
+/** Of a copy for another app. Android knows only a few endings, but a config is a text, whatever it's called */
+fun Context.typeOf(copy: Uri): String {
+    val type = typeOf(copy.lastPathSegment.orEmpty())
+    if (type != "application/octet-stream") return type
+    val begin = ByteArray(4096)
+    val got = contentResolver.openInputStream(copy)?.use { it.read(begin) } ?: 0
+    return if (got > 0 && Writing.looksLikeText(begin.copyOf(got))) "text/plain" else type
+}
+
 /** Name and size of a file another app or the file picker gave us */
 fun Context.nameAndSize(uri: Uri): Pair<String, Long?> {
     runCatching {

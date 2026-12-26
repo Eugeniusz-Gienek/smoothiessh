@@ -306,7 +306,10 @@
     <string name="sort_name">Sort by name</string>
     <string name="sort_date">Newest first</string>
     <string name="sort_size">Biggest first</string>
-    <string name="open">Open</string>
+    <string name="open_editor">Open in the editor</string>
+    <string name="open_app">Open in another app</string>
+    <string name="new_file">New text file</string>
+    <string name="file_called">Name of the file</string>
     <string name="send">Send to an app</string>
     <string name="save_downloads">Save to Downloads</string>
     <string name="save_elsewhere">Save to another folder…</string>
@@ -327,6 +330,8 @@
     <string name="folder_link">Link to a folder</string>
     <string name="file_link">Link, %s</string>
     <string name="no_app">There\'s no app for this kind of file</string>
+    <string name="no_app_text">But SmoothieSSH has an editor of its own that can open it.</string>
+    <string name="no_app_more">If you install one that can open it, it\'s offered here the next time. Until then, you can send the file to another app or save it on the phone.</string>
     <string name="already_there">Already there</string>
     <plurals name="already_there_more">
         <item quantity="one">This file is in the folder already:</item>
@@ -339,6 +344,89 @@
         <item quantity="other">Put your %d files into this folder?</item>
     </plurals>
     <string name="put_here">Put here</string>
+
+    <!-- Editor -->
+    <string name="editor">Editor</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="find">Find</string>
+    <string name="find_next">Next one</string>
+    <string name="find_before">Previous one</string>
+    <string name="find_replace">Find and replace</string>
+    <string name="replace_with">Replace with</string>
+    <string name="replace_all">All</string>
+    <plurals name="replaced">
+        <item quantity="one">Replaced once</item>
+        <item quantity="other">Replaced %d times</item>
+    </plurals>
+    <string name="exactly">Capital letters matter</string>
+    <string name="go_to_line">Go to line</string>
+    <string name="line_number">Line, 1 to %d</string>
+    <string name="place">Line %1$d, column %2$d</string>
+    <string name="read_only">Read only</string>
+    <string name="save_as">Save as…</string>
+    <string name="save_copy">Save a copy on this phone</string>
+    <string name="editor_saved">Saved</string>
+    <string name="editor_copied">There\'s a copy on your phone now</string>
+    <string name="read_again">Load it from the server again</string>
+    <string name="read_again_more">What you\'ve changed is gone then.</string>
+    <string name="discard">Discard changes</string>
+    <string name="close_title">Save %s?</string>
+    <string name="close_more">You\'ve changed something. If you\'re not done yet, your changes can wait on this phone, and the file on the server stays as it is.</string>
+    <string name="keep_later">Not yet, keep them here</string>
+    <string name="go_on">Continue</string>
+    <string name="show">Show</string>
+    <string name="unsaved_one">%s has changes that aren\'t saved on the server yet</string>
+    <plurals name="unsaved">
+        <item quantity="one">%d file has changes that aren\'t saved on the server yet</item>
+        <item quantity="other">%d files have changes that aren\'t saved on the server yet</item>
+    </plurals>
+    <string name="unsaved_mark">Not saved yet · %s</string>
+    <string name="changes_from">These are your changes from %s. They aren\'t saved on the server yet.</string>
+    <string name="offline">There\'s no connection right now</string>
+    <string name="offline_changed">There\'s no connection right now. You can go on writing, everything is kept on this phone.</string>
+    <string name="saved_later">It\'s saved as soon as the connection is back</string>
+    <string name="no_server_any_more">Its server isn\'t in your list any more</string>
+    <string name="open_sudo">Open it with sudo</string>
+    <string name="save_sudo">Save with sudo</string>
+    <string name="too_big">Too big to edit</string>
+    <string name="too_big_more">It has %s. You can look at a part of it here, or open it with less or nano in the terminal.</string>
+    <string name="show_end">Show the end</string>
+    <string name="show_begin">Show the beginning</string>
+    <string name="part_end">Only the last %1$s of %2$s, to read</string>
+    <string name="part_begin">Only the first %1$s of %2$s, to read</string>
+    <string name="no_text">That\'s not a text</string>
+    <string name="no_text_more">It could be a program, a picture or something packed. Another app may be able to open it.</string>
+    <string name="way_changed">%s was changed on the server</string>
+    <string name="way_changed_more">Somebody or something has changed it since you opened it. If you overwrite it, those changes are gone.</string>
+    <string name="overwrite">Overwrite it</string>
+    <string name="way_gone">%s isn\'t on the server any more</string>
+    <string name="way_gone_more">Somebody has deleted, moved or renamed it.</string>
+    <string name="create_again">Create it again</string>
+    <string name="way_exists">There\'s already a file %s</string>
+    <string name="way_exists_more">If you replace it, what was in there is gone.</string>
+    <string name="other_name">Another name</string>
+    <string name="way_letters">Some letters don\'t exist in %s</string>
+    <string name="way_letters_more">That\'s the encoding of this file. UTF-8 has all letters, but an old program may not be able to read it.</string>
+    <string name="save_unicode">Save as UTF-8</string>
+    <string name="way_offline">There\'s no connection right now</string>
+    <string name="way_offline_more">Nothing is lost, your changes are kept on this phone.</string>
+    <string name="save_later">Save when it\'s back</string>
+    <string name="way_other">%s isn\'t saved</string>
+    <string name="editor_look">Look of the editor</string>
+    <string name="editor_colors">Colours of the editor</string>
+    <string name="editor_colors_app">Like the app</string>
+    <string name="editor_font">Font</string>
+    <string name="font_phone">Monospace of the phone</string>
+    <string name="font_sans">Sans-serif, like the app</string>
+    <string name="font_serif">Serif</string>
+    <string name="editor_size">Text size in the editor</string>
+    <string name="editor_hues">Colour the syntax</string>
+    <string name="editor_hues_more">Comments, names and values look different</string>
+    <string name="editor_numbers">Line numbers</string>
+    <string name="editor_numbers_more">Left of the text</string>
+    <string name="editor_wrap">Wrap long lines</string>
+    <string name="editor_wrap_more">Otherwise you can move the text sideways</string>
 
     <!-- On the way -->
     <string name="several_files">%d files</string>
@@ -379,7 +467,7 @@
     <string name="percent">%d %%</string>
     <string name="text_size">Text size in the terminal</string>
     <string name="volume_keys">Volume keys change the text size</string>
-    <string name="volume_keys_more">While a terminal is open</string>
+    <string name="volume_keys_more">While a terminal or the editor is open</string>
     <string name="screen_on">Keep the screen on</string>
     <string name="screen_on_more">While a terminal is open</string>
     <string name="come_back">Reconnect by itself</string>
@@ -412,7 +500,7 @@
     <string name="about" translatable="false">SmoothieSSH %s</string>
     <string name="about_more">Free and open source. SSH and the terminal come from ConnectBot\'s libraries. BusyBox, nano and Mosh are in it as programs of their own, under the GNU GPL.</string>
     <string name="licences">Licences</string>
-    <string name="licences_more">These programs are part of SmoothieSSH, but others have made them. Their sources are attached to every release on GitHub.</string>
+    <string name="licences_more">These programs and fonts are part of SmoothieSSH, but others have made them. The sources of the programs are attached to every release on GitHub.</string>
 
     <!-- App lock -->
     <string name="lock">App lock</string>

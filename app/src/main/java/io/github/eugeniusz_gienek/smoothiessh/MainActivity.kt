@@ -55,8 +55,8 @@ class MainActivity : OwnActivity() {
             KeyEvent.KEYCODE_VOLUME_DOWN -> -1f
             else -> 0f
         }
-        if (change != 0f && terminalVisible && app.settings.volumeKeys) {
-            if (event.action == KeyEvent.ACTION_DOWN) app.settings.changeTextSize(change)
+        if (change != 0f && (terminalVisible || editorVisible) && app.settings.volumeKeys) {
+            if (event.action == KeyEvent.ACTION_DOWN) if (editorVisible) app.settings.changeEditorSize(change) else app.settings.changeTextSize(change)
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -68,5 +68,6 @@ class MainActivity : OwnActivity() {
 
         /** Only then the volume keys have another meaning */
         var terminalVisible = false
+        var editorVisible = false
     }
 }

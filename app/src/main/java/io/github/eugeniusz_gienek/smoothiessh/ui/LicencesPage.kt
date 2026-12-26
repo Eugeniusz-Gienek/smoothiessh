@@ -34,18 +34,19 @@ import io.github.eugeniusz_gienek.smoothiessh.R
 fun LicencesPage(app: App, go: Navigation) {
     val context = LocalContext.current
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val all = remember { app.assets.list(FOLDER).orEmpty().sortedBy(String::lowercase) }
+    // Those of the programs are put there when they're built
+    val all = remember { FOLDERS.flatMap { folder -> app.assets.list(folder).orEmpty().map { it to "$folder/$it" } }.sortedBy { it.first.lowercase() }.toMap() }
     val now = open
     BackHandler(now != null) { open = null }
     Page(now ?: stringResource(R.string.licences), { if (now != null) open = null else go.back() }) { inside ->
         if (now == null) {
             Column(Modifier.padding(inside)) {
                 Text(stringResource(R.string.licences_more), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-                for (name in all) Line(name, null, Modifier.clickable { open = name })
+                for (name in all.keys) Line(name, null, Modifier.clickable { open = name })
                 Line(SOURCES.removePrefix("https://"), null, Modifier.clickable { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, SOURCES.toUri())) } })
             }
         } else {
-            val lines = remember(now) { app.assets.open("$FOLDER/$now").bufferedReader().readLines() }
+            val lines = remember(now) { app.assets.open(all.getValue(now)).bufferedReader().readLines() }
             LazyColumn(Modifier.padding(inside).fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
                 items(lines) { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
             }
@@ -53,5 +54,5 @@ fun LicencesPage(app: App, go: Navigation) {
     }
 }
 
-private const val FOLDER = "terminal/share/licences"
+private val FOLDERS = listOf("terminal/share/licences", "licences")
 private const val SOURCES = "https://github.com/Eugeniusz-Gienek/smoothiessh/releases"

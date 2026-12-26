@@ -152,6 +152,8 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
                 }
             }
         }
+        Title(stringResource(R.string.editor))
+        EditorSettings(settings)
         PhoneSettings(app)
         Title(stringResource(R.string.lock))
         val open = settings.lock != Locking.OFF && !app.lock.possible

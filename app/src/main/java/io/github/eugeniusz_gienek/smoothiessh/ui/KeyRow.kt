@@ -106,8 +106,9 @@ fun KeyRow(emulator: TerminalEmulator, modifiers: Modifiers, paste: () -> Unit, 
     IconButton(paste) { Icon(Icons.Filled.ContentPaste, stringResource(R.string.paste)) }
 }
 
+/** One key */
 @Composable
-private fun Cap(name: String, state: Modifiers.State = Modifiers.State.OFF, repeats: Boolean = false, press: () -> Unit) {
+fun Cap(name: String, state: Modifiers.State = Modifiers.State.OFF, repeats: Boolean = false, press: () -> Unit) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val now by rememberUpdatedState(press)

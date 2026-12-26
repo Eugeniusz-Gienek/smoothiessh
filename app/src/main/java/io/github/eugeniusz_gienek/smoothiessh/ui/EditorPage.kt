@@ -1,0 +1,660 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package io.github.eugeniusz_gienek.smoothiessh.ui
+
+import android.net.Uri
+import android.text.format.DateUtils
+import android.text.format.Formatter
+import android.view.KeyEvent
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.WrapText
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.FindReplace
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SaveAs
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.MainActivity
+import io.github.eugeniusz_gienek.smoothiessh.Paper
+import io.github.eugeniusz_gienek.smoothiessh.Paths
+import io.github.eugeniusz_gienek.smoothiessh.Phone
+import io.github.eugeniusz_gienek.smoothiessh.R
+import io.github.eugeniusz_gienek.smoothiessh.Syntax
+import io.github.eugeniusz_gienek.smoothiessh.nextSpot
+import io.github.eugeniusz_gienek.smoothiessh.said
+import io.github.eugeniusz_gienek.smoothiessh.spotBefore
+import io.github.eugeniusz_gienek.smoothiessh.spots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** A text, to read it and to change it */
+@Composable
+fun EditorPage(app: App, go: Navigation, id: String) {
+    var paper by remember(id) { mutableStateOf<Paper?>(null) }
+    LaunchedEffect(id) {
+        // If Android has ended the app in the meantime, there's only something left of it if it was changed
+        val found = app.desk.find(id)
+        found?.wake()
+        if (found == null) go.back() else paper = found
+    }
+    paper?.let { Editor(app, go, it) }
+}
+
+/** What somebody is looking for in it */
+private class Search(val from: Int, replacing: Boolean) {
+    var what by mutableStateOf("")
+    var with by mutableStateOf("")
+    var exactly by mutableStateOf(false)
+    var replacing by mutableStateOf(replacing)
+    var spots by mutableStateOf(IntArray(0))
+    var now by mutableIntStateOf(-1)
+}
+
+@Composable
+private fun Editor(app: App, go: Navigation, paper: Paper) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = app.settings
+    val connections by app.connections.list.collectAsStateWithLifecycle()
+    val connection = connections.find { it.host.id == paper.server }
+    val connected by remember(connection) { connection?.state ?: flowOf(null) }.collectAsStateWithLifecycle(connection?.state?.value)
+    val question by remember(connection) { connection?.question ?: flowOf(null) }.collectAsStateWithLifecycle(null)
+    val ready = paper.state == Paper.State.Ready
+    val reachable = remember(connection, connected) { paper.reachable }
+    var pad by remember { mutableStateOf<Pad?>(null) }
+    var search by remember { mutableStateOf<Search?>(null) }
+    var place by remember { mutableStateOf(1 to 1) }
+    // Something in front of it
+    var closing by remember { mutableStateOf(false) }
+    var elsewhere by remember { mutableStateOf(false) }
+    var line by remember { mutableStateOf(false) }
+    var look by remember { mutableStateOf(false) }
+    var anew by remember { mutableStateOf(false) }
+    // It's closed as soon as it's saved
+    var leaving by remember { mutableStateOf(false) }
+
+    fun say(text: Int, vararg args: Any) = Toast.makeText(context, context.getString(text, *args), Toast.LENGTH_SHORT).show()
+
+    fun leave() {
+        app.desk.close(paper)
+        go.back()
+    }
+
+    fun close() = if (paper.changed) closing = true else leave()
+
+    fun save(wish: Paper.Wish = Paper.Wish(paper.path, paper.root)) {
+        scope.launch {
+            if (paper.save(wish)) {
+                say(R.string.editor_saved)
+                if (leaving) leave()
+            }
+        }
+    }
+
+    val toPhone = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    paper.copyTo(uri)
+                    say(R.string.editor_copied)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(context, e.said().text(context), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    LifecycleResumeEffect(connection) {
+        connection?.watched?.value = true
+        onPauseOrDispose {
+            connection?.watched?.value = false
+            // Android could end the app from now on
+            app.scope.launch { paper.keep() }
+        }
+    }
+    DisposableEffect(Unit) {
+        MainActivity.editorVisible = true
+        onDispose { MainActivity.editorVisible = false }
+    }
+
+    if (elsewhere) {
+        SaveAs(paper, {
+            elsewhere = false
+            leaving = false
+        }) { path ->
+            elsewhere = false
+            save(Paper.Wish(path, paper.root))
+        }
+    } else {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BackButton(::close)
+                Column(Modifier.weight(1f)) {
+                    // As on a computer, the dot says that there's something to be saved
+                    Text(if (paper.changed) "• ${paper.name}" else paper.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull("root".takeIf { paper.root }, paper.where, Paths.parent(paper.path)).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (paper.root) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val whole = ready && paper.part == null
+                if (whole && !paper.locked) {
+                    IconButton({ paper.undo() }, enabled = paper.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.undo)) }
+                    IconButton({ paper.redo() }, enabled = paper.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.redo)) }
+                }
+                if (whole) {
+                    if (paper.saving) {
+                        Box(Modifier.size(48.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                    } else {
+                        IconButton({ save() }, enabled = paper.changed || paper.fresh) { Icon(Icons.Filled.Save, stringResource(R.string.save)) }
+                    }
+                }
+                if (ready) {
+                    More(keepKeyboard = true) { close ->
+                        Item(stringResource(R.string.find), Icons.Filled.Search) { close(); search = Search(pad?.selection()?.first ?: 0, false) }
+                        if (whole && !paper.locked) Item(stringResource(R.string.find_replace), Icons.Filled.FindReplace) { close(); search = Search(pad?.selection()?.first ?: 0, true) }
+                        Item(stringResource(R.string.go_to_line), Icons.Filled.Numbers) { close(); line = true }
+                        Item(stringResource(R.string.select_all), Icons.Filled.SelectAll) {
+                            close()
+                            pad?.apply {
+                                requestFocus()
+                                onTextContextMenuItem(android.R.id.selectAll)
+                            }
+                        }
+                        HorizontalDivider()
+                        if (whole) {
+                            Item(stringResource(R.string.save_as), Icons.Filled.SaveAs, reachable) { close(); elsewhere = true }
+                            Item(stringResource(R.string.save_copy), Icons.Filled.PhoneAndroid) { close(); toPhone.launch(paper.name) }
+                            if (!paper.fresh) Item(stringResource(R.string.read_again), Icons.Filled.Refresh, reachable) { close(); if (paper.changed) anew = true else paper.load() }
+                            HorizontalDivider()
+                            DropdownMenuItem({ Text(stringResource(R.string.read_only)) }, { close(); paper.locked = !paper.locked }, leadingIcon = { Checkbox(paper.locked, null) })
+                        }
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.editor_wrap)) }, { close(); settings.editorWrap = !settings.editorWrap },
+                            leadingIcon = { Checkbox(settings.editorWrap, null) },
+                        )
+                        Item(stringResource(R.string.editor_look), Icons.Filled.Palette) { close(); look = true }
+                    }
+                }
+            }
+            search?.let { FindBar(it, paper, pad) { search = null } }
+            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.imeAnimationTarget).navigationBarsPadding()) {
+                when (val now = paper.state) {
+                    is Paper.State.Ready -> Column(Modifier.fillMaxSize()) {
+                        Banner(app, paper, connection, connected, reachable, { toPhone.launch(paper.name) }) { anew = true }
+                        TheText(app, paper, Modifier.weight(1f), { pad = it }, { row, column -> place = row to column }) { key ->
+                            when (key) {
+                                KeyEvent.KEYCODE_S -> if (paper.changed || paper.fresh) save()
+                                KeyEvent.KEYCODE_F -> search = Search(pad?.selection()?.first ?: 0, false)
+                                KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_R -> search = Search(pad?.selection()?.first ?: 0, !paper.locked)
+                                KeyEvent.KEYCODE_G, KeyEvent.KEYCODE_L -> line = true
+                                else -> return@TheText false
+                            }
+                            true
+                        }
+                        val field = pad
+                        if (WindowInsets.isImeVisible && search == null && field != null && !paper.locked) PadKeys(field) else Status(paper, place)
+                    }
+                    is Paper.State.Resting, is Paper.State.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(48.dp), Alignment.Center) {
+                        val total = (now as? Paper.State.Loading)?.total ?: 0
+                        if (total > 100_000) LinearProgressIndicator({ ((now as Paper.State.Loading).done.toFloat() / total).coerceIn(0f, 1f) }) else CircularProgressIndicator()
+                    }
+                    is Paper.State.Failed -> Instead(now.why.text(), null) {
+                        if (now.forbidden) Button({ paper.load(asRoot = true) }) { Text(stringResource(R.string.open_sudo)) }
+                        if (!reachable && connection != null) Button({ connection.connect() }) { Text(stringResource(R.string.reconnect)) }
+                        TextButton({ paper.wake() }) { Text(stringResource(R.string.try_again)) }
+                        TextButton(::leave) { Text(stringResource(R.string.close)) }
+                    }
+                    is Paper.State.Big -> Instead(stringResource(R.string.too_big), stringResource(R.string.too_big_more, Formatter.formatShortFileSize(context, now.size))) {
+                        Button({ paper.load(end = true) }) { Text(stringResource(R.string.show_end)) }
+                        Button({ paper.load(end = false) }) { Text(stringResource(R.string.show_begin)) }
+                        TextButton(::leave) { Text(stringResource(R.string.close)) }
+                    }
+                    is Paper.State.Strange -> Instead(stringResource(R.string.no_text), stringResource(R.string.no_text_more)) {
+                        Button(::leave) { Text(stringResource(R.string.back)) }
+                    }
+                }
+            }
+        }
+        BackHandler { if (search != null) search = null else close() }
+    }
+
+    if (closing) {
+        Choice(stringResource(R.string.close_title, paper.name), stringResource(R.string.close_more), { closing = false }) {
+            it(stringResource(R.string.save)) {
+                leaving = true
+                save()
+            }
+            it(stringResource(R.string.keep_later), ::leave)
+            it(stringResource(R.string.discard)) {
+                app.desk.remove(paper)
+                go.back()
+            }
+        }
+    }
+    if (anew) Ask(stringResource(R.string.read_again), stringResource(R.string.read_again_more), stringResource(R.string.discard), { anew = false }, danger = true) { paper.load() }
+    if (line) GoToLine(pad?.rowCount ?: 1, { line = false }) { pad?.showRow(it - 1) }
+    if (look) Sheet({ look = false }) { EditorLook(settings) }
+    paper.obstacle?.let { now ->
+        InTheWay(paper, now, {
+            paper.obstacle = null
+            leaving = false
+        }, { paper.obstacle = null }, { elsewhere = true }, {
+            leaving = false
+            toPhone.launch(paper.name)
+        }, {
+            paper.saveLater(now.wish)
+            if (leaving) leave()
+        }, { anew = true }, ::save)
+    }
+    Questions(question)
+}
+
+/** The text itself */
+@Composable
+private fun TheText(app: App, paper: Paper, modifier: Modifier, there: (Pad?) -> Unit, moved: (Int, Int) -> Unit, shortcut: (Int) -> Boolean) {
+    val settings = app.settings
+    val context = LocalContext.current
+    val ink = ink(settings)
+    val font = settings.editorFont
+    val face = remember(font) { font.typeface(context) }
+    val name = paper.name
+    var pad by remember(paper) { mutableStateOf<Pad?>(null) }
+    val version = paper.version
+    val syntax = remember(paper.path, paper.part) { Syntax.of(paper.path, paper.text.subSequence(0, minOf(paper.text.length, 300)).toString()) }
+    LaunchedEffect(pad, version, syntax, settings.editorHues) {
+        val field = pad ?: return@LaunchedEffect
+        if (syntax == null || !settings.editorHues) {
+            field.parts(IntArray(0), version)
+        } else {
+            // Not after every letter
+            if (paper.canUndo) delay(80)
+            val text = paper.text.toString()
+            field.parts(withContext(Dispatchers.Default) { syntax.read(text) }, version)
+        }
+    }
+    androidx.compose.runtime.key(paper) {
+        AndroidView(
+            { Pad(it, paper).also { new -> pad = new } },
+            modifier.fillMaxWidth().testTag("editor").semantics { contentDescription = name },
+            onRelease = { there(null) },
+        ) {
+            it.moved = moved
+            it.zoomed = { by -> settings.editorSize = ((settings.editorSize * by) * 2).toInt().coerceIn(12, 60) / 2f }
+            it.shortcut = shortcut
+            it.look(ink, face, settings.editorSize, settings.editorWrap, settings.editorNumbers, paper.locked || paper.part != null)
+            there(it)
+        }
+    }
+}
+
+/** What somebody should know while writing */
+@Composable
+private fun Banner(app: App, paper: Paper, connection: Connection?, state: Connection.State?, reachable: Boolean, copy: () -> Unit, discard: () -> Unit) {
+    val context = LocalContext.current
+    val part = paper.part
+    val since = paper.since
+    val host = app.store.host(paper.server)
+    if (part != null) {
+        val size = Formatter.formatShortFileSize(context, part.size)
+        Note(stringResource(if (part.end) R.string.part_end else R.string.part_begin, Formatter.formatShortFileSize(context, Paper.PART.toLong()), size)) {
+            TextButton({ paper.load(end = !part.end) }) { Text(stringResource(if (part.end) R.string.show_begin else R.string.show_end)) }
+        }
+    } else if (paper.later) {
+        Note(stringResource(R.string.saved_later)) { TextButton(paper::stopWaiting) { Text(stringResource(R.string.cancel)) } }
+    } else if (!reachable && connection == null && host == null) {
+        Note(stringResource(R.string.no_server_any_more)) { TextButton(copy) { Text(stringResource(R.string.save_copy)) } }
+    } else if (!reachable && state !is Connection.State.Connecting) {
+        Note(stringResource(if (paper.changed) R.string.offline_changed else R.string.offline)) {
+            if (state is Connection.State.Returning && connection != null) {
+                TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) }
+            } else {
+                TextButton({ if (connection != null) connection.connect() else host?.let { app.connections.open(it) } }) { Text(stringResource(R.string.reconnect)) }
+            }
+        }
+    } else if (since != null) {
+        Note(stringResource(R.string.changes_from, DateUtils.formatDateTime(context, since, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))) {
+            if (!paper.fresh) TextButton(discard) { Text(stringResource(R.string.discard)) }
+        }
+    }
+}
+
+/** While nobody is typing */
+@Composable
+private fun Status(paper: Paper, place: Pair<Int, Int>) = Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 6.dp),
+    Arrangement.spacedBy(16.dp),
+) {
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(stringResource(R.string.place, place.first, place.second), Modifier.weight(1f), color, style = style, maxLines = 1)
+    if (paper.locked || paper.part != null) Text(stringResource(R.string.read_only), color = color, style = style, maxLines = 1)
+    // Only what isn't usual
+    if (paper.writing.windows) Text("CR LF", color = color, style = style, maxLines = 1)
+    Text(paper.writing.letters, color = color, style = style, maxLines = 1)
+}
+
+/** What phone keyboards hide, or don't have at all */
+@Composable
+private fun PadKeys(pad: Pad) = Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), verticalAlignment = Alignment.CenterVertically) {
+    var shift by remember { mutableStateOf(false) }
+    fun key(code: Int, meta: Int = 0) = pad.press(code, meta or if (shift) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+        Cap("Tab") { if (shift) pad.untab() else pad.tab() }
+        Cap("Shift", if (shift) Modifiers.State.KEPT else Modifiers.State.OFF) { shift = !shift }
+        for ((name, code) in listOf("←" to KeyEvent.KEYCODE_DPAD_LEFT, "↓" to KeyEvent.KEYCODE_DPAD_DOWN, "↑" to KeyEvent.KEYCODE_DPAD_UP, "→" to KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            Cap(name, repeats = true) { key(code) }
+        }
+        for (one in "/-_\"'=:#\$") Cap(one.toString()) { pad.write(one.toString()) }
+        Cap("Home") { key(KeyEvent.KEYCODE_MOVE_HOME) }
+        Cap("End") { key(KeyEvent.KEYCODE_MOVE_END) }
+        for (one in "{}[]()<>|&*\\~`;@+%!?") Cap(one.toString()) { pad.write(one.toString()) }
+        Cap("PgUp", repeats = true) { key(KeyEvent.KEYCODE_PAGE_UP) }
+        Cap("PgDn", repeats = true) { key(KeyEvent.KEYCODE_PAGE_DOWN) }
+        Cap("Del", repeats = true) { pad.press(KeyEvent.KEYCODE_FORWARD_DEL) }
+    }
+    IconButton({ pad.onTextContextMenuItem(android.R.id.paste) }) { Icon(Icons.Filled.ContentPaste, stringResource(R.string.paste)) }
+}
+
+@Composable
+private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) {
+    val context = LocalContext.current
+    val focus = remember { FocusRequester() }
+
+    fun go(to: Int) {
+        search.now = to
+        if (to >= 0) pad?.show(search.spots[to], search.spots[to] + search.what.length)
+        pad?.spots(search.spots, search.what.length, to, paper.version)
+    }
+
+    fun next() = go(search.spots.nextSpot(pad?.selection()?.let { (from, to) -> if (search.now >= 0) maxOf(to, from + 1) else from } ?: 0))
+
+    fun before() = go(search.spots.spotBefore(pad?.selection()?.first ?: 0))
+
+    // What's found, and where to begin. Both change if somebody types on
+    var last by remember { mutableStateOf("" to false) }
+    LaunchedEffect(search.what, search.exactly, paper.version, pad) {
+        val version = paper.version
+        val text = paper.text.toString()
+        val (what, exactly) = search.what to search.exactly
+        val spots = withContext(Dispatchers.Default) { text.spots(what, exactly) }
+        search.spots = spots
+        if (last != what to exactly) {
+            last = what to exactly
+            go(spots.nextSpot(search.from))
+        } else {
+            search.now = spots.binarySearch(pad?.selection()?.first ?: 0).coerceAtLeast(-1)
+            pad?.spots(spots, what.length, search.now, version)
+        }
+    }
+    DisposableEffect(pad) { onDispose { pad?.spots(IntArray(0), 0, -1, paper.version) } }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Field(search.what, { search.what = it }, stringResource(R.string.find), Modifier.weight(1f).focusRequester(focus), ImeAction.Search, ::next) {
+                if (search.what.isNotEmpty()) {
+                    Text(
+                        if (search.spots.isEmpty()) "0" else "${search.now + 1}/${search.spots.size}", style = MaterialTheme.typography.bodySmall,
+                        color = if (search.spots.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val some = search.spots.isNotEmpty()
+            IconButton(::before, enabled = some) { Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.find_before)) }
+            IconButton(::next, enabled = some) { Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.find_next)) }
+            IconButton(close) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
+        }
+        val some = search.spots.isNotEmpty()
+        if (search.replacing) {
+            Row(Modifier.padding(top = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Field(search.with, { search.with = it }, stringResource(R.string.replace_with), Modifier.weight(1f), ImeAction.Done, {}) { }
+                TextButton({
+                    if (search.now < 0) {
+                        next()
+                    } else {
+                        pad?.show(search.spots[search.now], search.spots[search.now] + search.what.length)
+                        pad?.write(search.with)
+                        // The others are somewhere else now
+                        search.spots = paper.text.toString().spots(search.what, search.exactly)
+                        go(search.spots.nextSpot(pad?.selection()?.second ?: 0))
+                    }
+                }, enabled = some) { Text(stringResource(R.string.replace)) }
+                TextButton({
+                    val count = search.spots.size
+                    paper.replaceAll(search.spots, search.what.length, search.with)
+                    Toast.makeText(context, context.resources.getQuantityString(R.plurals.replaced, count, count), Toast.LENGTH_SHORT).show()
+                }, enabled = some) { Text(stringResource(R.string.replace_all)) }
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            FilterChip(search.exactly, { search.exactly = !search.exactly }, { Text(stringResource(R.string.exactly)) })
+            if (!paper.locked && paper.part == null) FilterChip(search.replacing, { search.replacing = !search.replacing }, { Text(stringResource(R.string.replace)) })
+        }
+    }
+    BeginHere(focus)
+}
+
+/** A field that isn't higher than necessary */
+@Composable
+private fun Field(value: String, change: (String) -> Unit, hint: String, modifier: Modifier, action: ImeAction, done: () -> Unit, end: @Composable () -> Unit) = BasicTextField(
+    value, change, modifier.semantics { contentDescription = hint },
+    textStyle = MaterialTheme.typography.bodyLarge.copy(LocalContentColor.current),
+    singleLine = true,
+    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+    keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = action),
+    keyboardActions = KeyboardActions { done() },
+    decorationBox = { field ->
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 12.dp).height(42.dp),
+            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f), Alignment.CenterStart) {
+                if (value.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                field()
+            }
+            end()
+        }
+    },
+)
+
+@Composable
+private fun GoToLine(last: Int, no: () -> Unit, go: (Int) -> Unit) {
+    var value by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val number = value.toIntOrNull()?.coerceIn(1, last)
+    val finish = {
+        if (number != null) {
+            no()
+            go(number)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = no,
+        title = { Text(stringResource(R.string.go_to_line)) },
+        text = {
+            OutlinedTextField(
+                value, { new -> value = new.filter(Char::isDigit).take(9) }, Modifier.fillMaxWidth().focusRequester(focus),
+                label = { Text(stringResource(R.string.line_number, last)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), keyboardActions = KeyboardActions { finish() },
+            )
+            BeginHere(focus)
+        },
+        confirmButton = { TextButton(finish, enabled = number != null) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(no) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** A page with something to say instead of a text, and what one can do about that */
+@Composable
+private fun Instead(title: String, more: String?, buttons: @Composable () -> Unit) = Column(
+    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
+    Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+) {
+    Nothing(title, more)
+    buttons()
+}
+
+/** A question with more than one answer. Each of them closes it */
+@Composable
+fun Choice(title: String, text: String, no: () -> Unit, chosen: () -> Unit = no, answers: @Composable (@Composable (String, () -> Unit) -> Unit) -> Unit) = AlertDialog(
+    onDismissRequest = no,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = {
+        Column(horizontalAlignment = Alignment.End) {
+            answers { name, click ->
+                TextButton({
+                    chosen()
+                    click()
+                }) { Text(name) }
+            }
+            TextButton(no) { Text(stringResource(R.string.cancel)) }
+        }
+    },
+)
+
+/** Why it isn't saved, and what else one can do */
+@Composable
+private fun InTheWay(
+    paper: Paper, now: Paper.Obstacle, no: () -> Unit, chosen: () -> Unit, elsewhere: () -> Unit, copy: () -> Unit, later: () -> Unit, reload: () -> Unit, save: (Paper.Wish) -> Unit,
+) {
+    val name = Paths.name(now.wish.path)
+    val title = when (now.why) {
+        Paper.Why.CHANGED -> stringResource(R.string.way_changed, name)
+        Paper.Why.GONE -> stringResource(R.string.way_gone, name)
+        Paper.Why.EXISTS -> stringResource(R.string.way_exists, name)
+        Paper.Why.LETTERS -> stringResource(R.string.way_letters, paper.writing.letters)
+        Paper.Why.OFFLINE -> stringResource(R.string.way_offline)
+        Paper.Why.FORBIDDEN, Paper.Why.OTHER -> stringResource(R.string.way_other, name)
+    }
+    val text = when (now.why) {
+        Paper.Why.CHANGED -> stringResource(R.string.way_changed_more)
+        Paper.Why.GONE -> stringResource(R.string.way_gone_more)
+        Paper.Why.EXISTS -> stringResource(R.string.way_exists_more)
+        Paper.Why.LETTERS -> stringResource(R.string.way_letters_more)
+        Paper.Why.OFFLINE -> stringResource(R.string.way_offline_more)
+        Paper.Why.FORBIDDEN, Paper.Why.OTHER -> now.said?.text().orEmpty()
+    }
+    Choice(title, text, no, chosen) { answer ->
+        when (now.why) {
+            Paper.Why.CHANGED -> {
+                answer(stringResource(R.string.overwrite)) { save(now.wish.copy(anyway = true)) }
+                answer(stringResource(R.string.save_as), elsewhere)
+                answer(stringResource(R.string.read_again), reload)
+            }
+            Paper.Why.GONE -> {
+                answer(stringResource(R.string.create_again)) { save(now.wish.copy(anyway = true)) }
+                answer(stringResource(R.string.save_as), elsewhere)
+            }
+            Paper.Why.EXISTS -> {
+                answer(stringResource(R.string.replace)) { save(now.wish.copy(anyway = true)) }
+                answer(stringResource(R.string.other_name), elsewhere)
+            }
+            Paper.Why.LETTERS -> answer(stringResource(R.string.save_unicode)) { save(now.wish.copy(unicode = true)) }
+            Paper.Why.OFFLINE -> {
+                answer(stringResource(R.string.save_later), later)
+                answer(stringResource(R.string.save_copy), copy)
+            }
+            Paper.Why.FORBIDDEN, Paper.Why.OTHER -> {
+                if (now.why == Paper.Why.OTHER) answer(stringResource(R.string.try_again)) { save(now.wish) }
+                if (now.why == Paper.Why.FORBIDDEN && paper.rootCould(now.wish)) answer(stringResource(R.string.save_sudo)) { save(now.wish.copy(root = true)) }
+                answer(stringResource(R.string.save_as), elsewhere)
+                answer(stringResource(R.string.save_copy), copy)
+            }
+        }
+    }
+}
