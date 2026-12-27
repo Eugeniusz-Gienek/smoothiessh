@@ -360,6 +360,7 @@
     <string name="go_to_line">Gehe zu Zeile</string>
     <string name="line_number">Zeile, 1 bis %d</string>
     <string name="place">Zeile %1$d, Spalte %2$d</string>
+    <string name="place_unknown">Keine Zeilennummern, der Anfang ist nicht geladen</string>
     <string name="read_only">Nur lesen</string>
     <string name="save_as">Speichern unter…</string>
     <string name="save_copy">Kopie auf diesem Handy speichern</string>

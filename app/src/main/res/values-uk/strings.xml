@@ -385,6 +385,7 @@
     <string name="go_to_line">Перейти до рядка</string>
     <string name="line_number">Рядок, від 1 до %d</string>
     <string name="place">Рядок %1$d, стовпець %2$d</string>
+    <string name="place_unknown">Без номерів рядків, початок не завантажено</string>
     <string name="read_only">Лише для читання</string>
     <string name="save_as">Зберегти як…</string>
     <string name="save_copy">Зберегти копію на телефоні</string>

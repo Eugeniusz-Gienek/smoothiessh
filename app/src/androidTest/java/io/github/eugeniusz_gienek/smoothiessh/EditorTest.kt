@@ -528,6 +528,7 @@ class EditorTest : OnPhone() {
         pad().let { pad -> assertTrue("${pad.lineCount}", pad.text.length == paper().text.length && pad.lineCount > 10_000) }
         assertNull(paper().text.toString().lines().first().toIntOrNull()?.takeIf { it < 1_000_000 })
         seePart("Only the last")
+        see("No line numbers, the beginning isn't loaded")
         picture("109-the-end")
         write("nothing")
         assertFalse(paper().changed)

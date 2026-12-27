@@ -384,6 +384,7 @@
     <string name="go_to_line">Idź do wiersza</string>
     <string name="line_number">Wiersz, od 1 do %d</string>
     <string name="place">Wiersz %1$d, kolumna %2$d</string>
+    <string name="place_unknown">Bez numerów wierszy, początek nie jest wczytany</string>
     <string name="read_only">Tylko do odczytu</string>
     <string name="save_as">Zapisz jako…</string>
     <string name="save_copy">Zapisz kopię w telefonie</string>

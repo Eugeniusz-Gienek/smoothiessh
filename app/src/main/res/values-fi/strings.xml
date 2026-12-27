@@ -360,6 +360,7 @@
     <string name="go_to_line">Siirry riville</string>
     <string name="line_number">Rivi, 1–%d</string>
     <string name="place">Rivi %1$d, sarake %2$d</string>
+    <string name="place_unknown">Ei rivinumeroita, alkua ei ole ladattu</string>
     <string name="read_only">Vain luku</string>
     <string name="save_as">Tallenna nimellä…</string>
     <string name="save_copy">Tallenna kopio tähän puhelimeen</string>

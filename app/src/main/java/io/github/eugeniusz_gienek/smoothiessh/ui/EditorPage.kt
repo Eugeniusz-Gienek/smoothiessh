@@ -435,7 +435,8 @@ private fun Status(paper: Paper, place: Pair<Int, Int>) = Row(
     val style = MaterialTheme.typography.bodySmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     // Nobody knows which line that is if there's something missing before it
-    Text(if (paper.part?.end == true) "" else stringResource(R.string.place, place.first, place.second), Modifier.weight(1f), color, style = style, maxLines = 1)
+    val where = if (paper.part?.end == true) stringResource(R.string.place_unknown) else stringResource(R.string.place, place.first, place.second)
+    Text(where, Modifier.weight(1f), color, style = style, maxLines = 2)
     if (paper.locked || paper.part != null) Text(stringResource(R.string.read_only), color = color, style = style, maxLines = 1)
     // Only what isn't usual
     if (paper.writing.windows) Text("CR LF", color = color, style = style, maxLines = 1)

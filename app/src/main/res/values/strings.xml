@@ -363,6 +363,7 @@
     <string name="go_to_line">Go to line</string>
     <string name="line_number">Line, 1 to %d</string>
     <string name="place">Line %1$d, column %2$d</string>
+    <string name="place_unknown">No line numbers, the beginning isn\'t loaded</string>
     <string name="read_only">Read only</string>
     <string name="save_as">Save as…</string>
     <string name="save_copy">Save a copy on this phone</string>
