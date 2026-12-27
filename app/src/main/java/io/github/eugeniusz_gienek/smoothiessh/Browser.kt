@@ -19,6 +19,17 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
         private set
     var problem by mutableStateOf<Said?>(null)
 
+    /**
+     * Something only root may do.
+     *
+     * @property folder what couldn't be opened, or null if something in it couldn't be changed
+     * @property again the same once more
+     */
+    class Denied(val folder: String?, val again: () -> Unit)
+
+    var denied by mutableStateOf<Denied?>(null)
+        private set
+
     /** The terminal is in a folder of another user, so this is only where that began */
     var unsure by mutableStateOf(false)
         private set
@@ -35,13 +46,18 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
     var root by mutableStateOf(false)
         private set
 
-    fun become(root: Boolean) {
+    /** If there's something like sudo for the one who's logged in */
+    val couldBeRoot get() = connection.host.kind.ssh && connection.host.user != "root"
+
+    /** @param then what couldn't be done before. Usually it's only to see the same folder with other eyes */
+    fun become(root: Boolean, then: () -> Unit = ::refresh) {
+        denied = null
         scope.launch {
             loading = true
             try {
                 (connection.files as ServerFiles).become(root)
                 this@Browser.root = root
-                refresh()
+                if (root) then() else load { allowed() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -51,15 +67,53 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
         }
     }
 
-    /** Always begins where the terminal is */
+    /** Without root, it can be that one isn't allowed to be here any more */
+    private suspend fun allowed(): String {
+        val here = folder ?: return connection.files.home()
+        return try {
+            connection.files.list(here)
+            here
+        } catch (e: Exception) {
+            if (e.forbidden) connection.files.home() else throw e
+        }
+    }
+
+    /** Which terminal was in which folder when somebody came from there the last time */
+    private var before: Pair<Tab, String>? = null
+
+    /**
+     * Goes along with the terminal, but only if that one has gone somewhere since the last time. Whoever has changed a file
+     * in /etc and restarts something at home wants to be in /etc again afterwards.
+     */
     fun show(tab: Tab?) {
         visible = true
-        unsure = false
+        val here = folder
+        if (here != null && !connection.app.settings.follow) return refresh()
         load {
             val place = tab?.place()
-            unsure = place != null && !place.certain
-            place?.folder ?: folder ?: connection.files.home()
+            val moved = place != null && before != tab to place.folder
+            if (place != null) before = tab!! to place.folder
+            if (here == null || moved) {
+                unsure = place != null && !place.certain
+                place?.folder ?: here ?: connection.files.home()
+            } else {
+                here
+            }
         }
+    }
+
+    /** To where the terminal is right now */
+    fun toTerminal(tab: Tab?) = load {
+        val place = tab?.place() ?: throw Problem(R.string.no_place)
+        before = tab to place.folder
+        unsure = !place.certain
+        place.folder
+    }
+
+    /** They don't want sudo. If there's no other folder on the screen yet, there should be one */
+    fun leaveIt() {
+        denied = null
+        if (folder == null) load { connection.files.home() }
     }
 
     fun go(path: String) {
@@ -77,7 +131,7 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                problem = e.said()
+                if (e.forbidden && couldBeRoot && !root) denied = Denied(null) { change(what) } else problem = e.said()
             }
             refresh()
         }
@@ -88,8 +142,9 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
         job = scope.launch {
             loading = true
             problem = null
+            var path: String? = null
             try {
-                val path = where()
+                path = where()
                 val new = connection.files.list(path)
                 if (path != folder) selected = emptySet()
                 folder = path
@@ -98,7 +153,8 @@ class Browser(private val connection: Connection, private val scope: CoroutineSc
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                problem = e.said()
+                val wanted = path
+                if (wanted != null && e.forbidden && couldBeRoot && !root) denied = Denied(wanted) { go(wanted) } else problem = e.said()
             }
             loading = false
         }

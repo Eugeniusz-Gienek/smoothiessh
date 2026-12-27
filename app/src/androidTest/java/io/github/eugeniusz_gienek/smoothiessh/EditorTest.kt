@@ -159,7 +159,7 @@ class EditorTest : OnPhone() {
         put(0)
         tap("Tab")
         assertTrue(paper().text.startsWith("\t# The"))
-        tap("→")
+        tapIcon("→")
         tap("/")
         assertTrue(paper().text.toString().take(9), paper().text.startsWith("\t#/ The"))
         main { app.copy("one\r\ntwo\r\n") }
@@ -528,6 +528,7 @@ class EditorTest : OnPhone() {
         see("program")
         open("program")
         see("That's not a text")
+        see("Open in hex")
         picture("110-no-text")
         device.findObjects(By.text("Back")).last().click()
         see("wide.log")

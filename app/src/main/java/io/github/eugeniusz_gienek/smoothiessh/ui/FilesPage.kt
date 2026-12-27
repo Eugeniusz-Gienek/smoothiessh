@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.DataArray
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
@@ -46,12 +47,15 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +64,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -106,6 +112,7 @@ import io.github.eugeniusz_gienek.smoothiessh.isText
 import io.github.eugeniusz_gienek.smoothiessh.nameAndSize
 import io.github.eugeniusz_gienek.smoothiessh.typeOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -117,6 +124,7 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by connection.state.collectAsStateWithLifecycle()
+    val tab by connection.tab.collectAsStateWithLifecycle()
     val incoming by app.incoming.collectAsStateWithLifecycle()
     val transfers by connection.transfers.list.collectAsStateWithLifecycle()
     val all = browser.files
@@ -169,13 +177,22 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
         if (Build.VERSION.SDK_INT >= 29) connection.transfers.download(files, DownloadFolder(context)) else saveElsewhere(files)
     }
 
-    fun edit(path: String, root: Boolean = browser.root, fresh: Boolean = false) {
-        go.go(Page.EDITOR + app.desk.open(connection.host.id, path, root, fresh).id)
+    fun edit(path: String, root: Boolean = browser.root, fresh: Boolean = false, bytes: Boolean = false) {
+        go.go(Page.EDITOR + app.desk.open(connection.host.id, path, root, fresh, bytes).id)
     }
 
     fun give(files: List<RemoteFile>, open: Boolean) {
         browser.selected = emptySet()
         val transfer = connection.transfers.download(files, SharedCopies(context))
+        val usual = transfer.again
+        transfer.again = {
+            if (scope.isActive) {
+                connection.transfers.forget(transfer)
+                give(files, open)
+            } else {
+                usual()
+            }
+        }
         scope.launch {
             val uris = runCatching { transfer.result.await() }.getOrDefault(emptyList())
             if (uris.isNotEmpty()) {
@@ -209,6 +226,11 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
                     },
                     navigationIcon = { BackButton { browser.visible = false } },
                     actions = {
+                        if (browser.couldBeRoot) {
+                            IconToggleButton(browser.root, { browser.become(it) }, enabled = state is Connection.State.Connected, colors = IconButtonDefaults.iconToggleButtonColors(checkedContentColor = MaterialTheme.colorScheme.error)) {
+                                Icon(if (browser.root) Icons.Filled.Shield else Icons.Outlined.Shield, stringResource(R.string.sudo))
+                            }
+                        }
                         IconButton({ browser.visible = false }) { Icon(Icons.Filled.Terminal, stringResource(R.string.terminal)) }
                         More { close ->
                             Item(stringResource(R.string.terminal_here), Icons.Filled.Terminal, folder != null) {
@@ -227,12 +249,10 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
                                 { Text(stringResource(R.string.show_hidden)) }, { close(); settings.hiddenFiles = !settings.hiddenFiles },
                                 leadingIcon = { Checkbox(settings.hiddenFiles, null) },
                             )
-                            if (connection.host.kind.ssh && connection.host.user != "root") {
-                                DropdownMenuItem(
-                                    { Text(stringResource(R.string.sudo)) }, { close(); browser.become(!browser.root) },
-                                    enabled = state is Connection.State.Connected, leadingIcon = { Checkbox(browser.root, null) },
-                                )
-                            }
+                            DropdownMenuItem(
+                                { Text(stringResource(R.string.follow)) }, { close(); settings.follow = !settings.follow },
+                                leadingIcon = { Checkbox(settings.follow, null) },
+                            )
                         }
                     },
                 )
@@ -260,7 +280,12 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
         bottomBar = { if (transfers.isNotEmpty()) Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).navigationBarsPadding()) { for (one in transfers.takeLast(3)) TransferLine(connection, one) } },
     ) { inside ->
         Column(Modifier.padding(inside).fillMaxSize()) {
-            if (folder != null) Steps(folder, app.phone.home.path.takeIf { connection.host.kind == Kind.PHONE }) { browser.go(it) }
+            if (folder != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Steps(folder, app.phone.home.path.takeIf { connection.host.kind == Kind.PHONE }, Modifier.weight(1f)) { browser.go(it) }
+                    IconButton({ browser.toTerminal(tab) }, enabled = tab != null) { Icon(Icons.Filled.MyLocation, stringResource(R.string.to_terminal)) }
+                }
+            }
             if (browser.unsure) Note(stringResource(R.string.unsure_place))
             (state as? Connection.State.Lost)?.let { Note(it.why.text()) { TextButton({ connection.connect() }) { Text(stringResource(R.string.reconnect)) } } }
             if (state is Connection.State.Returning) Note(stringResource(R.string.returning)) { TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) } }
@@ -322,6 +347,7 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
             if (!file.folder) {
                 if (couldBeText(file.name)) Item(stringResource(R.string.open_editor), Icons.Filled.EditNote) { close(); edit(file.path) }
                 Item(stringResource(R.string.open_app), Icons.AutoMirrored.Filled.OpenInNew) { close(); give(listOf(file), true) }
+                Item(stringResource(R.string.open_hex), Icons.Filled.DataArray) { close(); edit(file.path, bytes = true) }
             }
             if (Build.VERSION.SDK_INT >= 29) Item(stringResource(R.string.save_downloads), Icons.Filled.Download) { close(); saveDownloads(listOf(file)) }
             Item(stringResource(R.string.save_elsewhere), Icons.Filled.SaveAs) { close(); saveElsewhere(listOf(file)) }
@@ -350,7 +376,7 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
     }
     unknown?.let { (file, text) ->
         Choice(stringResource(R.string.no_app), stringResource(if (text) R.string.no_app_text else R.string.no_app_more), { unknown = null }) { answer ->
-            if (text) answer(stringResource(R.string.open_editor)) { edit(file.path) }
+            if (text) answer(stringResource(R.string.open_editor)) { edit(file.path) } else answer(stringResource(R.string.open_hex)) { edit(file.path, bytes = true) }
             answer(stringResource(R.string.send)) { give(listOf(file), false) }
             answer(stringResource(R.string.save_elsewhere)) { saveElsewhere(listOf(file)) }
         }
@@ -373,8 +399,22 @@ fun FilesPage(app: App, go: Navigation, connection: Connection) {
             stringResource(R.string.delete), { delete = emptyList() }, danger = true,
         ) {
             browser.selected = emptySet()
-            browser.change { for (file in files) it.delete(file) }
+            // With sudo, only what's still there
+            val left = files.toMutableList()
+            browser.change {
+                while (left.isNotEmpty()) {
+                    it.delete(left[0])
+                    left.removeAt(0)
+                }
+            }
         }
+    }
+    browser.denied?.let { denied ->
+        val path = denied.folder
+        Ask(
+            stringResource(R.string.denied), if (path != null) stringResource(R.string.denied_folder, connection.host.user, path) else stringResource(R.string.denied_change, connection.host.user),
+            stringResource(R.string.with_sudo), browser::leaveIt,
+        ) { browser.become(true, denied.again) }
     }
     conflict?.let { now ->
         AlertDialog(
@@ -438,10 +478,10 @@ private fun about(context: Context, file: RemoteFile): String {
 
 /** The way to the folder, each step of it can be tapped */
 @Composable
-fun Steps(path: String, home: String?, go: (String) -> Unit) {
+fun Steps(path: String, home: String?, modifier: Modifier = Modifier, go: (String) -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Paths.steps(path, home).forEachIndexed { i, (name, to) ->
             if (i > 1) Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
@@ -486,6 +526,9 @@ private fun TransferLine(connection: Connection, transfer: Transfer) {
                 else -> Formatter.formatShortFileSize(context, state.done)
             },
             end = {
+                if (state.denied && connection.browser.couldBeRoot && !connection.browser.root) {
+                    TextButton({ connection.browser.become(true, transfer.again) }) { Text(stringResource(R.string.with_sudo)) }
+                }
                 IconButton({ if (state.finished) connection.transfers.forget(transfer) else transfer.cancel() }) {
                     Icon(Icons.Filled.Close, stringResource(if (state.finished) R.string.close else R.string.cancel))
                 }

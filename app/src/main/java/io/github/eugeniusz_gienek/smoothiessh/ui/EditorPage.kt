@@ -3,6 +3,7 @@
 package io.github.eugeniusz_gienek.smoothiessh.ui
 
 import android.net.Uri
+import android.os.Build
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.KeyEvent
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -47,6 +49,9 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.WrapText
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.DataArray
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -58,6 +63,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
@@ -84,6 +90,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,6 +120,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.App
 import io.github.eugeniusz_gienek.smoothiessh.Connection
+import io.github.eugeniusz_gienek.smoothiessh.Hex
 import io.github.eugeniusz_gienek.smoothiessh.MainActivity
 import io.github.eugeniusz_gienek.smoothiessh.Paper
 import io.github.eugeniusz_gienek.smoothiessh.Paths
@@ -175,6 +183,11 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
     var line by remember { mutableStateOf(false) }
     var look by remember { mutableStateOf(false) }
     var anew by remember { mutableStateOf(false) }
+    // From a text to its bytes, or back
+    var turning by remember { mutableStateOf(false) }
+    var writing by remember { mutableStateOf(false) }
+    val hex = paper.hex
+    val eye = remember(hex) { hex?.let { Eye(paper, it) } }
     // It's closed as soon as it's saved
     var leaving by remember { mutableStateOf(false) }
 
@@ -195,6 +208,8 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
             }
         }
     }
+
+    fun turn() = if (paper.changed) turning = true else paper.load(bytes = hex == null)
 
     val toPhone = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         if (uri != null) {
@@ -253,19 +268,45 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                         color = if (paper.root) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                val whole = ready && paper.part == null
+                val whole = ready && paper.part == null && !paper.fixed
                 if (whole && !paper.locked) {
                     IconButton({ paper.undo() }, enabled = paper.canUndo && !paper.unsure) { Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.undo)) }
                     IconButton({ paper.redo() }, enabled = paper.canRedo && !paper.unsure) { Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.redo)) }
                 }
-                if (whole) {
+                if (whole && hex != null && paper.locked) {
+                    IconButton({ paper.locked = false }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_bytes)) }
+                } else if (whole) {
                     if (paper.saving) {
                         Box(Modifier.size(48.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
                     } else {
                         IconButton({ save() }, enabled = paper.changed || paper.fresh) { Icon(Icons.Filled.Save, stringResource(R.string.save)) }
                     }
                 }
-                if (ready) {
+                if (ready && hex != null && eye != null) {
+                    More { close ->
+                        Item(stringResource(R.string.find), Icons.Filled.Search) { close(); search = Search(0, false) }
+                        Item(stringResource(R.string.go_to_byte), Icons.Filled.Numbers, hex.length > 0) { close(); line = true }
+                        Item(stringResource(R.string.show_begin), Icons.Filled.VerticalAlignTop) { close(); paper.wanted = 0 }
+                        Item(stringResource(R.string.show_end), Icons.Filled.VerticalAlignBottom) {
+                            close()
+                            scope.launch {
+                                paper.findEnd()
+                                paper.wanted = maxOf(0, hex.length - 1)
+                            }
+                        }
+                        if (whole && !paper.locked) Item(stringResource(R.string.write_text), Icons.Filled.TextFields) { close(); writing = true }
+                        HorizontalDivider()
+                        if (whole) {
+                            Item(stringResource(R.string.save_as), Icons.Filled.SaveAs, reachable) { close(); elsewhere = true }
+                            Item(stringResource(R.string.save_copy), Icons.Filled.PhoneAndroid) { close(); toPhone.launch(paper.name) }
+                        }
+                        Item(stringResource(R.string.read_again), Icons.Filled.Refresh, reachable) { close(); if (paper.changed) anew = true else paper.load() }
+                        Item(stringResource(R.string.show_text), Icons.Filled.EditNote, reachable) { close(); turn() }
+                        HorizontalDivider()
+                        if (whole) DropdownMenuItem({ Text(stringResource(R.string.read_only)) }, { close(); paper.locked = !paper.locked }, leadingIcon = { Checkbox(paper.locked, null) })
+                        Item(stringResource(R.string.editor_look), Icons.Filled.Palette) { close(); look = true }
+                    }
+                } else if (ready) {
                     More(keepKeyboard = true) { close ->
                         Item(stringResource(R.string.find), Icons.Filled.Search) { close(); search = Search(pad?.selection()?.first ?: 0, false) }
                         if (whole && !paper.locked) Item(stringResource(R.string.find_replace), Icons.Filled.FindReplace) { close(); search = Search(pad?.selection()?.first ?: 0, true) }
@@ -287,6 +328,7 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                             Item(stringResource(R.string.save_as), Icons.Filled.SaveAs, reachable) { close(); elsewhere = true }
                             Item(stringResource(R.string.save_copy), Icons.Filled.PhoneAndroid) { close(); toPhone.launch(paper.name) }
                             if (!paper.fresh) Item(stringResource(R.string.read_again), Icons.Filled.Refresh, reachable) { close(); if (paper.changed) anew = true else paper.load() }
+                            if (!paper.fresh) Item(stringResource(R.string.show_hex), Icons.Filled.DataArray, reachable) { close(); turn() }
                             HorizontalDivider()
                             DropdownMenuItem({ Text(stringResource(R.string.read_only)) }, { close(); paper.locked = !paper.locked }, leadingIcon = { Checkbox(paper.locked, null) })
                         }
@@ -299,11 +341,28 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                 }
             }
             Busy(paper.busy)
-            search?.let { FindBar(it, paper, pad) { search = null } }
+            search?.let { if (eye != null) HexFind(eye) { search = null } else FindBar(it, paper, pad) { search = null } }
             Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.imeAnimationTarget).navigationBarsPadding()) {
                 when (val now = paper.state) {
                     is Paper.State.Ready -> Column(Modifier.fillMaxSize()) {
                         Banner(app, paper, connection, connected, reachable, { save() }, { toPhone.launch(paper.name) }, { context.copy(paper.changes()) }) { anew = true }
+                        if (eye != null) {
+                            val letters = paper.usual
+                            HexPad(eye, settings, remember(letters) { Hex.table(letters) }, Modifier.weight(1f))
+                            if (eye.mark != null) HexRange(eye) { digits ->
+                                val range = eye.range ?: return@HexRange
+                                scope.launch {
+                                    val data = paper.part(range.first, (range.last - range.first + 1).toInt()) ?: return@launch
+                                    context.copy(if (digits) Hex.text(data) else String(data, charset(letters)).replace('\u0000', ' '))
+                                    if (Build.VERSION.SDK_INT < 33) say(R.string.copied)
+                                    eye.mark = null
+                                }
+                            } else {
+                                HexStatus(eye)
+                            }
+                            if (!paper.locked && search == null) HexKeys(eye)
+                            return@Column
+                        }
                         TheText(app, paper, Modifier.weight(1f), { pad = it }, { row, column -> place = row to column }) { key ->
                             when (key) {
                                 KeyEvent.KEYCODE_S -> if (paper.changed || paper.fresh) save()
@@ -315,7 +374,7 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                             true
                         }
                         val field = pad
-                        if (WindowInsets.isImeVisible && search == null && field != null && !paper.locked) PadKeys(field) else Status(paper, field, place)
+                        if (WindowInsets.isImeVisible && search == null && field != null && !paper.locked) PadKeys(field, settings.twoRows) else Status(paper, field, place)
                     }
                     is Paper.State.Resting, is Paper.State.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(48.dp), Alignment.Center) {
                         val total = (now as? Paper.State.Loading)?.total ?: 0
@@ -334,10 +393,12 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                     is Paper.State.Big -> Instead(stringResource(R.string.too_big), stringResource(R.string.too_big_more, Formatter.formatShortFileSize(context, now.size))) {
                         Button({ paper.load(end = true) }) { Text(stringResource(R.string.show_end)) }
                         Button({ paper.load(end = false) }) { Text(stringResource(R.string.show_begin)) }
+                        Button({ paper.load(bytes = true) }) { Text(stringResource(R.string.open_hex)) }
                         TextButton(::leave) { Text(stringResource(R.string.close)) }
                     }
                     is Paper.State.Strange -> Instead(stringResource(R.string.no_text), stringResource(R.string.no_text_more)) {
-                        Button(::leave) { Text(stringResource(R.string.back)) }
+                        Button({ paper.load(bytes = true) }) { Text(stringResource(R.string.open_hex)) }
+                        TextButton(::leave) { Text(stringResource(R.string.back)) }
                     }
                 }
             }
@@ -359,7 +420,19 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
         }
     }
     if (anew) Ask(stringResource(R.string.read_again), stringResource(if (paper.half) R.string.half_saved else R.string.read_again_more), stringResource(R.string.discard), { anew = false }, danger = true) { paper.load() }
-    if (line) {
+    if (turning) {
+        Ask(stringResource(R.string.turn_title), stringResource(R.string.turn_more), stringResource(R.string.save), { turning = false }) {
+            scope.launch { if (paper.save()) paper.load(bytes = hex == null) }
+        }
+    }
+    if (writing && hex != null && eye != null) {
+        AskName(stringResource(R.string.write_text), stringResource(R.string.write_text_more, "0x%X".format(eye.cursor)), "", { writing = false }, { it.isNotEmpty() }) { text ->
+            paper.bytesLater { it.write(eye.cursor, paper.encode(text)) }
+        }
+    }
+    if (line && hex != null) {
+        GoToByte(hex.length - 1, { line = false }) { paper.wanted = it }
+    } else if (line) {
         val rows = pad?.rowCount ?: 1
         GoToLine(if (paper.glass == null) rows else null, { line = false }) {
             val row = paper.above?.let { above -> it - 1 - above }
@@ -420,22 +493,23 @@ private fun TheText(app: App, paper: Paper, modifier: Modifier, there: (Pad?) ->
             it.look(ink, face, settings.editorSize, settings.editorWrap, settings.editorNumbers && paper.part?.end != true, paper.locked || paper.part != null)
             there(it)
         } }
-        pad?.takeIf { paper.glass != null }?.let { Elevator(it, Modifier.align(Alignment.TopEnd), paper::goTo) }
+        pad?.takeIf { paper.glass != null }?.let { Elevator({ it.part }, Modifier.align(Alignment.TopEnd), paper::goTo) }
     }
 }
 
 /** For the way through a big file. What's dragged is where it goes, as soon as the finger is gone */
 @Composable
-private fun Elevator(pad: Pad, modifier: Modifier, go: (Float) -> Unit) {
+fun Elevator(part: () -> Float, modifier: Modifier, go: (Float) -> Unit) {
     var room by remember { mutableIntStateOf(0) }
     var wanted by remember { mutableStateOf<Float?>(null) }
     val name = stringResource(R.string.place_in_file)
     val density = LocalDensity.current
     val size = with(density) { 56.dp.roundToPx() }
     val ways = maxOf(1, room - size)
+    val now by rememberUpdatedState(part)
     Box(modifier.fillMaxHeight().onSizeChanged { room = it.height }) {
         Row(
-            Modifier.offset { IntOffset(0, ((wanted ?: pad.part) * ways).roundToInt()) }.height(56.dp),
+            Modifier.offset { IntOffset(0, ((wanted ?: part()) * ways).roundToInt()) }.height(56.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
         ) {
             wanted?.let {
@@ -448,7 +522,7 @@ private fun Elevator(pad: Pad, modifier: Modifier, go: (Float) -> Unit) {
             Box(
                 Modifier.fillMaxHeight().width(28.dp).systemGestureExclusion().testTag("elevator").semantics { contentDescription = name }.pointerInput(ways) {
                     detectVerticalDragGestures(
-                        onDragStart = { wanted = pad.part },
+                        onDragStart = { wanted = now() },
                         onDragEnd = {
                             wanted?.let(go)
                             wanted = null
@@ -456,7 +530,7 @@ private fun Elevator(pad: Pad, modifier: Modifier, go: (Float) -> Unit) {
                         onDragCancel = { wanted = null },
                     ) { change, by ->
                         change.consume()
-                        wanted = ((wanted ?: pad.part) + by / ways).coerceIn(0f, 1f)
+                        wanted = ((wanted ?: now()) + by / ways).coerceIn(0f, 1f)
                     }
                 },
                 Alignment.CenterEnd,
@@ -551,26 +625,64 @@ private fun Status(paper: Paper, pad: Pad?, place: Pair<Int, Int>) = Row(
     Text(paper.writing.letters, color = color, style = style, maxLines = 1)
 }
 
+private val moves = mapOf(
+    "←" to KeyEvent.KEYCODE_DPAD_LEFT, "↓" to KeyEvent.KEYCODE_DPAD_DOWN, "↑" to KeyEvent.KEYCODE_DPAD_UP, "→" to KeyEvent.KEYCODE_DPAD_RIGHT,
+    "Home" to KeyEvent.KEYCODE_MOVE_HOME, "End" to KeyEvent.KEYCODE_MOVE_END, "PgUp" to KeyEvent.KEYCODE_PAGE_UP, "PgDn" to KeyEvent.KEYCODE_PAGE_DOWN,
+)
+
 /** What phone keyboards hide, or don't have at all */
 @Composable
-private fun PadKeys(pad: Pad) = Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), verticalAlignment = Alignment.CenterVertically) {
+private fun PadKeys(pad: Pad, two: Boolean) {
     var shift by remember { mutableStateOf(false) }
-    fun key(code: Int, meta: Int = 0) = pad.press(code, meta or if (shift) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
-    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(4.dp), Arrangement.spacedBy(4.dp)) {
-        Cap("Tab") { if (shift) pad.untab() else pad.tab() }
-        Cap("Shift", if (shift) Modifiers.State.KEPT else Modifiers.State.OFF) { shift = !shift }
-        for ((name, code) in listOf("←" to KeyEvent.KEYCODE_DPAD_LEFT, "↓" to KeyEvent.KEYCODE_DPAD_DOWN, "↑" to KeyEvent.KEYCODE_DPAD_UP, "→" to KeyEvent.KEYCODE_DPAD_RIGHT)) {
-            Cap(name, repeats = true) { key(code) }
+    val held = if (shift) Modifiers.State.KEPT else Modifiers.State.OFF
+
+    fun press(name: String) {
+        val code = moves[name]
+        when {
+            code != null -> pad.press(code, if (shift) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+            name == "Tab" -> if (shift) pad.untab() else pad.tab()
+            name == "Del" -> pad.press(KeyEvent.KEYCODE_FORWARD_DEL)
+            else -> pad.write(name)
         }
-        for (one in "/-_\"'=:#\$") Cap(one.toString()) { pad.write(one.toString()) }
-        Cap("Home") { key(KeyEvent.KEYCODE_MOVE_HOME) }
-        Cap("End") { key(KeyEvent.KEYCODE_MOVE_END) }
-        for (one in "{}[]()<>|&*\\~`;@+%!?") Cap(one.toString()) { pad.write(one.toString()) }
-        Cap("PgUp", repeats = true) { key(KeyEvent.KEYCODE_PAGE_UP) }
-        Cap("PgDn", repeats = true) { key(KeyEvent.KEYCODE_PAGE_DOWN) }
-        Cap("Del", repeats = true) { pad.press(KeyEvent.KEYCODE_FORWARD_DEL) }
     }
-    IconButton({ pad.onTextContextMenuItem(android.R.id.paste) }) { Icon(Icons.Filled.ContentPaste, stringResource(R.string.paste)) }
+    val paste = { pad.onTextContextMenuItem(android.R.id.paste); Unit }
+    if (two) {
+        // Where they are in the terminal, too
+        var more by remember { mutableStateOf(false) }
+
+        @Composable
+        fun RowScope.Keys(vararg names: String) {
+            for (name in names) Knob(name, repeats = name in moves && name != "Home" && name != "End" || name == "Del") { press(name) }
+        }
+        Board(
+            {
+                if (more) Keys("{", "}", "[", "]", "(", ")", "<", ">") else Keys("Tab", "/", "-", "_", "Home", "↑", "End", "PgUp")
+                Knob("{#}", if (more) Modifiers.State.KEPT else Modifiers.State.OFF) { more = !more }
+            },
+            {
+                if (more) {
+                    Keys("#", "$", "|", "&", "*", "\\", "~", "`")
+                } else {
+                    Knob("Shift", held) { shift = !shift }
+                    Keys("\"", "'", "=", "←", "↓", "→", "PgDn")
+                }
+                Knob(stringResource(R.string.paste), icon = Icons.Filled.ContentPaste, press = paste)
+            },
+        )
+        return
+    }
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+            Cap("Tab") { press("Tab") }
+            Cap("Shift", held) { shift = !shift }
+            for (name in listOf("←", "↓", "↑", "→")) Cap(name, repeats = true) { press(name) }
+            for (one in "/-_\"'=:#\$") Cap(one.toString()) { press(one.toString()) }
+            for (name in listOf("Home", "End")) Cap(name) { press(name) }
+            for (one in "{}[]()<>|&*\\~`;@+%!?") Cap(one.toString()) { press(one.toString()) }
+            for (name in listOf("PgUp", "PgDn", "Del")) Cap(name, repeats = true) { press(name) }
+        }
+        IconButton(paste) { Icon(Icons.Filled.ContentPaste, stringResource(R.string.paste)) }
+    }
 }
 
 @Composable
@@ -702,7 +814,7 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
 
 /** A field that isn't higher than necessary */
 @Composable
-private fun Field(value: String, change: (String) -> Unit, hint: String, modifier: Modifier, action: ImeAction, done: () -> Unit, end: @Composable () -> Unit) = BasicTextField(
+fun Field(value: String, change: (String) -> Unit, hint: String, modifier: Modifier, action: ImeAction, done: () -> Unit, end: @Composable () -> Unit) = BasicTextField(
     value, change, modifier.semantics { contentDescription = hint },
     textStyle = MaterialTheme.typography.bodyLarge.copy(LocalContentColor.current),
     singleLine = true,

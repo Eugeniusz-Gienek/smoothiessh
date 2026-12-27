@@ -16,6 +16,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.eugeniusz_gienek.smoothiessh.ui.clipboard
+import io.github.eugeniusz_gienek.smoothiessh.ui.copy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,7 +30,6 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
 import kotlin.concurrent.thread
-import kotlin.math.abs
 
 /** What the tests on a phone have in common: hands and eyes */
 abstract class OnPhone {
@@ -76,6 +76,9 @@ abstract class OnPhone {
             app.settings.terminal = Settings.TERMINALS.first()
             app.settings.reconnect = true
             app.settings.lock = Locking.OFF
+            app.settings.twoRows = true
+            app.settings.keysAbove = false
+            app.settings.follow = true
             app.lock.unlock()
         }
         activity = ActivityScenario.launch(MainActivity::class.java)
@@ -208,10 +211,79 @@ abstract class OnPhone {
         Thread.sleep(500)
     }
 
-    /** Next to a selection there's a "Copy", too. This one is in the menu, right above the others */
-    protected fun copyFromMenu() {
-        val left = see("Select all").visibleBounds.left
-        device.findObjects(By.text("Copy")).minBy { abs(it.visibleBounds.left - left) }.click()
+    /** Where this letter of the terminal is on the screen: in the middle of it */
+    protected fun letter(row: Int, column: Int): Pair<Int, Int> {
+        val paint = android.graphics.Paint().apply {
+            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = app.settings.textSize * app.resources.displayMetrics.scaledDensity
+        }
+        val metrics = paint.fontMetrics
+        val high = kotlin.math.ceil(metrics.descent - metrics.ascent)
+        // Below the bar at the top, and maybe below the keys
+        val density = app.resources.displayMetrics.density
+        val top = icon("Back").visibleBounds.centerY() + (if (app.settings.keysAbove) 24 + 90 else 24) * density
+        return ((column + 0.5f) * paint.measureText("M")).toInt() to (top + (row + 0.5f) * high).toInt()
+    }
+
+    protected fun tapLetter(row: Int, column: Int) {
+        val (x, y) = letter(row, column)
+        device.click(x, y)
+        device.waitForIdle()
+        Thread.sleep(200)
+    }
+
+    protected fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>, steps: Int = 40) {
+        device.swipe(from.first, from.second, to.first, to.second, steps)
+        device.waitForIdle()
+    }
+
+    /** What's selected, and the pen is put away after that */
+    protected fun copied(): String? {
+        main { app.copy("nothing") }
+        tapIcon("Copy")
+        assertTrue(device.wait(Until.gone(By.desc("Copy")), 5_000))
+        return clipboard()
+    }
+
+    /** Several fingers at once. Each of them is a list of places, one every 10 ms, and begins after so many ms */
+    protected fun fingers(vararg all: Pair<Int, List<Pair<Int, Int>>>) {
+        val begin = SystemClock.uptimeMillis()
+        val end = all.maxOf { (after, places) -> after + places.size * 10 }
+        val down = sortedSetOf<Int>()
+        fun send(action: Int, time: Int) {
+            val ids = down.toList()
+            val names = Array(ids.size) { i -> android.view.MotionEvent.PointerProperties().apply { id = ids[i]; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+            val places = Array(ids.size) { i ->
+                val (after, where) = all[ids[i]]
+                android.view.MotionEvent.PointerCoords().apply {
+                    val (px, py) = where[((time - after) / 10).coerceIn(where.indices)]
+                    x = px.toFloat()
+                    y = py.toFloat()
+                    pressure = 1f
+                    size = 1f
+                }
+            }
+            val event = android.view.MotionEvent.obtain(begin, begin + time, action, ids.size, names, places, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+            instrumentation.uiAutomation.injectInputEvent(event, true)
+            event.recycle()
+        }
+        for (time in 0..end step 10) {
+            while (SystemClock.uptimeMillis() < begin + time) Thread.sleep(1)
+            for ((i, finger) in all.withIndex()) {
+                val (after, places) = finger
+                if (time == after) {
+                    down += i
+                    val index = down.indexOf(i)
+                    send(if (down.size == 1) android.view.MotionEvent.ACTION_DOWN else android.view.MotionEvent.ACTION_POINTER_DOWN or (index shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), time)
+                } else if (time == after + places.size * 10) {
+                    val index = down.indexOf(i)
+                    send(if (down.size == 1) android.view.MotionEvent.ACTION_UP else android.view.MotionEvent.ACTION_POINTER_UP or (index shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), time)
+                    down -= i
+                }
+            }
+            // A phone that's too slow for all of them shouldn't make it longer
+            if (down.isNotEmpty() && SystemClock.uptimeMillis() < begin + time + 20) send(android.view.MotionEvent.ACTION_MOVE, time)
+        }
         device.waitForIdle()
     }
 

@@ -12,3 +12,9 @@
 
 # Only for logging, and there's none in the app
 -dontwarn org.slf4j.**
+
+# See Grip: what the terminal knows is found by its type
+-keep class * implements org.connectbot.terminal.SelectionController { *; }
+-keep class org.connectbot.terminal.SelectionManager { *; }
+-keep class org.connectbot.terminal.TerminalScreenState { *; }
+-keep class org.connectbot.terminal.TerminalTextPaint { *; }

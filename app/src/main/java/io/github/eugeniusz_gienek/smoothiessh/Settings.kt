@@ -57,6 +57,15 @@ class Settings(context: Context) {
     /** If other apps can get at the files of the servers, in Android's file picker */
     var shelf by saved("shelf", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 
+    /** If the keys above the keyboard are in two rows that never move, and not in one that scrolls */
+    var twoRows by saved("two rows", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+    /** If those of the terminal are at the top */
+    var keysAbove by saved("keys above", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+    /** If the file manager goes along when somebody goes to another folder in the terminal */
+    var follow by saved("follow", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
     /** If the terminal of the phone itself is in the list of servers, even if it isn't open */
     var phoneListed by saved("phone listed", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 

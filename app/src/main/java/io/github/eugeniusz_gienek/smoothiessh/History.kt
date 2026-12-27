@@ -1,7 +1,7 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
 /** What was done to a text, to undo it and to do it again */
-class History(private val clock: () -> Long = System::currentTimeMillis) {
+class History(private val clock: () -> Long = System::currentTimeMillis) : Past {
     /** Where the text began, if it was only a part of a big one: the place in there, and how many lines were before it */
     data class Base(val at: Long = 0, val line: Long? = 0)
 
@@ -26,11 +26,9 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
     private var last = 0L
     private var weight = 0
 
-    val canUndo get() = place > 0
-    val canRedo get() = place < steps.size
-
-    /** If the text is another one than in the file */
-    val changed get() = place != saved
+    override val canUndo get() = place > 0
+    override val canRedo get() = place < steps.size
+    override val changed get() = place != saved
 
     fun add(at: Int, before: String, after: String, base: Base = Base()) {
         // Keyboards replace whole words, even if it's only one more letter
@@ -83,14 +81,12 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
         return steps[place++]
     }
 
-    /** This is the text that's going to be saved. Somebody may write on in the meantime */
-    fun saving() {
+    override fun saving() {
         closed = true
         asked = place
     }
 
-    /** That one is in the file now */
-    fun saved() {
+    override fun saved() {
         saved = asked
     }
 
@@ -111,8 +107,7 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
         if (before) different()
     }
 
-    /** The text isn't the one of the file, and there's no way to get there by undoing something */
-    fun different() {
+    override fun different() {
         saved = -1
         asked = -1
     }

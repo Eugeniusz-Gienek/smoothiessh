@@ -55,16 +55,17 @@ class Desk(private val app: App) {
      * Opens a file, or what somebody has begun to do with it.
      *
      * @param fresh if there's no such file yet
+     * @param bytes if it isn't a text, or somebody wants to see what it's really made of
      */
-    fun open(server: String, path: String, root: Boolean, fresh: Boolean = false): Paper {
+    fun open(server: String, path: String, root: Boolean, fresh: Boolean = false, bytes: Boolean = false): Paper {
         papers.find { it.server == server && it.path == path }?.let {
             // Without changes, what counts is what's there now
-            if (it.changed || it.fresh) it.wake() else it.load(asRoot = root || it.root)
+            if (it.changed || it.fresh) it.wake() else it.load(asRoot = root || it.root, bytes = bytes)
             return it
         }
         val paper = Paper(app, File(folder, UUID.randomUUID().toString()), server, path, root, fresh)
         papers = papers + paper
-        paper.wake()
+        if (bytes) paper.load(bytes = true) else paper.wake()
         return paper
     }
 

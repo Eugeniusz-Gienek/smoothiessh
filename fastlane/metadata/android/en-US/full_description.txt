@@ -6,6 +6,8 @@ I've used JuiceSSH for years, but nobody works on it any more. And two things al
 <li>Pasting that works: a config with twenty lines ends up in nano or vim as it was</li>
 <li>Files right where you are: one tap opens the folder your terminal is in, even inside of tmux. Save files to the phone, open or share them, or put files from the phone there</li>
 <li>An editor for the files on the server, with line numbers, find and replace, and colours for the syntax. Huge logs, too. What you haven't saved yet stays on the phone, even if the connection breaks</li>
+<li>Hex for everything that isn't a text, and you can change it, too</li>
+<li>Selecting like with a marker: draw over the text, or tap to get a whole path or address</li>
 <li>Mosh and Telnet, too, not only SSH</li>
 <li>Comes back by itself after a tunnel or a change from Wi-Fi to mobile data. With tmux everything goes on where it was</li>
 <li>Several terminals and the files share one login</li>
@@ -19,7 +21,7 @@ I've used JuiceSSH for years, but nobody works on it any more. And two things al
 <li>Groups, search, and a command after login for each server</li>
 <li>App lock with your fingerprint, your face or the PIN of the phone</li>
 <li>Backup of everything in one file that's locked with your password. It's an open format (age), so you can open it on a computer, too</li>
-<li>A long press is the right mouse button. Ctrl, Alt, Esc, Tab, arrows and F1 to F12 are above the keyboard</li>
+<li>A long press is the right mouse button. Ctrl, Alt, Esc, Tab, arrows and F1 to F12 are in two rows that never move</li>
 <li>Agent forwarding, terminal type, encoding, bell and margin, as in JuiceSSH</li>
 <li>Colours: fruits, your wallpaper, or old screens like a green or amber monitor, DOS blue or teletext</li>
 <li>Translated. Follows your phone's language, or pick one just for the app</li>

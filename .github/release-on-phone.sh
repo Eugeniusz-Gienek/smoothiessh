@@ -34,6 +34,16 @@ adb shell input text "echo%srelease%s\>%s~/release.txt"
 adb shell input keyevent KEYCODE_ENTER
 sleep 2
 picture release-terminal
+# Selecting. What it needs from the terminal is found by its type, and somebody could have thrown that away here. The menu
+# can't be seen from outside, so it's only known where "Select" is
+adb shell input swipe 300 700 300 700 900
+sleep 1
+adb shell input tap 457 910
+tap "All"
+picture release-pen
+tap "Copy"
+tap "Fn"
+tap "Fn"
 tap "Files"
 sleep 2
 picture release-files
@@ -84,7 +94,6 @@ picture release-again
 if [ "$(sudo cat /home/tester/release.txt)" != again ]; then echo "::error::The release build doesn't come back"; exit 1; fi
 # The file manager as root
 tap "Files"
-tap "More"
 tap "As root (sudo)"
 tap "root . Kitchen\|root . 10.0.2.2"
 picture release-sudo

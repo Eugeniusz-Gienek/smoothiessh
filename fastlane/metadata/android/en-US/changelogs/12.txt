@@ -1,0 +1,7 @@
+- Selecting in the terminal like with a marker: draw over the text or tap on a path
+- Keys in two rows that never move, at the top or the bottom
+- Hex for files that aren't texts, any size. You can change bytes, too
+- Folders you can't open: it asks about sudo, and there's a button for it
+- Files only go along with the terminal if that one went somewhere
+- Editor: a log of 2 GB opens as fast as a small config
+- After a lost connection, the new prompt is below the old text

@@ -20,6 +20,8 @@ No ads, no account, no tracking.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="160" alt="htop on an amber monitor">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="160" alt="Midnight Commander in DOS blue">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="160" alt="Settings with all the colours">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.png" width="160" alt="A path in the terminal, selected with one tap">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/11.png" width="160" alt="A database in hex">
 </p>
 
 ## What it does
@@ -27,6 +29,8 @@ No ads, no account, no tracking.
 - **Pasting that works**: a config with twenty lines ends up in nano or vim as it was, no strange commands, no staircase. It doesn't matter if it comes from the paste button or from the clipboard of your keyboard, and there's nothing to set up
 - **Files right where you are**: one tap opens the file manager in the folder your terminal is in, even inside of tmux. Save files to the phone, open them, send them to another app, or put files from the phone there. Other apps can share to SmoothieSSH, too
 - **An editor of its own**: open a config right on the server, change it, save it. Files of root, too, and what you haven't saved yet stays on the phone, see [below](#the-editor)
+- **Hex** for everything that isn't a text, no matter how big it is, see [below](#hex)
+- **Selecting that works with real fingers**: like a marker, and not like a game of skill, see [below](#keys-and-selecting)
 - **One login for everything**: several terminals and the files share the same connection
 - **Mosh and Telnet**, not only SSH. With Mosh the terminal doesn't care about the tunnel, the other network or a night in your pocket, see [below](#mosh)
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
@@ -38,8 +42,8 @@ No ads, no account, no tracking.
 - **Your servers in Android's file picker**: other apps can open a file on a server and save it there, as if it were on the phone
 - **Widgets**: all servers or a group of them, or a single one that runs a snippet if you like
 - **Groups** for your servers, and one server can be in several of them. The ones from JuiceSSH come along
-- A long press is the right mouse button: paste, copy, select
-- Ctrl, Alt, Esc, Tab, arrows and F1 to F12 above the keyboard. Volume keys change the text size
+- A long press is the right mouse button: paste, select, select all
+- Ctrl, Alt, Esc, Tab, arrows, Home, End and F1 to F12 in two rows that never move. Volume keys change the text size
 - Some servers want another terminal type (`linux`, `vt100` and so on) or never heard of UTF-8, so you can choose that for all or only for that server. There's a bell that vibrates or shows a notification, and a margin if your screen protector covers the edges
 - It comes in raspberry, blueberry, kiwi, mango, blackcurrant, liquorice or the colours of your wallpaper, light, dark or really black, and the text can be bigger or smaller
 - **Retro colours**, too, for the app and for the terminal: a green, amber or white monitor, DOS blue, an old home computer, teletext, cyan and magenta, or a pocket LCD
@@ -86,7 +90,20 @@ Or on a computer: `apksigner verify --print-certs smoothiessh-*.apk` should show
 
 Nothing is typed into your terminal and nothing gets installed on the server. SmoothieSSH runs a small command next to the terminal over the same connection, and Linux tells it where your shell is. It works with OpenSSH and BusyBox. With `sudo -i` or `su` the terminal belongs to another user and Linux keeps that to itself, so you get the folder where you started that.
 
-The file manager can do what the user you log in with can do, not more. If that one may use `sudo`, there's "As root (sudo)" in the menu of the file manager. It starts the server's own `sftp-server` with sudo, over the same connection, and nothing has to be set up for that. If sudo wants a password, it tries the one you log in with and asks you if that's not it. The word "root" stays at the top as long as you are.
+When you come back to the files, they only go along if the terminal has gone somewhere in the meantime. So you can change something in `/etc`, restart the service in the terminal and you're in `/etc` again. The button on the right of the path always brings you to the folder of the terminal, and in the menu you can turn off that the files go along at all.
+
+The file manager can do what the user you log in with can do, not more. If something is only for root, it asks if it should try it with `sudo`, and the shield at the top turns that on and off for everything. It starts the server's own `sftp-server` with sudo, over the same connection, and nothing has to be set up for that. If sudo wants a password, it tries the one you log in with and asks you if that's not it. The word "root" stays at the top as long as you are.
+
+## Keys and selecting
+
+The keys that phones don't have are in two rows: Esc, Tab, Ctrl, Alt, the arrows as a cross with Home, End, PgUp and PgDn around them, and "Fn" for F1 to F12. Each one always has the same place, so after a while you don't have to look any more. A finger isn't a point, though: if it touches two keys at once, only the first one counts. In the settings you can put them at the top, or have the one row that scrolls.
+
+For selecting, long press → "Select", or tap twice on something. The terminal stands still from then on, whatever the server says meanwhile, and nothing is selected yet. Then:
+
+- Draw over the text, as with a marker. At the edge of the screen it goes on, and two fingers move the text below the pen.
+- Or tap on something: you get the whole path, address or name. Another tap takes the line (without the prompt if it's a command), and one more everything the command has said.
+- If the text is small, hold your finger still for a moment. A magnifying glass shows which word it's going to be, and you can still move to another one.
+- The arrows below move the beginning and the end by one letter. That's for the last one, which is always wrong.
 
 ## The editor
 
@@ -101,6 +118,14 @@ It's careful with your files:
 - "Save as…" puts it somewhere else on the server, and "Save a copy on this phone" does what it says.
 
 Big files are no problem, a log of 2 GB opens as fast as a small config. The phone doesn't download it. It only gets the lines around the ones you're looking at, and when you scroll on, the next ones come and the others go. Drag the handle on the right to get to another place in the file quickly. Finding something and going to a line work in the whole file. And when you save, only your changes go to the server, which puts the new file together by itself. It needs room for that, about as much as the file has. If a log grows while you have it open, its new lines stay in it. Only replacing everything at once doesn't work from 1 MB on, `sed` in the terminal is better at that.
+
+## Hex
+
+If a file isn't a text, the editor says so and offers to open it in hex. There's the place in the file, the bytes, and next to them what can be read there, also Ą, Ї or ß. Below that is what the byte could mean: as a number with 8, 16 or 32 bits, and as a time if it could be one. It only loads what's on the screen, so a `wtmp` that has grown to 1.3 GB opens at once, and the server does the work when you look for something in it.
+
+It's read only until you tap the pencil. After that there's a keypad for the bytes, with "Ins" to put new ones between the others and "Del" to take some away, and you can write a text over what's there. Undo, saving, sudo and all the rest work the same way as in the editor. A long press on a byte begins a selection, and you can copy that as hex or as text.
+
+A text can be shown in hex, too. It's in the menu of the editor, and good for finding out what that strange space in a config really is.
 
 ## Staying connected
 

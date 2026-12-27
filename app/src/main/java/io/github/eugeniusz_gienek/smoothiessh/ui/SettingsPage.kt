@@ -125,6 +125,8 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         OnOff(stringResource(R.string.volume_keys), stringResource(R.string.volume_keys_more), settings.volumeKeys) { settings.volumeKeys = it }
         OnOff(stringResource(R.string.screen_on), stringResource(R.string.screen_on_more), settings.screenOn) { settings.screenOn = it }
         Title(stringResource(R.string.terminal))
+        OnOff(stringResource(R.string.two_rows), stringResource(R.string.two_rows_more), settings.twoRows) { settings.twoRows = it }
+        OnOff(stringResource(R.string.keys_above), stringResource(R.string.keys_above_more), settings.keysAbove) { settings.keysAbove = it }
         OnOff(stringResource(R.string.come_back), stringResource(R.string.come_back_more), settings.reconnect) { settings.reconnect = it }
         Pick(stringResource(R.string.bell), Bell.entries, settings.bell, { stringResource(it.label) }, more = stringResource(R.string.bell_more)) {
             settings.bell = it

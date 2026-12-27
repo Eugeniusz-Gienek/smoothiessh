@@ -3,6 +3,7 @@ package io.github.eugeniusz_gienek.smoothiessh
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.graphics.Color
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,11 +69,17 @@ class Tab(
     @Volatile
     private var over = false
 
+    /** While somebody selects something in it, nothing moves. What comes in the meantime waits */
+    val still = MutableStateFlow(false)
+    private val held = ByteArrayOutputStream()
+
     val colors = connection.app.settings.colors
     val emulator: TerminalEmulator = TerminalEmulatorFactory.create(
         defaultForeground = Color(colors.text),
         defaultBackground = Color(colors.background),
         onKeyboardInput = {
+            // Whoever types wants to see that
+            if (still.value) hold(false)
             if (running) {
                 outgoing.trySend(paste.outgoing(it))
             } else if (over && it.contentEquals(byteArrayOf('\r'.code.toByte()))) {
@@ -90,6 +97,28 @@ class Tab(
         // The terminal still writes with the black it was made with, and would come back to it after every full screen
         // program. This makes it take the new colours
         it.writeInput("\u001b[0m".toByteArray())
+    }
+
+    fun hold(now: Boolean) = synchronized(held) {
+        still.value = now
+        if (!now) letGo()
+    }
+
+    private fun letGo() {
+        if (held.size() == 0) return
+        val all = held.toByteArray()
+        held.reset()
+        emulator.writeInput(all)
+    }
+
+    /** Everything the terminal shows comes through here */
+    private fun show(data: ByteArray) = synchronized(held) {
+        if (still.value && held.size() < MUCH) {
+            held.write(data, 0, data.size)
+        } else {
+            letGo()
+            emulator.writeInput(data)
+        }
     }
 
     fun paste(text: String) = emulator.pasteText(Paste.tidy(text))
@@ -115,8 +144,9 @@ class Tab(
                 before.cancel()
                 withTimeoutOrNull(3_000) { before.join() }
                 // It goes on in the same window, but whatever was running there is gone
+                val full = paste.full
                 paste.forget()
-                emulator.writeInput(RESET.toByteArray())
+                show(((if (full) LEAVE else "") + RESET).toByteArray())
             }
             try {
                 when (connection.host.kind) {
@@ -147,7 +177,7 @@ class Tab(
         // A line that's too long for the screen would lose its end
         withTimeoutOrNull(2_000) { while (!sized) delay(50) }
         val text = Lines.wrap(what.text(connection.app), if (sized) emulator.dimensions.columns else NARROW)
-        emulator.writeInput("\r\n${text.joinToString("\r\n")}\r\n".toByteArray())
+        show("\r\n${text.joinToString("\r\n")}\r\n".toByteArray())
     }
 
     private suspend fun shell(client: SshClient) {
@@ -168,7 +198,7 @@ class Tab(
                 val fine = if (folder == null) session.requestShell() else session.requestExec(Where.shellIn(folder))
                 if (!fine) throw Problem(R.string.problem_no_terminal)
                 talk(Shell(session), shared = true, Letters(letters)) {
-                    launch { for (data in session.stderr) emulator.writeInput(data) }
+                    launch { for (data in session.stderr) show(data) }
                     launch {
                         try {
                             if (before != null) process = find(before)
@@ -217,7 +247,7 @@ class Tab(
     }
 
     private suspend fun telnet(line: TelnetLine) {
-        line.echo = { emulator.writeInput(it) }
+        line.echo = { show(it) }
         val begun = SystemClock.elapsedRealtime()
         try {
             talk(line, shared = false, Letters(letters))
@@ -311,7 +341,7 @@ class Tab(
                     if (shared) connection.heard()
                     val text = letters.incoming(data)
                     paste.watch(text)
-                    emulator.writeInput(text)
+                    show(text)
                 }
                 running = false
                 coroutineContext.cancelChildren()
@@ -364,6 +394,11 @@ class Tab(
 
     fun end() {
         running = false
+        // Nobody is going to see it any more
+        synchronized(held) {
+            still.value = false
+            held.reset()
+        }
         job?.cancel()
         connection.app.scope.launch {
             job?.join()
@@ -377,10 +412,16 @@ class Tab(
         /** What ends sooner than that didn't really begin */
         const val BRIEF = 5_000L
 
+        /** So much can wait while the terminal stands still. After that, it goes on */
+        const val MUCH = 1_000_000
+
         /** This fits everywhere */
         const val NARROW = 40
 
-        // Out of the full screen, no marks for pasting, no mouse, usual arrow keys, cursor on, usual colours
-        const val RESET = "\u001b[?1049l\u001b[?2004l\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1006l\u001b[?1l\u001b>\u001b[?25h\u001b[0m\r\n"
+        // Out of the full screen. If it isn't there, this only brings the cursor to a place it has left long ago
+        const val LEAVE = "\u001b[?1049l"
+
+        // No marks for pasting, no mouse, usual arrow keys, cursor on, usual colours
+        const val RESET = "\u001b[?2004l\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1006l\u001b[?1l\u001b>\u001b[?25h\u001b[0m\r\n"
     }
 }

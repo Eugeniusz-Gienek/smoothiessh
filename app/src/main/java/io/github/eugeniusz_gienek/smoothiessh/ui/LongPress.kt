@@ -30,16 +30,21 @@ import kotlinx.coroutines.delay
  * A long press, or the right button of a mouse, on something that has its own idea about touches. It gets everything
  * that isn't one of the two, and nothing any more once it is.
  *
+ * @param on if nobody else needs all touches at the moment
  * @param busy if this touch is only meant to close something, then nobody gets it
+ * @param twice two quick taps. Returns false if they're meant for somebody else
  */
-fun Modifier.rightClick(busy: () -> Boolean, click: (Offset) -> Unit) = composed {
+fun Modifier.rightClick(on: () -> Boolean, busy: () -> Boolean, twice: (Offset) -> Boolean, click: (Offset) -> Unit) = composed {
+    val isOn by rememberUpdatedState(on)
     val isBusy by rememberUpdatedState(busy)
+    val again by rememberUpdatedState(twice)
     val now by rememberUpdatedState(click)
     Modifier.pointerInput(Unit) {
         var lastDown = 0L
         var lastPlace = Offset.Zero
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!isOn()) return@awaitEachGesture
             if (isBusy()) {
                 down.consume()
                 swallow()
@@ -51,12 +56,17 @@ fun Modifier.rightClick(busy: () -> Boolean, click: (Offset) -> Unit) = composed
                 swallow()
                 return@awaitEachGesture
             }
-            // The second tap of two selects a word, and one can go on from there without lifting the finger
             val second = down.uptimeMillis - lastDown < viewConfiguration.doubleTapTimeoutMillis &&
                 (down.position - lastPlace).getDistance() < viewConfiguration.touchSlop * 2
             lastDown = down.uptimeMillis
             lastPlace = down.position
-            if (second) return@awaitEachGesture
+            if (second) {
+                if (again(down.position)) {
+                    down.consume()
+                    swallow()
+                }
+                return@awaitEachGesture
+            }
             val other = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)

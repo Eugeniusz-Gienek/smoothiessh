@@ -35,7 +35,10 @@ class Transfer(val label: Said, val up: Boolean) {
         val cancelled: Boolean = false,
         val copied: Int = 0,
         val problems: List<Pair<String, Said>> = emptyList(),
-    )
+    ) {
+        /** Nothing has arrived, only because root would have to do it */
+        val denied get() = finished && copied == 0 && problems.any { it.second.id == R.string.problem_not_allowed }
+    }
 
     private val mutable = MutableStateFlow(State())
     val state: StateFlow<State> = mutable
@@ -43,6 +46,9 @@ class Transfer(val label: Said, val up: Boolean) {
     /** What it has become on the phone, in the end */
     val result = CompletableDeferred<List<Uri>>()
     internal var job: Job? = null
+
+    /** Does the same once more */
+    var again: () -> Unit = { }
 
     fun cancel() {
         job?.cancel()
@@ -144,6 +150,10 @@ class Transfers(private val connection: Connection, private val scope: Coroutine
 
     private fun begin(label: Said, up: Boolean, work: suspend (Transfer, MutableList<Uri>) -> Unit): Transfer {
         val transfer = Transfer(label, up)
+        transfer.again = {
+            forget(transfer)
+            begin(label, up, work)
+        }
         // What's finished well doesn't have to stay on the screen
         state.update { all -> all.filter { !it.state.value.finished || it.state.value.problems.isNotEmpty() } + transfer }
         transfer.job = scope.launch(Dispatchers.Default) {

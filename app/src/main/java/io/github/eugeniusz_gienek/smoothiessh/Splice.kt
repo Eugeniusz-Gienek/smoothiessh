@@ -32,6 +32,20 @@ object Splice {
         )
     }
 
+    /**
+     * In a file that isn't a text. It may have no lines at all, and grep would want to have all of it in its memory then.
+     * So a zero is the end of a line, too. Its own way to do that, -z, counts wrong if there are many of them
+     */
+    fun findBytes(path: String, what: ByteArray, exactly: Boolean, from: Long, to: Long, last: Boolean): String {
+        val grep = "LC_ALL=C grep -a -b -o -F"
+        val pattern = what.joinToString("") { "\\%03o".format(it.toInt() and 0xff) }
+        return look(
+            path,
+            "[ \"\$(printf ab | $grep -e b 2>/dev/null)\" = 1:b ] || exit $CANT; " +
+                "tail -c +${from + 1} \"\$f\" | head -c ${to - from} | tr '\\000' '\\012' | $grep ${if (exactly) "" else "-i "}-e \"\$(printf '$pattern')\" | ${if (last) "tail" else "head"} -n 1",
+        )
+    }
+
     /** Where it was found, or -1 */
     fun found(said: String, from: Long): Long = said.takeWhile { it.isDigit() }.toLongOrNull()?.let { from + it } ?: -1
 

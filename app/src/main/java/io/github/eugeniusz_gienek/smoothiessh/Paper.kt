@@ -31,12 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.connectbot.sshlib.SftpException
-import org.connectbot.sshlib.SftpStatusCode
 import org.json.JSONObject
 
 /**
- * A text file from a server (or from the phone itself), while somebody reads or changes it.
+ * A text file from a server (or from the phone itself), while somebody reads or changes it. If it isn't a text, there's [hex].
  *
  * @property server the id of its server
  */
@@ -148,6 +146,23 @@ class Paper(private val app: App, private val place: File, val server: String, p
     /** If it's too big for the phone. Then only the lines around the ones on the screen are in [text] */
     var glass by mutableStateOf<Glass?>(null)
         private set
+
+    /** If it's shown byte by byte */
+    var hex by mutableStateOf<Hex?>(null)
+        private set
+
+    /** If that's how somebody wants to have it */
+    private var bytewise = false
+
+    /** Where [hex] should be shown now, and what was at the top there the last time */
+    var wanted by mutableStateOf<Long?>(null)
+    var spot = 0L
+
+    /** Something that only seems to be a file, as in /proc. Nobody can write to that */
+    var fixed by mutableStateOf(false)
+        private set
+    private val changes: Changes? get() = hex ?: glass
+    private val past: Past get() = hex ?: history
     private var huge: Huge? = null
 
     /** How many lines there are before [text], or null if nobody knows (yet) */
@@ -270,6 +285,12 @@ class Paper(private val app: App, private val place: File, val server: String, p
     /** If root could do it, and it isn't root already */
     private val couldBeRoot get() = !root && connection?.host?.let { it.kind.ssh && it.user != "root" } == true
 
+    /** The encoding of this server */
+    val usual get() = connection?.host?.letters ?: app.settings.letters
+
+    /** A text as it would be written there */
+    fun encode(text: String): ByteArray = text.toByteArray(charset(usual))
+
     private suspend fun files(root: Boolean): Files = when {
         server == Phone.ID -> app.phoneFiles
         else -> (connection ?: throw Problem(R.string.problem_lost)).files(root)
@@ -306,15 +327,22 @@ class Paper(private val app: App, private val place: File, val server: String, p
         }
     }
 
-    /** @param end null for the whole file, or which part of a big one */
-    fun load(end: Boolean? = null, asRoot: Boolean = root) {
+    /**
+     * @param end null for the whole file, or which part of a big one
+     * @param bytes if it's [hex], whatever is in it
+     */
+    fun load(end: Boolean? = null, asRoot: Boolean = root, bytes: Boolean = bytewise) {
         loading?.cancel()
+        bytewise = bytes
         loading = app.scope.launch {
             state = State.Loading(0, null)
             try {
                 val files = files(asRoot)
                 val about = files.look(path)
-                val usual = connection?.host?.letters ?: app.settings.letters
+                if (bytes) {
+                    loadHex(files, about, asRoot)
+                    return@launch
+                }
                 if (end == null && about != null && about.size > BIGGEST) {
                     if (loadHuge(about, asRoot, usual)) return@launch
                     root = asRoot
@@ -362,12 +390,111 @@ class Paper(private val app: App, private val place: File, val server: String, p
         keep()
     }
 
+    /** Nothing has to be read for that, only what's on the screen */
+    private suspend fun loadHex(files: Files, about: RemoteFile?, asRoot: Boolean) {
+        val new = Huge(app, place, server == Phone.ID, ::files)
+        new.open(path, asRoot)
+        // Those in /proc say that they're empty, and they aren't
+        val given = if (new.size == 0L) all(files, about).takeIf { it.isNotEmpty() } else null
+        val made = if (given == null) Hex(new.size, new, file = new::read) else Hex(given.size.toLong(), null) { at, size -> given.copyOfRange(at.toInt(), at.toInt() + size) }
+        made.load(0, SCREEN)
+        noGlass()
+        put("")
+        root = asRoot
+        part = null
+        fixed = given != null
+        // Nobody should change a program because a finger was somewhere
+        locked = true
+        huge = new
+        hex = made
+        loaded(about?.copy(size = new.size))
+    }
+
+    /** What's done to [hex]. Returns what [what] does */
+    fun <T> bytes(what: (Hex) -> T): T? {
+        val hex = hex ?: return null
+        if (busy || unsure) return null
+        val before = hex.pieces
+        val result = what(hex)
+        if (hex.pieces !== before) touched()
+        return result
+    }
+
+    /** The same with something that has to be read before */
+    fun bytesLater(what: suspend (Hex) -> Unit) {
+        val hex = hex ?: return
+        if (busy || unsure) return
+        app.scope.launch {
+            busy = true
+            try {
+                what(hex)
+                touched()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Gets what's on the screen. Returns false if that didn't work, and it's told why only once */
+    suspend fun need(at: Long, count: Int): Boolean {
+        val hex = hex ?: return true
+        try {
+            if (hex.load(at, count)) version++
+            told = false
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e, told)
+            told = true
+            return false
+        }
+    }
+
+    /** For the clipboard */
+    suspend fun part(at: Long, count: Int): ByteArray? = try {
+        hex?.read(at, count)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failed(e)
+        null
+    }
+
+    /** Returns where it is, or -1. null if it couldn't be looked for */
+    suspend fun findBytes(what: ByteArray, exactly: Boolean, start: Long, ahead: Boolean): Long? = try {
+        hex?.find(what, exactly, start, ahead)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failed(e)
+        null
+    }
+
+    /** Somebody wants to see the end, and that may be somewhere else by now */
+    suspend fun findEnd() {
+        try {
+            if (!busy && !fixed) lookAgain()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+        }
+    }
+
     private fun noGlass() {
         feeding?.cancel()
         counter?.cancel()
         huge?.end()
         huge = null
         glass = null
+        if (hex != null) locked = false
+        hex = null
+        fixed = false
         above = 0
     }
 
@@ -420,6 +547,18 @@ class Paper(private val app: App, private val place: File, val server: String, p
             }
             noGlass()
             put("")
+            if (about.optBoolean("hex")) {
+                val made = Hex(pieces.whole, new, file = new::read)
+                made.restore(pieces)
+                huge = new
+                hex = made
+                bytewise = true
+                wanted = about.getLong("from")
+                unread = false
+                noted()
+                state = State.Ready
+                return
+            }
             val made = Glass(sheet, Exact(writing.letters, writing.windows), pieces.whole, new, file = new::read)
             made.restore(pieces)
             made.go(about.getLong("from"))
@@ -511,10 +650,10 @@ class Paper(private val app: App, private val place: File, val server: String, p
     }
 
     private fun noted() {
-        canUndo = history.canUndo
-        canRedo = history.canRedo
-        changed = history.changed || half
-        if (!changed) glass?.untouched()
+        canUndo = past.canUndo
+        canRedo = past.canRedo
+        changed = past.changed || half
+        if (!changed) changes?.untouched()
     }
 
     private fun soon() {
@@ -531,6 +670,11 @@ class Paper(private val app: App, private val place: File, val server: String, p
     fun redo() = step(false)
 
     private fun step(back: Boolean): Boolean {
+        if (hex != null) {
+            val at = if (busy || unsure) null else bytes { if (back) it.undo() else it.redo() }
+            if (at != null) wanted = at
+            return at != null
+        }
         val glass = glass ?: return go(if (back) history.undo() else history.redo())
         val next = history.next(back) ?: return false
         if (busy || unsure) return true
@@ -694,7 +838,8 @@ class Paper(private val app: App, private val place: File, val server: String, p
         if (!huge.reads(path) || !reachable) return
         val about = files(root).look(path)
         if (!huge.grown()) return
-        glass?.grown(huge.size)
+        changes?.grown(huge.size)
+        if (hex != null) version++
         size = huge.size
         if (about != null) time = about.time
     }
@@ -744,7 +889,8 @@ class Paper(private val app: App, private val place: File, val server: String, p
 
     /** Only what's new, for somebody who can't save it any more */
     fun changes(): String {
-        val pieces = glass?.also { it.fold() }?.pieces ?: Pieces.from(note!!.getString("pieces"), Desk.bytes(place))
+        val pieces = changes?.also { it.fold() }?.pieces ?: Pieces.from(note!!.getString("pieces"), Desk.bytes(place))
+        if (hex != null || note?.optBoolean("hex") == true) return pieces.all.mapNotNull { it.new }.filter { it.isNotEmpty() }.joinToString("\n") { Hex.text(it) }
         val code = glass?.code ?: Exact(writing.letters, writing.windows)
         return pieces.all.mapNotNull { it.new }.filter { it.isNotEmpty() }.joinToString("\n") { code.read(it) }
     }
@@ -772,10 +918,10 @@ class Paper(private val app: App, private val place: File, val server: String, p
     suspend fun keep() {
         // What's on the phone may be newer than what's in here
         if (state == State.Resting || unread) return
-        val glass = glass
-        glass?.fold()
-        val pieces = glass?.pieces
-        val content = if (glass == null) text.toString() else null
+        val changes = changes
+        changes?.fold()
+        val pieces = changes?.pieces
+        val content = if (changes == null) text.toString() else null
         val there = changed
         val about = about()
         keeping.withLock {
@@ -797,6 +943,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
         .put("broken", broken)
         .also { all ->
             glass?.let { all.put("pieces", it.pieces.plan()).put("from", it.place(lineAtTop())).put("huge", huge!!.about()) }
+            hex?.let { all.put("pieces", it.pieces.plan()).put("from", spot).put("huge", huge!!.about()).put("hex", true) }
         }
 
     /** Where the line begins that somebody was reading */
@@ -826,15 +973,15 @@ class Paper(private val app: App, private val place: File, val server: String, p
      * @return if it's there now. Otherwise [obstacle] says what's in the way
      */
     suspend fun save(wish: Wish = Wish(path, root)): Boolean = app.scope.async {
-        if (saving || part != null || state != State.Ready) return@async false
+        if (saving || part != null || fixed || state != State.Ready) return@async false
         obstacle = null
         stopWaiting()
         if (!reachable) {
             obstacle = Obstacle(Why.OFFLINE, wish)
             return@async false
         }
-        val glass = glass
-        if (glass != null) return@async saveHuge(glass, huge!!, wish)
+        val changes = changes
+        if (changes != null) return@async saveHuge(changes, huge!!, wish)
         saving = true
         try {
             val new = if (wish.unicode) writing.copy(letters = Letters.UTF) else writing
@@ -904,7 +1051,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
     }
 
     /** The server puts the new file together. Nobody can type until that's done */
-    private suspend fun saveHuge(glass: Glass, huge: Huge, wish: Wish): Boolean {
+    private suspend fun saveHuge(changes: Changes, huge: Huge, wish: Wish): Boolean {
         if (busy) return false
         saving = true
         busy = true
@@ -914,19 +1061,19 @@ class Paper(private val app: App, private val place: File, val server: String, p
 
         // What was new is in the file it's read from. It isn't new any more
         fun absorb() {
-            if (huge.absorbed != absorbed) glass.saved(huge.size)
+            if (huge.absorbed != absorbed) changes.saved(huge.size)
             absorbed = huge.absorbed
         }
         val before = absorbed
         var fine = false
         try {
-            glass.fold()
-            history.saving()
+            changes.fold()
+            past.saving()
             connection?.typed()
             val files = files(wish.root)
             var to = wish.path
             // The last time, the connection broke in the middle
-            val end = if (huge.workshop != null) huge.settle(glass.pieces, broken ?: path, wish.root) else null
+            val end = if (huge.workshop != null) huge.settle(changes.pieces, broken ?: path, wish.root) else null
             absorb()
             if (end == Huge.End.SAVED) {
                 to = broken ?: path
@@ -935,7 +1082,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
                 val same = to == path
                 if (same && now == null && huge.reads(path)) throw Huge.Other(name)
                 val why = when {
-                    huge.reads(path) && grown(glass, huge, same) -> Why.GROWN
+                    huge.reads(path) && grown(changes, huge, same) -> Why.GROWN
                     // Whatever is there now, it's half of what was saved the last time
                     broken == to -> null
                     !same -> if (now != null) Why.EXISTS else null
@@ -948,7 +1095,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
                     return false
                 }
                 huge.save(
-                    glass.pieces, to, wish.root, now == null,
+                    changes.pieces, to, wish.root, now == null,
                     {
                         withContext(Dispatchers.Main) {
                             absorb()
@@ -965,7 +1112,7 @@ class Paper(private val app: App, private val place: File, val server: String, p
             root = wish.root
             since = null
             broken = null
-            history.saved()
+            past.saved()
             fine = true
             noted()
             kept?.cancel()
@@ -981,20 +1128,22 @@ class Paper(private val app: App, private val place: File, val server: String, p
         } finally {
             if (!fine && huge.absorbed != before) {
                 absorb()
-                history.different()
+                past.different()
                 noted()
                 soon()
             }
             saving = false
             busy = false
+            // What's on the screen has to come again
+            if (hex != null) version++
             arrived()
         }
     }
 
     /** Returns if there's more at its end than before, and if somebody should know that */
-    private suspend fun grown(glass: Glass, huge: Huge, same: Boolean): Boolean {
+    private suspend fun grown(changes: Changes, huge: Huge, same: Boolean): Boolean {
         if (!huge.grown()) return false
-        glass.grown(huge.size)
+        changes.grown(huge.size)
         return same
     }
 
@@ -1030,12 +1179,12 @@ class Paper(private val app: App, private val place: File, val server: String, p
 
     /** On the phone, wherever somebody wants to have it. It stays what it is: a text that belongs on a server */
     suspend fun copyTo(uri: Uri) {
-        val glass = glass
-        if (glass != null) {
-            glass.fold()
+        val changes = changes
+        if (changes != null) {
+            changes.fold()
             saving = true
             try {
-                val all = huge!!.stream(glass.pieces)
+                val all = hex?.takeIf { fixed }?.let { it.read(0, it.length.toInt()).inputStream() } ?: huge!!.stream(changes.pieces)
                 write(uri) { out -> all.copyTo(out, 64 * 1024) }
             } finally {
                 saving = false
@@ -1059,11 +1208,6 @@ class Paper(private val app: App, private val place: File, val server: String, p
         }
     }
 
-    private val Throwable.forbidden: Boolean
-        get() = generateSequence(this) { it.cause }.take(10).any {
-            it is SftpException && it.statusCode == SftpStatusCode.PERMISSION_DENIED || it is Problem && it.said.id == R.string.problem_phone_not_allowed
-        }
-
     companion object {
         /** More than that at once would make a phone slow. From here on, there's the [glass] */
         const val BIGGEST = 1_000_000
@@ -1075,6 +1219,9 @@ class Paper(private val app: App, private val place: File, val server: String, p
         const val MANY_LETTERS = 200_000
         const val MANY_LINES = 2_500
         private const val PAUSE = 2_000L
+
+        /** More bytes than a screen has room for */
+        private const val SCREEN = 4_096
 
         /** How much of a bigger one is shown at once */
         const val PART = 256 * 1024

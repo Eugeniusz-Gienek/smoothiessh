@@ -75,6 +75,20 @@ class PasteTest {
     }
 
     @Test
+    fun knowsWhoHasTheWholeScreen() {
+        assertFalse(paste.full)
+        server("\u001b[?1049h\u001b[?2004h")
+        assertTrue(paste.full)
+        server("\u001b[?2004l")
+        assertTrue(paste.full)
+        server("\u001b[?1049l")
+        assertFalse(paste.full)
+        server("\u001b[?47h")
+        paste.forget()
+        assertFalse(paste.full)
+    }
+
+    @Test
     fun cutAnywhere() {
         val asks = "abc\u001b[?2004h"
         for (cut in asks.indices) {

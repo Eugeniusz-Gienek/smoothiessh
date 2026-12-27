@@ -21,6 +21,43 @@ interface Helper {
 
     /** The first or the last place between these two where it says that, or -1 */
     suspend fun find(what: ByteArray, exactly: Boolean, from: Long, to: Long, last: Boolean): Long?
+
+    /** The same for a file that isn't a text */
+    suspend fun findBytes(what: ByteArray, exactly: Boolean, from: Long, to: Long, last: Boolean): Long? = null
+}
+
+/** Whatever shows a file that stays on its server, it knows what's different from that */
+interface Changes {
+    /** Up to date after [fold] */
+    val pieces: Pieces
+
+    fun fold()
+
+    /** Everything was undone. It's only the file again */
+    fun untouched()
+
+    /** What's in here is what's in the file now, and maybe even more */
+    fun saved(size: Long)
+
+    fun grown(size: Long)
+}
+
+/** Somebody can undo something */
+interface Past {
+    val canUndo: Boolean
+    val canRedo: Boolean
+
+    /** If it's not the same as in the file */
+    val changed: Boolean
+
+    /** This is what's going to be saved. Somebody may go on in the meantime */
+    fun saving()
+
+    /** That's in the file now */
+    fun saved()
+
+    /** It isn't what's in the file, and there's no way to get there by undoing something */
+    fun different()
 }
 
 /**
@@ -34,7 +71,7 @@ interface Helper {
  */
 class Glass(
     private val sheet: Sheet, val code: Exact, size: Long, private val helper: Helper?, private val sizes: Sizes = Sizes(), private val file: suspend (Long, Int) -> ByteArray,
-) {
+) : Changes {
     /**
      * @property step how much is added at once: so many bytes,
      * @property lines or so many lines
@@ -43,8 +80,7 @@ class Glass(
      */
     class Sizes(val step: Int = 48 * 1024, val lines: Int = 500, val block: Int = 256 * 1024, val worth: Long = 1024 * 1024)
 
-    /** Up to date after [fold] */
-    var pieces = Pieces(size)
+    override var pieces = Pieces(size)
         private set
 
     /** Where in the text the sheet begins, in bytes */
@@ -83,7 +119,7 @@ class Glass(
     val atEnd get() = behind == 0L
 
     /** Whatever was typed, it's in [pieces] after that */
-    fun fold() {
+    override fun fold() {
         val now = code.write(sheet.part(0, sheet.length))
         if (now.contentEquals(bytes)) return
         val most = min(now.size, bytes.size)
@@ -375,20 +411,18 @@ class Glass(
         pieces = before
     }
 
-    /** Everything was undone. It's only the file again */
-    fun untouched() {
+    override fun untouched() {
         fold()
         if (pieces.length == pieces.whole) pieces = Pieces(pieces.whole)
     }
 
-    /** What's in here is what's in the file now, and maybe even more */
-    fun saved(size: Long) {
+    override fun saved(size: Long) {
         fold()
         pieces = Pieces(size)
         blocks.clear()
     }
 
-    fun grown(size: Long) {
+    override fun grown(size: Long) {
         fold()
         pieces = pieces.grown(size)
         blocks.clear()
@@ -432,7 +466,7 @@ class Glass(
     }
 
     private val blocks = object : LinkedHashMap<Long, ByteArray>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: Map.Entry<Long, ByteArray>) = size > 48
+        override fun removeEldestEntry(eldest: Map.Entry<Long, ByteArray>) = this.size > 48
     }
 
     /** Somebody who scrolls up and down again doesn't need the server for that */

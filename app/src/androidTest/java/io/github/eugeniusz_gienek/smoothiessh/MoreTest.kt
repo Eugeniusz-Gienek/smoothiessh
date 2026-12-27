@@ -241,8 +241,7 @@ class MoreTest : OnPhone() {
         val connection = connect(host { it.copy(name = "Kitchen", user = "berta") })
         tap("Kitchen")
         tapIcon("Files")
-        tapIcon("More")
-        tap("As root (sudo)")
+        tapIcon("As root (sudo)")
         wait("root") { connection.browser.root }
         see("root · Kitchen")
         main { connection.browser.go("/root") }
@@ -254,8 +253,7 @@ class MoreTest : OnPhone() {
         assertArrayEquals(data, content(connection, "/root/big.bin"))
         now { connection.files.delete(connection.files.look("/root/big.bin")!!) }
         // Not root any more
-        tapIcon("More")
-        tap("As root (sudo)")
+        tapIcon("As root (sudo)")
         wait("berta") { !connection.browser.root }
         assertEquals(null, text(connection, "/root/secret.txt"))
 
@@ -269,8 +267,7 @@ class MoreTest : OnPhone() {
         val second = connect(host { it.copy(name = "Cellar", user = "berta", password = null, key = key.id) })
         tap("Cellar")
         tapIcon("Files")
-        tapIcon("More")
-        tap("As root (sudo)")
+        tapIcon("As root (sudo)")
         see("Password for sudo")
         enter("Password of berta", "wrong")
         tap("OK")
@@ -286,8 +283,7 @@ class MoreTest : OnPhone() {
         val third = connect(host { it.copy(name = "Attic", user = "carl") })
         tap("Attic")
         tapIcon("Files")
-        tapIcon("More")
-        tap("As root (sudo)")
+        tapIcon("As root (sudo)")
         seePart("You can't use sudo on this server")
         picture("80-no-sudo")
         assertFalse(third.browser.root)

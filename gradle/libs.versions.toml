@@ -4,7 +4,7 @@ kotlin = "2.5.0"
 desugar = "2.1.5"
 # SSH and the terminal, both from ConnectBot
 sshlib = "0.6.16"
-termlib = "0.4.0"
+termlib = "0.5.1"
 # As in sshlib
 tink = "1.24.0"
 composeBom = "2026.12.00"

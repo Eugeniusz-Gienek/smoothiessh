@@ -153,6 +153,12 @@ class Huge(private val app: App, private val place: File, private val near: Bool
     override suspend fun find(what: ByteArray, exactly: Boolean, from: Long, to: Long, last: Boolean): Long? =
         ask(Splice.find(source.path, String(what), exactly, from, to, last))?.let { Splice.found(it, from) }
 
+    override suspend fun findBytes(what: ByteArray, exactly: Boolean, from: Long, to: Long, last: Boolean): Long? {
+        // These two are the ends of what's searched at once
+        if (what.any { it.toInt() == 0 || it.toInt() == 10 }) return null
+        return ask(Splice.findBytes(source.path, what, exactly, from, to, last))?.let { Splice.found(it, from) }
+    }
+
     // Saving
 
     /**

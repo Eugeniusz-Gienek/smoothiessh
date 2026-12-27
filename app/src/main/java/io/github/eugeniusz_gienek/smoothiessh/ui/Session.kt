@@ -63,6 +63,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -81,6 +82,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -162,9 +164,30 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
         }
     }
 
+    val pen = remember(tab) { tab?.let(::Pen) }
+    val still = tab?.still?.collectAsStateWithLifecycle()?.value == true
+    // It has been put away, or somebody types
+    LaunchedEffect(pen, still) { if (!still) pen?.end() }
+    DisposableEffect(pen) { onDispose { pen?.end() } }
+    val scope = rememberCoroutineScope()
+    var keyboard by remember { mutableStateOf(true) }
+    // The keys remember what to do when they're pressed. So that has to look at what's true then, and not when they came
+    val keyboardThere by rememberUpdatedState(WindowInsets.isImeVisible)
+    val shown by rememberUpdatedState(tab)
+
     fun paste() {
         val text = context.clipboard()
-        if (text == null) Toast.makeText(context, R.string.clipboard_empty, Toast.LENGTH_SHORT).show() else tab?.paste(text)
+        if (text == null) Toast.makeText(context, R.string.clipboard_empty, Toast.LENGTH_SHORT).show() else shown?.paste(text)
+    }
+
+    fun toggleKeyboard() {
+        keyboard = false
+        if (keyboardThere) return
+        scope.launch {
+            // If it has closed the keyboard itself, the terminal doesn't know that. So it's told both, one after the other
+            repeat(2) { withFrameNanos { } }
+            keyboard = true
+        }
     }
 
     LifecycleResumeEffect(tab) {
@@ -208,8 +231,16 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
         Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.imeAnimationTarget).navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
                 val modifiers = remember(connection) { Modifiers() }
+                val keys = @Composable {
+                    if (tab != null && pen != null) {
+                        if (still && pen.works) PenRow(pen, app.settings.twoRows) else KeyRow(tab.emulator, modifiers, app.settings.twoRows, ::paste, ::toggleKeyboard)
+                    }
+                }
+                if (app.settings.keysAbove) keys()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (tab != null) key(tab) { Screen(app, tab, modifiers, state is Connection.State.Connected || apart, ::paste) }
+                    if (tab != null && pen != null) {
+                        key(tab) { Screen(app, tab, pen, still, modifiers, state is Connection.State.Connected || apart, keyboard, { keyboard = it }, ::paste) }
+                    }
                     if (!apart) when (state) {
                         // The question is in the same place
                         is Connection.State.Connecting -> if (!asking) Cover {
@@ -230,7 +261,7 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                         is Connection.State.Connected -> Unit
                     }
                 }
-                if (tab != null) KeyRow(tab.emulator, modifiers, ::paste)
+                if (!app.settings.keysAbove) keys()
             }
         }
     }
@@ -262,7 +293,9 @@ private fun Strip(why: Said, now: () -> Unit) = Row(
 }
 
 @Composable
-private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean, paste: () -> Unit) {
+private fun Screen(
+    app: App, tab: Tab, pen: Pen, still: Boolean, modifiers: Modifiers, connected: Boolean, keyboard: Boolean, bring: (Boolean) -> Unit, paste: () -> Unit,
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -270,7 +303,6 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
     val colors = app.settings.colors
     val focus = remember { FocusRequester() }
     val keyboardThere = WindowInsets.isImeVisible
-    var keyboard by remember { mutableStateOf(true) }
     var selection by remember { mutableStateOf<SelectionController?>(null) }
     var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Where the menu is open
@@ -284,11 +316,14 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
         closed = SystemClock.uptimeMillis()
     }
 
-    /** The word there, with handles to take more or less */
-    fun select(place: Offset) {
+    val margin = with(LocalDensity.current) { app.settings.margin.dp.toPx() }
+    val near = with(LocalDensity.current) { 24.dp.toPx() }
+
+    /** Without the pen: the word there, with handles to take more or less */
+    fun word(place: Offset) {
         val root = area?.takeIf { it.isAttached }?.localToRoot(place) ?: return
         // If the keyboard is away, it shouldn't come up only because of this
-        if (!keyboardThere) keyboard = false
+        if (!keyboardThere) bring(false)
         ours = true
         scope.launch {
             withFrameNanos { }
@@ -300,8 +335,17 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
 
     Box(
         Modifier.fillMaxSize().background(Color(tab.colors.background)).onGloballyPositioned { area = it }.rightClick(
+            on = { !still },
             // A tap next to the menu only closes it
             busy = { !ours && (menu != null || SystemClock.uptimeMillis() - closed < 150).also { if (it) close() } },
+            // What's there, and nothing if nothing is there
+            twice = {
+                pen.works && !ours && run {
+                    pen.begin()
+                    if (!pen.tap(it - Offset(margin, margin), near)) pen.end()
+                    true
+                }
+            },
         ) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             menu = it
@@ -320,12 +364,15 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
                 focusRequester = focus,
                 onTerminalTap = {
                     if (!ours) {
-                        keyboard = true
+                        bring(true)
                         focus.requestFocus()
                     }
                 },
                 modifierManager = modifiers,
-                onSelectionControllerAvailable = { selection = it },
+                onSelectionControllerAvailable = {
+                    selection = it
+                    pen.take(it)
+                },
                 onHyperlinkClick = { address ->
                     val uri = address.toUri()
                     if (!ours && uri.scheme in setOf("http", "https")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -340,6 +387,7 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
                 resizeSuspended = somethingInFront(),
             )
         }
+        if (still && pen.works) PenLayer(pen, Modifier.padding(app.settings.margin.dp))
         BackHandler(menu != null) { close() }
         Box(Modifier.offset { (menu ?: Offset.Zero).round() }.size(1.dp)) {
             // Doesn't take the focus, so the keyboard stays where it is
@@ -360,12 +408,17 @@ private fun Screen(app: App, tab: Tab, modifiers: Modifiers, connected: Boolean,
                 if (!selected) {
                     Item(stringResource(R.string.select), Icons.Filled.HighlightAlt) {
                         close()
-                        select(place)
+                        if (pen.works) pen.begin() else word(place)
                     }
                 }
                 Item(stringResource(R.string.select_all), Icons.Filled.SelectAll) {
                     close()
-                    selection?.selectAll()
+                    if (pen.works) {
+                        pen.begin()
+                        pen.all()
+                    } else {
+                        selection?.selectAll()
+                    }
                 }
             }
         }

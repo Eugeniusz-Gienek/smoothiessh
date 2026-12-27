@@ -18,6 +18,11 @@ class Paste {
     var marked = false
         private set
 
+    /** If a program has the whole screen for itself, like an editor. What was there before comes back after that */
+    @Volatile
+    var full = false
+        private set
+
     private var step = Step.TEXT
     private val numbers = StringBuilder()
 
@@ -33,6 +38,7 @@ class Paste {
                 step == Step.ESCAPE && c == 'c' -> {
                     // Everything back to how it was in the beginning
                     marked = false
+                    full = false
                     Step.TEXT
                 }
                 step == Step.BRACKET && c == '?' -> {
@@ -44,7 +50,9 @@ class Paste {
                     Step.MODES
                 }
                 step == Step.MODES && (c == 'h' || c == 'l') -> {
-                    if (MODE in numbers.split(';')) marked = c == 'h'
+                    val modes = numbers.split(';')
+                    if (MODE in modes) marked = c == 'h'
+                    if (modes.any { it in FULL }) full = c == 'h'
                     Step.TEXT
                 }
                 else -> Step.TEXT
@@ -55,6 +63,7 @@ class Paste {
     /** The program that asked for the marks is gone together with the connection */
     fun forget() {
         marked = false
+        full = false
         step = Step.TEXT
     }
 
@@ -79,6 +88,7 @@ class Paste {
         private const val CR: Byte = 13
         private const val LF: Byte = 10
         private const val MODE = "2004"
+        private val FULL = setOf("47", "1047", "1049")
         private const val START = "\u001b[200~"
         private const val END = "\u001b[201~"
 

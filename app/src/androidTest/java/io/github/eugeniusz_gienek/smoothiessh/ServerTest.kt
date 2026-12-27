@@ -351,31 +351,22 @@ class ServerTest : OnPhone() {
             device.click(device.displayWidth - 20, device.displayHeight / 3)
             assertTrue(device.wait(Until.gone(By.text("Select all")), 5_000))
         })
-        // Selecting a word and copying it
+        // Selecting something: the keys are something else then, and nothing moves
         assertEquals(listOf(size), sizes(tab) {
             longPress(0)
             tap("Select")
-            see("Copy")
-            picture("21-selected")
-            longPress(6)
-            see("Select all")
-            assertFalse(device.hasObject(By.text("Select")))
-            picture("22-long-press-with-something-selected")
-            copyFromMenu()
-            assertTrue(device.wait(Until.gone(By.text("Select all")), 5_000))
+            seePart("Draw over the text")
+            picture("21-pen")
+            tapLetter(0, 14)
+            picture("22-selected")
+            assertEquals("banana", copied())
         })
-        assertEquals("strawberry", clipboard())
-        // Two taps select a word, too, and the menu of the terminal itself is there then
+        see("Esc")
+        // Two taps do the same
         assertEquals(listOf(size), sizes(tab) {
-            longPress(0)
-            tap("Select")
-            tapIcon("More options")
-            see("Mode: Character")
-            Thread.sleep(1000)
-            device.pressBack()
-            Thread.sleep(1500)
-            longPress(6)
-            copyFromMenu()
+            val (x, y) = letter(0, 3)
+            fingers(0 to List(5) { x to y }, 150 to List(5) { x to y })
+            assertEquals("strawberry", copied())
         })
 
         // Pasting, from this menu and from the one at the top
@@ -398,9 +389,8 @@ class ServerTest : OnPhone() {
         assertEquals(without.takeLast(1), sizes(tab) {
             longPress(0)
             tap("Select")
-            see("Copy")
-            longPress(8)
-            copyFromMenu()
+            tapLetter(0, 14)
+            assertEquals("banana", copied())
         })
         val again = sizes(tab) { device.click(device.displayWidth / 2, device.displayHeight / 2) }
         assertEquals(listOf(without.last(), size), again)
@@ -1428,9 +1418,32 @@ class ServerTest : OnPhone() {
         Thread.sleep(500)
         type(tab, "\u0018")
         Thread.sleep(500)
+        now {
+            connection.run(
+                "cd homeassistant; for i in 11 12 13; do echo \"09:59:\$i INFO Setting up mqtt\"; done > mqtt.log; echo '09:59:14 ERROR Can not read /etc/mosquitto/conf.d/passwords.conf: permission denied' >> mqtt.log; " +
+                    "for i in 14 17 23; do echo \"09:59:\$i INFO Trying again\"; done >> mqtt.log; " +
+                    "rm -f home-assistant_v2.db; python3 -c \"import sqlite3; d = sqlite3.connect('home-assistant_v2.db'); d.execute('create table states (state_id integer primary key, state varchar(255), last_updated_ts float)'); d.execute('create table events (event_id integer primary key, event_data text)'); d.executemany('insert into states values (?,?,?)', [(i, 'on', 1798362849.5 + i) for i in range(5000)]); d.commit()\"",
+            )
+        }
+        type(tab, "clear; cat mqtt.log\r")
+        Thread.sleep(1000)
+        longPress(8)
+        tap("Select")
+        tapLetter(3, 40)
+        shot("11-pen")
+        tapIcon("Cancel")
+        now { connection.run("rm homeassistant/mqtt.log") }
+        type(tab, "clear\r")
         tapIcon("Files")
         see("docker-compose.yml")
         shot("3-files")
+        tap("home-assistant_v2.db")
+        tap("Open in hex")
+        wait("the bytes") { app.desk.papers.singleOrNull()?.state == Paper.State.Ready }
+        Thread.sleep(1000)
+        shot("12-hex")
+        tapIcon("Back")
+        see("docker-compose.yml")
         tap("docker-compose.yml")
         tap("Open in the editor")
         wait("the text") { app.desk.papers.singleOrNull()?.state == Paper.State.Ready }

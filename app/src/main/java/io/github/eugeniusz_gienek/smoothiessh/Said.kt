@@ -24,6 +24,12 @@ class Problem(val said: Said, cause: Throwable? = null, val passing: Boolean = f
     constructor(@StringRes id: Int, vararg args: Any) : this(Said(id, *args))
 }
 
+/** If it's only because of who it was that wanted it */
+val Throwable.forbidden: Boolean
+    get() = generateSequence(this) { it.cause }.take(10).any {
+        it is SftpException && it.statusCode == SftpStatusCode.PERMISSION_DENIED || it is Problem && it.said.id == R.string.problem_phone_not_allowed
+    }
+
 /** What to say about a mistake that comes from the network or the server */
 fun Throwable.said(): Said {
     val all = generateSequence(this) { it.cause }.take(10).toList()
