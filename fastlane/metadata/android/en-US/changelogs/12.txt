@@ -2,7 +2,7 @@
 - Keys in two rows that never move, at the top or the bottom
 - Hex for files that aren't texts, any size, also to edit
 - Forbidden folders: it asks about sudo, or use the button
-- Files only go along with the terminal if that one went somewhere
+- Files only follow the terminal if it went somewhere
 - Editor: a log of 2 GB opens as fast as a small config
 - The screen stays tidy after a lost connection, and when you turn the phone in nano
-- Another app can save, read and rename files on a server right away
+- Other apps can save, read and rename server files at once
