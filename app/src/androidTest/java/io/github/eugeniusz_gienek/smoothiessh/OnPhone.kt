@@ -137,10 +137,20 @@ abstract class OnPhone {
         if (Build.VERSION.SDK_INT >= 34) eyes.clearCache() else eyes.serviceInfo = eyes.serviceInfo
     }
 
-    protected fun tap(text: String) {
-        steady { see(text).click() }
+    private var touched = 0L
+
+    /** Two taps within a few milliseconds are one finger that trembles. Nobody is as fast as that, but a test is */
+    private fun touch(what: () -> UiObject2) {
+        steady {
+            val there = what()
+            Thread.sleep((touched + 100 - SystemClock.uptimeMillis()).coerceIn(0, 100))
+            there.click()
+        }
+        touched = SystemClock.uptimeMillis()
         device.waitForIdle()
     }
+
+    protected fun tap(text: String) = touch { see(text) }
 
     /** A page can be drawn once more between finding something and touching it */
     protected fun <T> steady(what: () -> T): T {
@@ -160,10 +170,7 @@ abstract class OnPhone {
         return device.findObjects(By.desc(description)).minByOrNull { it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
     }
 
-    protected fun tapIcon(description: String) {
-        steady { icon(description).click() }
-        device.waitForIdle()
-    }
+    protected fun tapIcon(description: String) = touch { icon(description) }
 
     /** All at once. Pressing the keys from outside sometimes loses one while the keyboard opens, and nobody types that fast */
     protected fun enter(field: String, text: String) {
