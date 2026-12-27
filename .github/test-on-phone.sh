@@ -4,9 +4,14 @@ set -u
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 app=io.github.eugeniusz_gienek.smoothiessh
+# Right after the start, the phone sometimes isn't ready for that yet
+install() {
+    for try in 1 2 3 4 5 6; do adb install -r "$1" && return; sleep 10; done
+    exit 1
+}
 # The tests first: they pretend to be JuiceSSH, which is there before SmoothieSSH, too
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
-adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
+install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+install app/build/outputs/apk/debug/app-debug.apk
 adb logcat -G 16M; adb logcat -c
 mkdir -p pictures
 # Only some of them, to get somewhere faster on a branch

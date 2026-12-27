@@ -3,7 +3,10 @@ package io.github.eugeniusz_gienek.smoothiessh
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import io.github.eugeniusz_gienek.smoothiessh.ui.Ink
 import io.github.eugeniusz_gienek.smoothiessh.ui.black
+import io.github.eugeniusz_gienek.smoothiessh.ui.ink
 import io.github.eugeniusz_gienek.smoothiessh.ui.scheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +73,28 @@ class ColorsTest {
             readable("$name, mistakes, $where", error, back, 3.0)
         }
         readable("$name, edges", outline, surface, 3.0)
+    }
+
+    /** The editor has the background of the app, or that of a terminal */
+    @Test
+    fun everythingInTheEditorCanBeRead() {
+        fun check(name: String, ink: Ink) {
+            val back = Color(ink.background)
+            readable("$name, text", Color(ink.text), back, 7.0)
+            readable("$name, line numbers", Color(ink.pale), back, 3.2)
+            for ((i, hue) in ink.hues.withIndex()) readable("$name, ${Hue.entries[i]}", Color(hue), back, 3.2)
+        }
+        for (colors in Colors.entries) check(colors.name, colors.ink())
+        for (look in Look.entries) {
+            if (look == Look.WALLPAPER) continue
+            for (dark in listOf(true, false)) {
+                val scheme = scheme(look, dark)!!
+                val base = look.retro ?: if (dark) Colors.SMOOTHIE else Colors.PAPER
+                for (one in listOfNotNull(scheme, if (dark && look.dark == null) scheme.black() else null)) {
+                    check("${look.name}, dark: $dark", base.ink(one.onBackground.toArgb(), one.background.toArgb(), one.onSurfaceVariant.toArgb(), one.primary.toArgb()))
+                }
+            }
+        }
     }
 
     @Test

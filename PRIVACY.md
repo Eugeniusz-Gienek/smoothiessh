@@ -9,6 +9,7 @@ SmoothieSSH connects you to your own servers. It doesn't collect anything about 
 - The fingerprints of servers you've accepted.
 - Groups of servers, snippets, and a few settings.
 - What you do in the terminal of the phone itself: its files and the last commands (`~/.history`), in a folder of the app.
+- Text files you've changed in the editor but not saved on the server yet. They're deleted when you save them or discard the changes.
 - If other apps used SmoothieSSH: which ones, when, on which server, and their commands. The last 300 of these, so you can look at them.
 
 Servers, passwords, keys, fingerprints, groups and snippets are in one file that's encrypted with a key in the Android Keystore. That key can't leave the phone. None of it goes into Android's cloud backup or to a new phone.

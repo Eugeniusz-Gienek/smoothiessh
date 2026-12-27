@@ -142,6 +142,17 @@ class Connection(val app: App, host: Host, val quiet: Boolean = false) {
     val files: Files = if (host.kind == Kind.PHONE) PhoneFiles(app.phone) else ServerFiles(this)
     val forwards = Forwards(this, scope)
 
+    // For those who always work with the same rights, whatever the file manager does in the meantime
+    private val asUser by lazy { ServerFiles(this) }
+    private val asRoot by lazy { ServerFiles(this) }
+
+    /** The files, as root or not. If they're shared with the file manager, nothing new has to be opened */
+    suspend fun files(root: Boolean): Files {
+        val own = files as? ServerFiles ?: return files
+        if (own.root == root) return own
+        return if (root) asRoot.also { if (!it.root) it.become(true) } else asUser
+    }
+
     /** While there are terminals that go on without this connection */
     val apart = MutableStateFlow(false)
 

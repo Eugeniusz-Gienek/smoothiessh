@@ -35,6 +35,8 @@ class MoreTest : OnPhone() {
 
     @Test
     fun a_mosh() {
+        // The server is a new one, no matter who was there before
+        main { app.store.replace(Saved()) }
         tap("Add a server")
         tap("Mosh")
         enter("Address", "tester@$address:2222")

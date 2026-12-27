@@ -33,8 +33,31 @@ interface Made {
     fun discard()
 }
 
+/** The type of a file nobody knows more about */
+const val UNKNOWN = "application/octet-stream"
+const val TEXT = "text/plain"
+
 fun typeOf(name: String): String =
-    MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+    MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: UNKNOWN
+
+/** Not for a picture or a song. All the others could be one, only what's in it can tell */
+fun couldBeText(name: String): Boolean {
+    val type = typeOf(name)
+    return type.substringBefore('/') !in setOf("image", "video", "audio", "font") && type !in NO_TEXT || name.endsWith(".svg", true) || name.endsWith(".ts", true)
+}
+
+private val NO_TEXT = setOf(
+    "application/zip", "application/gzip", "application/x-gzip", "application/x-tar", "application/x-7z-compressed", "application/x-xz", "application/x-bzip2",
+    "application/vnd.rar", "application/x-rar-compressed", "application/rar", "application/pdf", "application/vnd.android.package-archive", "application/java-archive",
+    "application/epub+zip", "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint", "application/x-iso9660-image",
+)
+
+/** If there's something to be read in a copy for another app */
+fun Context.isText(copy: Uri): Boolean {
+    val begin = ByteArray(4096)
+    val got = contentResolver.openInputStream(copy)?.use { it.read(begin) } ?: 0
+    return got > 0 && Writing.looksLikeText(begin.copyOf(got))
+}
 
 /** Name and size of a file another app or the file picker gave us */
 fun Context.nameAndSize(uri: Uri): Pair<String, Long?> {

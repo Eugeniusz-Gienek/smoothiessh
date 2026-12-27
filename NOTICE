@@ -27,6 +27,11 @@ notices and licences are in their own repositories:
   https://github.com/tink-crypto/tink-java
   https://github.com/ronhombre/KyberKotlin
 
+The fonts for the editor are JetBrains Mono (https://www.jetbrains.com/lp/mono/), Copyright 2020 The JetBrains Mono Project
+Authors, IBM Plex Mono (https://github.com/IBM/plex), Copyright 2017 IBM Corp., and VT323
+(https://fonts.google.com/specimen/VT323), Copyright 2011 The VT323 Project Authors, all under the SIL Open Font License 1.1.
+JetBrains Mono and VT323 are here without their ligatures. The licences are in app/src/main/assets/licences and in the app.
+
 Programs of their own in the APK
 --------------------------------
 

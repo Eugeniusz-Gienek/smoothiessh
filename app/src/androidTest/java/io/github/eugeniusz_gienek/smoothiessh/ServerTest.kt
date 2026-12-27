@@ -1431,6 +1431,18 @@ class ServerTest : OnPhone() {
         tapIcon("Files")
         see("docker-compose.yml")
         shot("3-files")
+        tap("docker-compose.yml")
+        tap("Open in the editor")
+        wait("the text") { app.desk.papers.singleOrNull()?.state == Paper.State.Ready }
+        Thread.sleep(500)
+        // With the keyboard, on the line with the network
+        device.click(device.displayWidth / 2, device.displayHeight * 27 / 100)
+        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        shot("10-editor")
+        device.pressBack()
+        Thread.sleep(700)
+        tapIcon("Back")
+        see("docker-compose.yml")
         tapIcon("Back")
         device.wait(Until.hasObject(By.desc("Paste")), 10_000)
         // Ports that lead somewhere else

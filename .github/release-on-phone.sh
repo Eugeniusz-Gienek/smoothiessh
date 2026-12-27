@@ -39,6 +39,22 @@ sleep 2
 picture release-files
 sudo cat /home/tester/release.txt
 if [ "$(sudo cat /home/tester/release.txt)" != release ]; then echo "::error::The release build doesn't work"; exit 1; fi
+# The editor
+tap "Terminal"
+adb shell input text "mkdir%srelease%s\&\&%scd%srelease%s\&\&%secho%sa%s=%s1%s\>%stest.conf"
+adb shell input keyevent KEYCODE_ENTER
+sleep 2
+tap "Files"
+tap "test.conf"
+tap "Open in the editor"
+tap "a = 1[^\"]*"
+adb shell input text "b%s=%s2"
+tap "Save"
+sleep 2
+picture release-editor
+sudo cat /home/tester/release/test.conf
+if [ "$(sudo cat /home/tester/release/test.conf)" != $'a = 1\nb = 2' ]; then echo "::error::The editor of the release build doesn't work"; exit 1; fi
+tap "Back"
 # It breaks, and has to come back by itself
 tap "Terminal"
 sudo pkill -f 'sshd.*tester'

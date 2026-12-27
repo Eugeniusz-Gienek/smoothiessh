@@ -26,6 +26,17 @@
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity
+            android:name="io.github.eugeniusz_gienek.smoothiessh.Reader"
+            android:exported="true"
+            android:label="Reader"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name="io.github.eugeniusz_gienek.smoothiessh.HomeScreen"
             android:exported="true"
             android:launchMode="singleTask"

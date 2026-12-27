@@ -5,6 +5,7 @@ I've used JuiceSSH for years, but nobody works on it any more. And two things al
 <ul>
 <li>Pasting that works: a config with twenty lines ends up in nano or vim as it was</li>
 <li>Files right where you are: one tap opens the folder your terminal is in, even inside of tmux. Save files to the phone, open or share them, or put files from the phone there</li>
+<li>An editor for the files on the server, with line numbers, find and replace, and colours for the syntax. What you haven't saved yet stays on the phone, even if the connection breaks</li>
 <li>Mosh and Telnet, too, not only SSH</li>
 <li>Comes back by itself after a tunnel or a change from Wi-Fi to mobile data. With tmux everything goes on where it was</li>
 <li>Several terminals and the files share one login</li>

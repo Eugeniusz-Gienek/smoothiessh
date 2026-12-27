@@ -1,0 +1,7 @@
+A text editor for the files on your servers:
+- Undo, find and replace, line numbers, syntax colours
+- Save, save as, or save a copy on the phone
+- Files of root can be saved with sudo
+- Changes you haven't saved yet stay on the phone, even without a connection
+- Its own colours, font and text size, if you like
+Configs with unusual endings can be opened in other text apps now.

@@ -14,17 +14,19 @@ No ads, no account, no tracking.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="160" alt="Servers in groups">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="A config pasted into nano">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Files, in the folder of the terminal">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="nano on the phone itself">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Port forwarding">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="htop on an amber monitor">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="160" alt="Midnight Commander in DOS blue">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="160" alt="Settings with all the colours">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="A config in the editor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="nano on the phone itself">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Port forwarding">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="160" alt="htop on an amber monitor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="160" alt="Midnight Commander in DOS blue">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="160" alt="Settings with all the colours">
 </p>
 
 ## What it does
 
 - **Pasting that works**: a config with twenty lines ends up in nano or vim as it was, no strange commands, no staircase. It doesn't matter if it comes from the paste button or from the clipboard of your keyboard, and there's nothing to set up
 - **Files right where you are**: one tap opens the file manager in the folder your terminal is in, even inside of tmux. Save files to the phone, open them, send them to another app, or put files from the phone there. Other apps can share to SmoothieSSH, too
+- **An editor of its own**: open a config right on the server, change it, save it. Files of root, too, and what you haven't saved yet stays on the phone, see [below](#the-editor)
 - **One login for everything**: several terminals and the files share the same connection
 - **Mosh and Telnet**, not only SSH. With Mosh the terminal doesn't care about the tunnel, the other network or a night in your pocket, see [below](#mosh)
 - **Keys**: make one on the phone or import what you have (OpenSSH or PEM, with or without a passphrase)
@@ -85,6 +87,20 @@ Or on a computer: `apksigner verify --print-certs smoothiessh-*.apk` should show
 Nothing is typed into your terminal and nothing gets installed on the server. SmoothieSSH runs a small command next to the terminal over the same connection, and Linux tells it where your shell is. It works with OpenSSH and BusyBox. With `sudo -i` or `su` the terminal belongs to another user and Linux keeps that to itself, so you get the folder where you started that.
 
 The file manager can do what the user you log in with can do, not more. If that one may use `sudo`, there's "As root (sudo)" in the menu of the file manager. It starts the server's own `sftp-server` with sudo, over the same connection, and nothing has to be set up for that. If sudo wants a password, it tries the one you log in with and asks you if that's not it. The word "root" stays at the top as long as you are.
+
+## The editor
+
+Tap a file and choose "Open in the editor", or make a new one with the plus button. It can do what you'd expect: undo, find and replace, go to a line, line numbers, wrapping on or off, colours for the syntax. Tab, arrows and the signs that phone keyboards hide are above the keyboard. It looks like the rest of the app, or give it its own colours, font and text size.
+
+It's careful with your files:
+
+- Saving writes into the file that's there, so its owner, its rights and everything else about it stay as they were. Line ends and encoding, too.
+- If the file belongs to root, it offers to save it with `sudo`.
+- If somebody else has changed the file in the meantime, it asks before it overwrites anything.
+- What isn't saved yet is always kept on the phone. So you can close a file and go on tomorrow, and if the connection breaks or Android ends the app, nothing is gone. It can also save by itself as soon as the connection is back.
+- "Save as…" puts it somewhere else on the server, and "Save a copy on this phone" does what it says.
+
+Files up to 1 MB can be edited. Of bigger ones, like logs, you can read the beginning or the end.
 
 ## Staying connected
 
@@ -158,5 +174,7 @@ Please open an [issue](https://github.com/Eugeniusz-Gienek/smoothiessh/issues). 
 ## Licence
 
 [Apache License 2.0](LICENSE.txt). SSH and the terminal come from [ConnectBot](https://connectbot.org)'s libraries [cbssh](https://github.com/connectbot/cbssh) and [termlib](https://github.com/connectbot/termlib), and the interface to JuiceSSH from its [plugin library](https://github.com/Sonelli/juicessh-pluginlibrary).
+
+The editor comes with the fonts JetBrains Mono, IBM Plex Mono and VT323, all under the SIL Open Font License.
 
 Three programs that aren't mine are in the APK and run on their own: BusyBox (GPL 2), nano and Mosh (GPL 3). Their sources, with the script that builds them, are attached to every release. See [NOTICE](NOTICE).

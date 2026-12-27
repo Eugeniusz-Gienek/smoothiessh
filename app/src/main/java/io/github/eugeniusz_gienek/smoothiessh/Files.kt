@@ -10,6 +10,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -67,6 +68,9 @@ interface Files {
      * @param replace if there has to be one already. Otherwise there mustn't
      */
     suspend fun write(path: String, replace: Boolean, input: InputStream, progress: (Long) -> Unit)
+
+    /** Another content for a file that's there already. Everything else about it stays as it is */
+    suspend fun rewrite(path: String, data: ByteArray, begin: suspend () -> Unit) = write(path, true, data.inputStream()) { }
 
     interface Reader {
         val size: Long
@@ -265,6 +269,37 @@ class ServerFiles(private val connection: Connection) : Files {
             val direct = sftp.open(real, setOf(SftpOpenFlag.WRITE, SftpOpenFlag.TRUNCATE)).getOrThrow()
             fill(sftp, direct, null, input, progress)
         }
+    }
+
+    /**
+     * It's still the same file then, with its owner, its rights, its other names and what SELinux knows about it. That
+     * matters in /etc. The old content isn't deleted before the new one is written, and usually all of it is on its way at
+     * once. So a connection that breaks doesn't leave an empty file.
+     */
+    override suspend fun rewrite(path: String, data: ByteArray, begin: suspend () -> Unit) = work { sftp ->
+        val handle = sftp.open(path, setOf(SftpOpenFlag.WRITE)).getOrThrow()
+        var fine = false
+        val short = try {
+            val before = sftp.fstat(handle).getOrThrow().size ?: 0
+            begin()
+            coroutineScope {
+                for (at in data.indices step PART) {
+                    launch {
+                        sftp.write(handle, at.toLong(), data.copyOfRange(at, minOf(at + PART, data.size))).getOrThrow()
+                        connection.heard()
+                    }
+                }
+                // It doesn't matter which one of them comes first
+                if (data.size < before) async { sftp.fsetstat(handle, SftpAttributes(size = data.size.toLong())).getOrNull() != null }.await() else true
+            }.also {
+                sftp.close(handle).getOrThrow()
+                fine = true
+            }
+        } finally {
+            if (!fine) withContext(NonCancellable) { sftp.close(handle) }
+        }
+        // Not every server can make a file shorter
+        if (!short) fill(sftp, sftp.open(path, setOf(SftpOpenFlag.WRITE, SftpOpenFlag.TRUNCATE)).getOrThrow(), null, data.inputStream()) { }
     }
 
     /** @param remove what to remove from the server if it doesn't work out */
