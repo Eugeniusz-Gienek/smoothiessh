@@ -162,6 +162,14 @@ abstract class OnPhone {
 
     /** All at once. Pressing the keys from outside sometimes loses one while the keyboard opens, and nobody types that fast */
     protected fun enter(field: String, text: String) {
+        // The keyboard may push a dialog up just now. A finger would be next to it then, and that closes it
+        var before: android.graphics.Rect? = null
+        for (i in 0 until 20) {
+            val now = steady { see(field).visibleBounds }
+            if (now == before) break
+            before = now
+            Thread.sleep(250)
+        }
         tap(field)
         Thread.sleep(700)
         lookAgain()

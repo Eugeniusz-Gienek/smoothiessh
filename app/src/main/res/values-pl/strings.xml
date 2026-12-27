@@ -380,11 +380,17 @@
         <item quantity="many">Zamieniono %d razy</item>
         <item quantity="other">Zamieniono %d razy</item>
     </plurals>
+    <string name="replace_big">Ten plik jest za duży, żeby zamienić wszystkie naraz. W terminalu potrafi to sed.</string>
     <string name="exactly">Rozróżniaj wielkość liter</string>
     <string name="go_to_line">Idź do wiersza</string>
     <string name="line_number">Wiersz, od 1 do %d</string>
+    <string name="line_any">Wiersz</string>
     <string name="place">Wiersz %1$d, kolumna %2$d</string>
+    <string name="place_counting">Liczenie wierszy…</string>
     <string name="place_unknown">Bez numerów wierszy, początek nie jest wczytany</string>
+    <string name="place_in_file">Miejsce w pliku</string>
+    <string name="selected_part">Zaznaczona jest tylko wczytana część. Cały plik jest na to za duży.</string>
+    <string name="letter_missing">W %1$s nie ma znaku „%2$s”, więc nie może być w tym pliku</string>
     <string name="read_only">Tylko do odczytu</string>
     <string name="save_as">Zapisz jako…</string>
     <string name="save_copy">Zapisz kopię w telefonie</string>
@@ -425,6 +431,12 @@
     <string name="way_changed">Plik %s zmienił się na serwerze</string>
     <string name="way_changed_more">Ktoś lub coś zmieniło go po tym, jak został otwarty. Jeśli go nadpiszesz, tamte zmiany przepadną.</string>
     <string name="overwrite">Nadpisz</string>
+    <string name="way_grown">%s urósł od czasu otwarcia</string>
+    <string name="way_grown_more">Nowe wiersze zostaną zachowane. Ale jeśli jakiś program wciąż pisze do tego pliku, kilka z nich może przepaść podczas zapisywania.</string>
+    <string name="save_anyway">Zapisz mimo to</string>
+    <string name="way_replaced">%s to teraz inny plik</string>
+    <string name="way_replaced_more">Na serwerze jest nowy plik o tej nazwie, jak to bywa z logami. Twoje zmiany należą do starego i do nowego nie pasują. Ale możesz je skopiować.</string>
+    <string name="copy_changes">Skopiuj moje zmiany</string>
     <string name="way_gone">Pliku %s nie ma już na serwerze</string>
     <string name="way_gone_more">Ktoś go usunął, przeniósł albo zmienił mu nazwę.</string>
     <string name="create_again">Utwórz go ponownie</string>
@@ -657,6 +669,7 @@
     <string name="problem_not_allowed">Nie masz na serwerze uprawnień do tego</string>
     <string name="problem_not_there">Tego już tam nie ma</string>
     <string name="problem_server_refused">Serwer odmówił i nie powiedział dlaczego</string>
+    <string name="problem_halfway">Ostatni krok się nie udał, zwykle dlatego, że dysk jest pełny. Zrób trochę miejsca i zapisz jeszcze raz. Cały nowy plik jest na serwerze, w %s</string>
     <string name="problem_disk">Serwer nie mógł tego zapisać i nie mówi dlaczego. Zwykle jego dysk jest pełny albo tylko do odczytu.</string>
     <string name="problem_exists">Jest już coś o nazwie %s</string>
     <string name="problem_phone_file">Nie da się otworzyć pliku na telefonie</string>

@@ -81,14 +81,14 @@ class Desk(private val app: App) {
 
     companion object {
         /** What's needed to go on with it later */
-        fun write(place: File, about: JSONObject, text: String) {
+        fun write(place: File, about: JSONObject, text: ByteArray) {
             place.mkdirs()
             // One after the other, and each of them completely or not at all
-            for ((name, content) in listOf(TEXT to text, ABOUT to about.toString())) {
+            for ((name, content) in listOf(TEXT to text, ABOUT to about.toString().toByteArray())) {
                 val file = AtomicFile(File(place, name))
                 val out = file.startWrite()
                 try {
-                    out.write(content.toByteArray())
+                    out.write(content)
                     file.finishWrite(out)
                 } catch (e: Exception) {
                     file.failWrite(out)
@@ -99,7 +99,9 @@ class Desk(private val app: App) {
 
         fun about(place: File) = JSONObject(String(AtomicFile(File(place, ABOUT)).readFully()))
 
-        fun text(place: File) = String(AtomicFile(File(place, TEXT)).readFully())
+        fun text(place: File) = String(bytes(place))
+
+        fun bytes(place: File): ByteArray = AtomicFile(File(place, TEXT)).readFully()
 
         private const val ABOUT = "about"
         private const val TEXT = "text"

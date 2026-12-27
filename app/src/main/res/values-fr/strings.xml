@@ -369,11 +369,17 @@
         <item quantity="many">Remplacé %d fois</item>
         <item quantity="other">Remplacé %d fois</item>
     </plurals>
+    <string name="replace_big">Ce fichier est trop gros pour tout remplacer d’un coup. Dans le terminal, sed sait le faire.</string>
     <string name="exactly">Respecter les majuscules</string>
     <string name="go_to_line">Aller à la ligne</string>
     <string name="line_number">Ligne, de 1 à %d</string>
+    <string name="line_any">Ligne</string>
     <string name="place">Ligne %1$d, colonne %2$d</string>
+    <string name="place_counting">Comptage des lignes…</string>
     <string name="place_unknown">Pas de numéros de ligne, le début n’est pas chargé</string>
+    <string name="place_in_file">Position dans le fichier</string>
+    <string name="selected_part">Seule la partie chargée est sélectionnée. Le fichier entier est trop gros pour cela.</string>
+    <string name="letter_missing">%1$s n’a pas de « %2$s », il ne peut donc pas être dans ce fichier</string>
     <string name="read_only">Lecture seule</string>
     <string name="save_as">Enregistrer sous…</string>
     <string name="save_copy">Enregistrer une copie sur ce téléphone</string>
@@ -413,6 +419,12 @@
     <string name="way_changed">%s a changé sur le serveur</string>
     <string name="way_changed_more">Quelqu’un ou quelque chose l’a modifié depuis que vous l’avez ouvert. Si vous l’écrasez, ces modifications seront perdues.</string>
     <string name="overwrite">L’écraser</string>
+    <string name="way_grown">%s a grandi depuis que vous l’avez ouvert</string>
+    <string name="way_grown_more">Les nouvelles lignes sont conservées. Mais si un programme écrit encore dans ce fichier, quelques-unes peuvent se perdre pendant l’enregistrement.</string>
+    <string name="save_anyway">Enregistrer quand même</string>
+    <string name="way_replaced">%s est maintenant un autre fichier</string>
+    <string name="way_replaced_more">Il y a un nouveau fichier de ce nom sur le serveur, comme cela arrive avec les journaux. Vos modifications concernent l’ancien et ne vont pas dans le nouveau. Mais vous pouvez les copier.</string>
+    <string name="copy_changes">Copier mes modifications</string>
     <string name="way_gone">%s n’est plus sur le serveur</string>
     <string name="way_gone_more">Quelqu’un l’a supprimé, déplacé ou renommé.</string>
     <string name="create_again">Le créer à nouveau</string>
@@ -639,6 +651,7 @@
     <string name="problem_not_allowed">Vous n’avez pas le droit de faire ça sur le serveur</string>
     <string name="problem_not_there">Ce n’est plus là</string>
     <string name="problem_server_refused">Le serveur a refusé sans dire pourquoi</string>
+    <string name="problem_halfway">La dernière étape a échoué, en général parce que le disque est plein. Faites un peu de place et enregistrez encore une fois. Le nouveau fichier complet est sur le serveur, dans %s</string>
     <string name="problem_disk">Le serveur n’a pas pu l’enregistrer et ne dit pas pourquoi. En général, son disque est plein ou en lecture seule.</string>
     <string name="problem_exists">Il y a déjà quelque chose qui s’appelle %s</string>
     <string name="problem_phone_file">Impossible d’ouvrir le fichier sur le téléphone</string>

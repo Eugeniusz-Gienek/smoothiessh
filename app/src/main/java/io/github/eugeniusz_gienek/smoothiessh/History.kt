@@ -2,9 +2,12 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 /** What was done to a text, to undo it and to do it again */
 class History(private val clock: () -> Long = System::currentTimeMillis) {
+    /** Where the text began, if it was only a part of a big one: the place in there, and how many lines were before it */
+    data class Base(val at: Long = 0, val line: Long? = 0)
+
     /** From [at] on, [before] became [after] */
-    data class Step(val at: Int, val before: String, val after: String) {
-        val back get() = Step(at, after, before)
+    data class Step(val at: Int, val before: String, val after: String, val base: Base = Base()) {
+        val back get() = Step(at, after, before, base)
     }
 
     private val steps = ArrayList<Step>()
@@ -29,12 +32,12 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
     /** If the text is another one than in the file */
     val changed get() = place != saved
 
-    fun add(at: Int, before: String, after: String) {
+    fun add(at: Int, before: String, after: String, base: Base = Base()) {
         // Keyboards replace whole words, even if it's only one more letter
         val same = before.commonPrefixWith(after).length
         val tail = minOf(before.length, after.length) - same
         val end = before.commonSuffixWith(after).length.coerceAtMost(tail)
-        val step = Step(at + same, before.substring(same, before.length - end), after.substring(same, after.length - end))
+        val step = Step(at + same, before.substring(same, before.length - end), after.substring(same, after.length - end), base)
         if (step.before.isEmpty() && step.after.isEmpty()) return
         while (steps.size > place) weight -= steps.removeAt(steps.lastIndex).weight
         if (saved > place) saved = -1
@@ -58,6 +61,14 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
             if (asked >= 0) asked--
         }
     }
+
+    /** It's another part of the text now. What comes next has nothing to do with the last step */
+    fun cut() {
+        closed = true
+    }
+
+    /** What [undo] would return, or [redo] */
+    fun next(back: Boolean): Step? = if (back) steps.getOrNull(place - 1)?.back else steps.getOrNull(place)
 
     /** What to do to the text to undo the last step */
     fun undo(): Step? {
@@ -93,9 +104,17 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
         closed = true
     }
 
+    /** Nobody can undo any of it from now on */
+    fun forget() {
+        val before = changed
+        clear()
+        if (before) different()
+    }
+
     /** The text isn't the one of the file, and there's no way to get there by undoing something */
     fun different() {
         saved = -1
+        asked = -1
     }
 
     private val Step.weight get() = before.length + after.length
@@ -105,7 +124,7 @@ class History(private val clock: () -> Long = System::currentTimeMillis) {
         '\n' in next.after || '\n' in next.before -> null
         next.before.isEmpty() && before.isEmpty() && next.at == at + after.length && !(next.after.first().isWhitespace() && !after.last().isWhitespace()) -> copy(after = after + next.after)
         // Backspace, and delete
-        next.after.isEmpty() && after.isEmpty() && next.at + next.before.length == at -> Step(next.at, next.before + before, "")
+        next.after.isEmpty() && after.isEmpty() && next.at + next.before.length == at -> Step(next.at, next.before + before, "", base)
         next.after.isEmpty() && after.isEmpty() && next.at == at -> copy(before = before + next.before)
         else -> null
     }

@@ -356,11 +356,17 @@
         <item quantity="one">Korvattu kerran</item>
         <item quantity="other">Korvattu %d kertaa</item>
     </plurals>
+    <string name="replace_big">Tämä tiedosto on liian suuri kaikkien korvaamiseen kerralla. Päätteessä sen osaa sed.</string>
     <string name="exactly">Erota isot kirjaimet</string>
     <string name="go_to_line">Siirry riville</string>
     <string name="line_number">Rivi, 1–%d</string>
+    <string name="line_any">Rivi</string>
     <string name="place">Rivi %1$d, sarake %2$d</string>
+    <string name="place_counting">Lasketaan rivejä…</string>
     <string name="place_unknown">Ei rivinumeroita, alkua ei ole ladattu</string>
+    <string name="place_in_file">Paikka tiedostossa</string>
+    <string name="selected_part">Vain ladattu osa on valittu. Koko tiedosto on siihen liian suuri.</string>
+    <string name="letter_missing">Koodauksessa %1$s ei ole merkkiä ”%2$s”, joten se ei voi olla tässä tiedostossa</string>
     <string name="read_only">Vain luku</string>
     <string name="save_as">Tallenna nimellä…</string>
     <string name="save_copy">Tallenna kopio tähän puhelimeen</string>
@@ -399,6 +405,12 @@
     <string name="way_changed">Tiedosto %s on muuttunut palvelimella</string>
     <string name="way_changed_more">Joku tai jokin on muuttanut sitä sen jälkeen, kun avasit sen. Jos korvaat sen, ne muutokset katoavat.</string>
     <string name="overwrite">Korvaa se</string>
+    <string name="way_grown">%s on kasvanut avaamisen jälkeen</string>
+    <string name="way_grown_more">Uudet rivit säilyvät. Mutta jos jokin ohjelma kirjoittaa yhä tähän tiedostoon, muutama niistä voi kadota tallennuksen aikana.</string>
+    <string name="save_anyway">Tallenna silti</string>
+    <string name="way_replaced">%s on nyt eri tiedosto</string>
+    <string name="way_replaced_more">Palvelimella on uusi samanniminen tiedosto, kuten lokeille käy. Muutoksesi kuuluvat vanhaan eivätkä sovi uuteen. Voit kuitenkin kopioida ne.</string>
+    <string name="copy_changes">Kopioi muutokseni</string>
     <string name="way_gone">Tiedostoa %s ei ole enää palvelimella</string>
     <string name="way_gone_more">Joku on poistanut, siirtänyt tai nimennyt sen uudelleen.</string>
     <string name="create_again">Luo se uudelleen</string>
@@ -619,6 +631,7 @@
     <string name="problem_not_allowed">Sinulla ei ole siihen oikeutta palvelimella</string>
     <string name="problem_not_there">Sitä ei ole enää siellä</string>
     <string name="problem_server_refused">Palvelin kieltäytyi kertomatta syytä</string>
+    <string name="problem_halfway">Viimeinen vaihe epäonnistui, yleensä siksi, että levy on täynnä. Vapauta tilaa ja tallenna uudelleen. Koko uusi tiedosto on palvelimella: %s</string>
     <string name="problem_disk">Palvelin ei voinut tallentaa sitä eikä kerro syytä. Yleensä sen levy on täynnä tai vain luettavissa.</string>
     <string name="problem_exists">%s on jo olemassa</string>
     <string name="problem_phone_file">Puhelimessa olevaa tiedostoa ei voi avata</string>

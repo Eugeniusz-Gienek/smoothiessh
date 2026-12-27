@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,20 +20,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,6 +58,8 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -71,6 +78,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +92,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -95,6 +106,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -112,6 +124,7 @@ import io.github.eugeniusz_gienek.smoothiessh.nextSpot
 import io.github.eugeniusz_gienek.smoothiessh.said
 import io.github.eugeniusz_gienek.smoothiessh.spotBefore
 import io.github.eugeniusz_gienek.smoothiessh.spots
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -198,6 +211,11 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
         }
     }
 
+    LaunchedEffect(paper.trouble) {
+        paper.trouble?.let { Toast.makeText(context, it.text(context), Toast.LENGTH_LONG).show() }
+        paper.trouble = null
+    }
+
     LifecycleResumeEffect(connection) {
         connection?.watched?.value = true
         onPauseOrDispose {
@@ -237,8 +255,8 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                 }
                 val whole = ready && paper.part == null
                 if (whole && !paper.locked) {
-                    IconButton({ paper.undo() }, enabled = paper.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.undo)) }
-                    IconButton({ paper.redo() }, enabled = paper.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.redo)) }
+                    IconButton({ paper.undo() }, enabled = paper.canUndo && !paper.unsure) { Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.undo)) }
+                    IconButton({ paper.redo() }, enabled = paper.canRedo && !paper.unsure) { Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.redo)) }
                 }
                 if (whole) {
                     if (paper.saving) {
@@ -258,6 +276,11 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                                 requestFocus()
                                 onTextContextMenuItem(android.R.id.selectAll)
                             }
+                            if (paper.glass?.let { it.atBegin && it.atEnd } == false) say(R.string.selected_part)
+                        }
+                        if (paper.glass != null) {
+                            Item(stringResource(R.string.show_begin), Icons.Filled.VerticalAlignTop) { close(); paper.goTo(0f) }
+                            Item(stringResource(R.string.show_end), Icons.Filled.VerticalAlignBottom) { close(); paper.goTo(1f) }
                         }
                         HorizontalDivider()
                         if (whole) {
@@ -275,11 +298,12 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                     }
                 }
             }
+            Busy(paper.busy)
             search?.let { FindBar(it, paper, pad) { search = null } }
             Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.imeAnimationTarget).navigationBarsPadding()) {
                 when (val now = paper.state) {
                     is Paper.State.Ready -> Column(Modifier.fillMaxSize()) {
-                        Banner(app, paper, connection, connected, reachable, { save() }, { toPhone.launch(paper.name) }) { anew = true }
+                        Banner(app, paper, connection, connected, reachable, { save() }, { toPhone.launch(paper.name) }, { context.copy(paper.changes()) }) { anew = true }
                         TheText(app, paper, Modifier.weight(1f), { pad = it }, { row, column -> place = row to column }) { key ->
                             when (key) {
                                 KeyEvent.KEYCODE_S -> if (paper.changed || paper.fresh) save()
@@ -291,13 +315,17 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
                             true
                         }
                         val field = pad
-                        if (WindowInsets.isImeVisible && search == null && field != null && !paper.locked) PadKeys(field) else Status(paper, place)
+                        if (WindowInsets.isImeVisible && search == null && field != null && !paper.locked) PadKeys(field) else Status(paper, field, place)
                     }
                     is Paper.State.Resting, is Paper.State.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(48.dp), Alignment.Center) {
                         val total = (now as? Paper.State.Loading)?.total ?: 0
                         if (total > 100_000) LinearProgressIndicator({ ((now as Paper.State.Loading).done.toFloat() / total).coerceIn(0f, 1f) }) else CircularProgressIndicator()
                     }
-                    is Paper.State.Failed -> Instead(now.why.text(), null) {
+                    is Paper.State.Failed -> Instead(now.why.text(), if (paper.replaced) stringResource(R.string.way_replaced_more) else null) {
+                        if (paper.replaced) {
+                            Button({ context.copy(paper.changes()) }) { Text(stringResource(R.string.copy_changes)) }
+                            TextButton({ anew = true }) { Text(stringResource(R.string.read_again)) }
+                        }
                         if (now.forbidden) Button({ paper.load(asRoot = true) }) { Text(stringResource(R.string.open_sudo)) }
                         if (!reachable && connection != null) Button({ connection.connect() }) { Text(stringResource(R.string.reconnect)) }
                         TextButton({ paper.wake() }) { Text(stringResource(R.string.try_again)) }
@@ -331,7 +359,13 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
         }
     }
     if (anew) Ask(stringResource(R.string.read_again), stringResource(if (paper.half) R.string.half_saved else R.string.read_again_more), stringResource(R.string.discard), { anew = false }, danger = true) { paper.load() }
-    if (line) GoToLine(pad?.rowCount ?: 1, { line = false }) { pad?.showRow(it - 1) }
+    if (line) {
+        val rows = pad?.rowCount ?: 1
+        GoToLine(if (paper.glass == null) rows else null, { line = false }) {
+            val row = paper.above?.let { above -> it - 1 - above }
+            if (paper.glass == null || row != null && row in 0 until rows) pad?.showRow(row!!.toInt()) else paper.goToLine(it - 1)
+        }
+    }
     if (look) Sheet({ look = false }) { EditorLook(settings) }
     paper.obstacle?.let { now ->
         InTheWay(paper, now, {
@@ -343,7 +377,7 @@ private fun Editor(app: App, go: Navigation, paper: Paper) {
         }, {
             paper.saveLater(now.wish)
             if (leaving) leave()
-        }, { anew = true }, ::save)
+        }, { anew = true }, { context.copy(paper.changes()) }, ::save)
     }
     Questions(question)
 }
@@ -371,25 +405,82 @@ private fun TheText(app: App, paper: Paper, modifier: Modifier, there: (Pad?) ->
             field.parts(withContext(Dispatchers.Default) { syntax.read(text) }, version)
         }
     }
-    androidx.compose.runtime.key(paper) {
-        AndroidView(
+    Box(modifier.fillMaxWidth()) {
+        androidx.compose.runtime.key(paper) { AndroidView(
             { Pad(it, paper).also { new -> pad = new } },
             // The line at the top is only half there, and its number would be on the banner
-            modifier.fillMaxWidth().clipToBounds().testTag("editor").semantics { contentDescription = name },
+            Modifier.fillMaxSize().clipToBounds().testTag("editor").semantics { contentDescription = name },
             onRelease = { there(null) },
         ) {
             it.moved = moved
             it.zoomed = { by -> settings.editorSize = ((settings.editorSize * by) * 2).toInt().coerceIn(12, 60) / 2f }
             it.shortcut = shortcut
+            it.above = paper.above
+            it.refused = { letter -> Toast.makeText(context, Said(R.string.letter_missing, paper.writing.letters, letter).text(context), Toast.LENGTH_SHORT).show() }
             it.look(ink, face, settings.editorSize, settings.editorWrap, settings.editorNumbers && paper.part?.end != true, paper.locked || paper.part != null)
             there(it)
+        } }
+        pad?.takeIf { paper.glass != null }?.let { Elevator(it, Modifier.align(Alignment.TopEnd), paper::goTo) }
+    }
+}
+
+/** For the way through a big file. What's dragged is where it goes, as soon as the finger is gone */
+@Composable
+private fun Elevator(pad: Pad, modifier: Modifier, go: (Float) -> Unit) {
+    var room by remember { mutableIntStateOf(0) }
+    var wanted by remember { mutableStateOf<Float?>(null) }
+    val name = stringResource(R.string.place_in_file)
+    val density = LocalDensity.current
+    val size = with(density) { 56.dp.roundToPx() }
+    val ways = maxOf(1, room - size)
+    Box(modifier.fillMaxHeight().onSizeChanged { room = it.height }) {
+        Row(
+            Modifier.offset { IntOffset(0, ((wanted ?: pad.part) * ways).roundToInt()) }.height(56.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) {
+            wanted?.let {
+                Text(
+                    "${(it * 100).roundToInt()} %",
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.inverseSurface).padding(horizontal = 12.dp, vertical = 6.dp),
+                    MaterialTheme.colorScheme.inverseOnSurface,
+                )
+            }
+            Box(
+                Modifier.fillMaxHeight().width(28.dp).systemGestureExclusion().testTag("elevator").semantics { contentDescription = name }.pointerInput(ways) {
+                    detectVerticalDragGestures(
+                        onDragStart = { wanted = pad.part },
+                        onDragEnd = {
+                            wanted?.let(go)
+                            wanted = null
+                        },
+                        onDragCancel = { wanted = null },
+                    ) { change, by ->
+                        change.consume()
+                        wanted = ((wanted ?: pad.part) + by / ways).coerceIn(0f, 1f)
+                    }
+                },
+                Alignment.CenterEnd,
+            ) {
+                Box(Modifier.padding(end = 4.dp).width(if (wanted == null) 6.dp else 10.dp).height(48.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = if (wanted == null) 0.6f else 1f)))
+            }
         }
     }
 }
 
+/** Only if it takes longer than a moment */
+@Composable
+private fun Busy(busy: Boolean) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (busy) delay(400)
+        shown = busy
+    }
+    if (shown) LinearProgressIndicator(Modifier.fillMaxWidth())
+}
+
 /** What somebody should know while writing */
 @Composable
-private fun Banner(app: App, paper: Paper, connection: Connection?, state: Connection.State?, reachable: Boolean, save: () -> Unit, copy: () -> Unit, discard: () -> Unit) {
+private fun Banner(app: App, paper: Paper, connection: Connection?, state: Connection.State?, reachable: Boolean, save: () -> Unit, copy: () -> Unit, changes: () -> Unit, discard: () -> Unit) {
     val context = LocalContext.current
     val part = paper.part
     val since = paper.since
@@ -402,6 +493,11 @@ private fun Banner(app: App, paper: Paper, connection: Connection?, state: Conne
         Note(stringResource(if (part.end) R.string.part_end else R.string.part_begin, Formatter.formatShortFileSize(context, Paper.PART.toLong()), size)) {
             TextButton({ paper.load(end = !part.end) }) { Text(stringResource(if (part.end) R.string.show_begin else R.string.show_end)) }
         }
+    } else if (paper.replaced) {
+        Note(stringResource(R.string.way_replaced, paper.name)) {
+            // The other one is in the menu
+            if (paper.changed) TextButton(changes) { Text(stringResource(R.string.copy_changes)) } else TextButton({ paper.load() }) { Text(stringResource(R.string.read_again)) }
+        }
     } else if (paper.later) {
         Note(stringResource(R.string.saved_later)) {
             TextButton(paper::stopWaiting) { Text(stringResource(R.string.cancel)) }
@@ -410,14 +506,14 @@ private fun Banner(app: App, paper: Paper, connection: Connection?, state: Conne
     } else if (!reachable && connection == null && host == null) {
         Note(stringResource(R.string.no_server_any_more)) { TextButton(copy) { Text(stringResource(R.string.save_copy)) } }
     } else if (!reachable && state !is Connection.State.Connecting) {
-        Note(stringResource(if (paper.changed) R.string.offline_changed else R.string.offline)) {
+        Note(stringResource(if (paper.unsure) R.string.half_saved else if (paper.changed) R.string.offline_changed else R.string.offline)) {
             if (state is Connection.State.Returning && connection != null) {
                 TextButton(connection::hurry) { Text(stringResource(R.string.try_now)) }
             } else {
                 TextButton({ connect() }) { Text(stringResource(R.string.reconnect)) }
             }
         }
-    } else if (paper.half && !paper.saving) {
+    } else if ((paper.half || paper.unsure) && !paper.saving) {
         Note(stringResource(R.string.half_saved)) { TextButton(save) { Text(stringResource(R.string.save)) } }
     } else if (since != null) {
         Note(stringResource(R.string.changes_from, DateUtils.formatDateTime(context, since, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))) {
@@ -428,15 +524,27 @@ private fun Banner(app: App, paper: Paper, connection: Connection?, state: Conne
 
 /** While nobody is typing */
 @Composable
-private fun Status(paper: Paper, place: Pair<Int, Int>) = Row(
+private fun Status(paper: Paper, pad: Pad?, place: Pair<Int, Int>) = Row(
     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 6.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     val style = MaterialTheme.typography.bodySmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     // Nobody knows which line that is if there's something missing before it
-    val where = if (paper.part?.end == true) stringResource(R.string.place_unknown) else stringResource(R.string.place, place.first, place.second)
+    val above = paper.above
+    val where = when {
+        paper.part?.end == true -> stringResource(R.string.place_unknown)
+        above != null -> stringResource(R.string.place, above + place.first, place.second)
+        paper.counting -> stringResource(R.string.place_counting)
+        else -> stringResource(R.string.place_unknown)
+    }
     Text(where, Modifier.weight(1f), color, style = style, maxLines = 2)
+    val glass = paper.glass
+    if (glass != null && pad != null) {
+        // So it isn't written anew with every line
+        val percent by remember(pad) { derivedStateOf { (pad.part * 100).toInt() } }
+        Text("$percent % · ${Formatter.formatShortFileSize(LocalContext.current, glass.pieces.length)}", color = color, style = style, maxLines = 1)
+    }
     if (paper.locked || paper.part != null) Text(stringResource(R.string.read_only), color = color, style = style, maxLines = 1)
     // Only what isn't usual
     if (paper.writing.windows) Text("CR LF", color = color, style = style, maxLines = 1)
@@ -468,6 +576,12 @@ private fun PadKeys(pad: Pad) = Row(Modifier.fillMaxWidth().background(MaterialT
 @Composable
 private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val big = paper.glass != null
+
+    // In a big file, somebody has to look in the parts that aren't here. That takes longer, and nobody knows how many there are
+    var looking by remember { mutableStateOf(false) }
+    var none by remember { mutableStateOf(false) }
     val resources = LocalResources.current
     val focus = remember { FocusRequester() }
 
@@ -477,9 +591,34 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
         pad?.spots(search.spots, search.what.length, to, paper.version)
     }
 
-    fun next() = go(search.spots.nextSpot(pad?.selection()?.let { (from, to) -> if (search.now >= 0) maxOf(to, from + 1) else from } ?: 0))
+    suspend fun far(ahead: Boolean) {
+        val what = search.what
+        if (what.isEmpty()) return
+        looking = true
+        try {
+            none = !paper.find(what, search.exactly, ahead)
+            val spots = paper.text.toString().spots(what, search.exactly)
+            search.spots = spots
+            search.now = if (none) -1 else spots.binarySearch(pad?.selection()?.first ?: 0).coerceAtLeast(-1)
+            pad?.spots(spots, what.length, search.now, paper.version)
+        } finally {
+            looking = false
+        }
+    }
 
-    fun before() = go(search.spots.spotBefore(pad?.selection()?.first ?: 0))
+    fun next() {
+        val from = pad?.selection()?.let { (from, to) -> if (search.now >= 0) maxOf(to, from + 1) else from } ?: 0
+        if (!big) return go(search.spots.nextSpot(from))
+        val here = search.spots.indexOfFirst { it >= from }
+        if (here >= 0) go(here) else if (!looking) scope.launch { far(true) }
+    }
+
+    fun before() {
+        val from = pad?.selection()?.first ?: 0
+        if (!big) return go(search.spots.spotBefore(from))
+        val here = search.spots.indexOfLast { it < from }
+        if (here >= 0) go(here) else if (!looking) scope.launch { far(false) }
+    }
 
     // What's found, and where to begin. Both change if somebody types on
     var last by remember { mutableStateOf("" to false) }
@@ -490,8 +629,19 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
         val spots = withContext(Dispatchers.Default) { text.spots(what, exactly) }
         search.spots = spots
         if (last != what to exactly) {
-            last = what to exactly
-            go(spots.nextSpot(search.from))
+            none = false
+            val here = if (big) spots.indexOfFirst { it >= minOf(search.from, text.length) } else spots.nextSpot(search.from)
+            if (big && here < 0 && what.isNotEmpty()) {
+                search.now = -1
+                pad?.spots(spots, what.length, -1, version)
+                // Not after every letter
+                delay(600)
+                last = what to exactly
+                far(true)
+            } else {
+                last = what to exactly
+                go(here)
+            }
         } else {
             search.now = spots.binarySearch(pad?.selection()?.first ?: 0).coerceAtLeast(-1)
             pad?.spots(spots, what.length, search.now, version)
@@ -501,14 +651,16 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Field(search.what, { search.what = it }, stringResource(R.string.find), Modifier.weight(1f).focusRequester(focus), ImeAction.Search, ::next) {
-                if (search.what.isNotEmpty()) {
+                if (looking) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else if (search.what.isNotEmpty() && (!big || none)) {
                     Text(
                         if (search.spots.isEmpty()) "0" else "${search.now + 1}/${search.spots.size}", style = MaterialTheme.typography.bodySmall,
                         color = if (search.spots.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            val some = search.spots.isNotEmpty()
+            val some = search.spots.isNotEmpty() || big && search.what.isNotEmpty() && !none
             IconButton(::before, enabled = some) { Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.find_before)) }
             IconButton(::next, enabled = some) { Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.find_next)) }
             IconButton(close) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
@@ -525,10 +677,15 @@ private fun FindBar(search: Search, paper: Paper, pad: Pad?, close: () -> Unit) 
                         pad?.write(search.with)
                         // The others are somewhere else now
                         search.spots = paper.text.toString().spots(search.what, search.exactly)
-                        go(search.spots.nextSpot(pad?.selection()?.second ?: 0))
+                        search.now = -1
+                        next()
                     }
                 }, enabled = some) { Text(stringResource(R.string.replace)) }
                 TextButton({
+                    if (big) {
+                        Toast.makeText(context, R.string.replace_big, Toast.LENGTH_LONG).show()
+                        return@TextButton
+                    }
                     val count = search.spots.size
                     paper.replaceAll(search.spots, search.what.length, search.with)
                     Toast.makeText(context, resources.getQuantityString(R.plurals.replaced, count, count), Toast.LENGTH_SHORT).show()
@@ -567,10 +724,10 @@ private fun Field(value: String, change: (String) -> Unit, hint: String, modifie
 )
 
 @Composable
-private fun GoToLine(last: Int, no: () -> Unit, go: (Int) -> Unit) {
+private fun GoToLine(last: Int?, no: () -> Unit, go: (Long) -> Unit) {
     var value by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    val number = value.toIntOrNull()?.coerceIn(1, last)
+    val number = value.toLongOrNull()?.coerceIn(1, last?.toLong() ?: Long.MAX_VALUE)
     val finish = {
         if (number != null) {
             no()
@@ -582,8 +739,8 @@ private fun GoToLine(last: Int, no: () -> Unit, go: (Int) -> Unit) {
         title = { Text(stringResource(R.string.go_to_line)) },
         text = {
             OutlinedTextField(
-                value, { new -> value = new.filter(Char::isDigit).take(9) }, Modifier.fillMaxWidth().focusRequester(focus),
-                label = { Text(stringResource(R.string.line_number, last)) }, singleLine = true,
+                value, { new -> value = new.filter(Char::isDigit).take(if (last == null) 12 else 9) }, Modifier.fillMaxWidth().focusRequester(focus),
+                label = { Text(if (last == null) stringResource(R.string.line_any) else stringResource(R.string.line_number, last)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), keyboardActions = KeyboardActions { finish() },
             )
             BeginHere(focus)
@@ -625,11 +782,14 @@ fun Choice(title: String, text: String, no: () -> Unit, chosen: () -> Unit = no,
 /** Why it isn't saved, and what else one can do */
 @Composable
 private fun InTheWay(
-    paper: Paper, now: Paper.Obstacle, no: () -> Unit, chosen: () -> Unit, elsewhere: () -> Unit, copy: () -> Unit, later: () -> Unit, reload: () -> Unit, save: (Paper.Wish) -> Unit,
+    paper: Paper, now: Paper.Obstacle, no: () -> Unit, chosen: () -> Unit, elsewhere: () -> Unit, copy: () -> Unit, later: () -> Unit, reload: () -> Unit, changes: () -> Unit,
+    save: (Paper.Wish) -> Unit,
 ) {
     val name = Paths.name(now.wish.path)
     val title = when (now.why) {
         Paper.Why.CHANGED -> stringResource(R.string.way_changed, name)
+        Paper.Why.GROWN -> stringResource(R.string.way_grown, name)
+        Paper.Why.REPLACED -> stringResource(R.string.way_replaced, paper.name)
         Paper.Why.GONE -> stringResource(R.string.way_gone, name)
         Paper.Why.EXISTS -> stringResource(R.string.way_exists, name)
         Paper.Why.LETTERS -> stringResource(R.string.way_letters, paper.writing.letters)
@@ -638,6 +798,8 @@ private fun InTheWay(
     }
     val text = when (now.why) {
         Paper.Why.CHANGED -> stringResource(R.string.way_changed_more)
+        Paper.Why.GROWN -> stringResource(R.string.way_grown_more)
+        Paper.Why.REPLACED -> stringResource(R.string.way_replaced_more)
         Paper.Why.GONE -> stringResource(R.string.way_gone_more)
         Paper.Why.EXISTS -> stringResource(R.string.way_exists_more)
         Paper.Why.LETTERS -> stringResource(R.string.way_letters_more)
@@ -649,6 +811,14 @@ private fun InTheWay(
             Paper.Why.CHANGED -> {
                 answer(stringResource(R.string.overwrite)) { save(now.wish.copy(anyway = true)) }
                 answer(stringResource(R.string.save_as), elsewhere)
+                answer(stringResource(R.string.read_again), reload)
+            }
+            Paper.Why.GROWN -> {
+                answer(stringResource(R.string.save_anyway)) { save(now.wish.copy(anyway = true)) }
+                answer(stringResource(R.string.save_as), elsewhere)
+            }
+            Paper.Why.REPLACED -> {
+                answer(stringResource(R.string.copy_changes), changes)
                 answer(stringResource(R.string.read_again), reload)
             }
             Paper.Why.GONE -> {

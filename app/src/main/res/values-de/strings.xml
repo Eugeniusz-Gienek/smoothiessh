@@ -356,11 +356,17 @@
         <item quantity="one">Einmal ersetzt</item>
         <item quantity="other">%d-mal ersetzt</item>
     </plurals>
+    <string name="replace_big">Diese Datei ist zu groß, um alle auf einmal zu ersetzen. Im Terminal kann das sed.</string>
     <string name="exactly">Groß und klein unterscheiden</string>
     <string name="go_to_line">Gehe zu Zeile</string>
     <string name="line_number">Zeile, 1 bis %d</string>
+    <string name="line_any">Zeile</string>
     <string name="place">Zeile %1$d, Spalte %2$d</string>
+    <string name="place_counting">Zeilen werden gezählt…</string>
     <string name="place_unknown">Keine Zeilennummern, der Anfang ist nicht geladen</string>
+    <string name="place_in_file">Stelle in der Datei</string>
+    <string name="selected_part">Nur der geladene Teil ist markiert. Die ganze Datei ist dafür zu groß.</string>
+    <string name="letter_missing">In %1$s gibt es kein „%2$s“, deshalb kann es nicht in dieser Datei stehen</string>
     <string name="read_only">Nur lesen</string>
     <string name="save_as">Speichern unter…</string>
     <string name="save_copy">Kopie auf diesem Handy speichern</string>
@@ -399,6 +405,12 @@
     <string name="way_changed">%s wurde auf dem Server geändert</string>
     <string name="way_changed_more">Jemand oder etwas hat die Datei geändert, seit du sie geöffnet hast. Wenn du sie überschreibst, sind diese Änderungen weg.</string>
     <string name="overwrite">Überschreiben</string>
+    <string name="way_grown">%s ist gewachsen, seit du sie geöffnet hast</string>
+    <string name="way_grown_more">Die neuen Zeilen bleiben erhalten. Wenn aber gerade noch ein Programm in diese Datei schreibt, können beim Speichern ein paar davon verloren gehen.</string>
+    <string name="save_anyway">Trotzdem speichern</string>
+    <string name="way_replaced">%s ist jetzt eine andere Datei</string>
+    <string name="way_replaced_more">Auf dem Server gibt es eine neue Datei mit diesem Namen, wie das bei Logs vorkommt. Deine Änderungen gehören zur alten und passen nicht in die neue. Aber du kannst sie kopieren.</string>
+    <string name="copy_changes">Meine Änderungen kopieren</string>
     <string name="way_gone">%s ist nicht mehr auf dem Server</string>
     <string name="way_gone_more">Jemand hat die Datei gelöscht, verschoben oder umbenannt.</string>
     <string name="create_again">Neu anlegen</string>
@@ -619,6 +631,7 @@
     <string name="problem_not_allowed">Das darfst du auf dem Server nicht</string>
     <string name="problem_not_there">Das ist nicht mehr da</string>
     <string name="problem_server_refused">Der Server hat das abgelehnt, ohne zu sagen, warum</string>
+    <string name="problem_halfway">Der letzte Schritt ist schiefgegangen, meistens weil die Festplatte voll ist. Mach etwas Platz und speichere noch einmal. Die ganze neue Datei liegt auf dem Server, in %s</string>
     <string name="problem_disk">Der Server konnte das nicht speichern und sagt nicht, warum. Meistens ist seine Festplatte voll oder schreibgeschützt.</string>
     <string name="problem_exists">Etwas mit dem Namen %s gibt es schon</string>
     <string name="problem_phone_file">Die Datei auf dem Handy lässt sich nicht öffnen</string>

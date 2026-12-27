@@ -9,7 +9,7 @@ SmoothieSSH connects you to your own servers. It doesn't collect anything about 
 - The fingerprints of servers you've accepted.
 - Groups of servers, snippets, and a few settings.
 - What you do in the terminal of the phone itself: its files and the last commands (`~/.history`), in a folder of the app.
-- Text files you've changed in the editor but not saved on the server yet. They're deleted when you save them or discard the changes.
+- Text files you've changed in the editor but not saved on the server yet (of big ones, only what you've changed). They're deleted when you save them or discard the changes.
 - If other apps used SmoothieSSH: which ones, when, on which server, and their commands. The last 300 of these, so you can look at them.
 
 Servers, passwords, keys, fingerprints, groups and snippets are in one file that's encrypted with a key in the Android Keystore. That key can't leave the phone. None of it goes into Android's cloud backup or to a new phone.
@@ -25,6 +25,8 @@ When you open a file or send it to another app, a copy of it is made for that ap
 Only to the servers you add, when you tap on them or on a widget, when another app opens a file there that you've chosen, and again if such a connection breaks. They see what any server sees: your address in the network, the user name, and what you do there.
 
 To find out which folder your terminal is in, SmoothieSSH runs a small command on the server while a terminal is opened and when you open the file manager. It only looks and changes nothing.
+
+When you edit a file that's bigger than 1 MB, the server is asked to count lines, to find something and to put the new file together, with small commands like `head`, `tail` and `grep`. For that, a temporary folder is made next to the file, and removed again.
 
 With Telnet, nothing is encrypted. That's how Telnet is, and the app says so when you choose it.
 

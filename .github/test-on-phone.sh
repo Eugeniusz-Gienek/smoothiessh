@@ -24,7 +24,7 @@ if [ ${#only[@]} -gt 0 ]; then
     echo "::group::Pictures"
     for picture in pictures/*.webp; do echo "PICTURE $(basename "$picture") $(base64 -w0 "$picture")"; done
     echo "::endgroup::"
-    echo "::group::Log"; tail -n 400 pictures/log.txt; echo "::endgroup::"
+    echo "::group::Log"; tail -n 4000 pictures/log.txt; echo "::endgroup::"
     grep -q '^OK (' tests.txt; exit
 fi
 # The backup the tests have made. The original age has to be able to open it, with the password from there

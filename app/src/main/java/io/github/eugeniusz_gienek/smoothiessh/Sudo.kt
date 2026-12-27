@@ -6,9 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.connectbot.sshlib.SessionExit
 import org.connectbot.sshlib.SftpClient
 import org.connectbot.sshlib.SshClient
 import org.connectbot.sshlib.SshSession
@@ -40,19 +43,42 @@ class Sudo(private val connection: Connection) {
         }
     }
 
-    /** Answers questions until it says that it's ready. After that, it only speaks SFTP */
-    private suspend fun greet(session: SshSession) {
+    /**
+     * Runs a script, as root or as the one who's logged in. It may take as long as it wants.
+     *
+     * @return how it ended, and what it said
+     */
+    suspend fun run(client: SshClient, script: String, root: Boolean): Pair<Int, String> = withContext(Dispatchers.Default) {
+        val session = client.openSession() ?: throw Problem(R.string.problem_server_refused)
+        try {
+            val all = "echo \"$READY\"; $script"
+            if (!session.requestExec(if (root) asRoot(all) else "exec sh -c ${Where.quote(all)}")) throw Problem(R.string.problem_server_refused)
+            // Some servers only have SFTP and wait for that. They never say that they're ready
+            val said = StringBuilder(greet(session, if (root) PATIENCE else SHORT))
+            coroutineScope {
+                launch { while (session.stderr.receiveCatching().isSuccess) connection.heard() }
+                for (part in session.stdout) said.append(String(part))
+            }
+            val end = (withTimeoutOrNull(2_000) { session.exitInfo.await() } as? SessionExit.Status)?.code?.toInt() ?: -1
+            end to said.toString()
+        } finally {
+            session.close()
+        }
+    }
+
+    /** Answers questions until it says that it's ready. Returns what it has said after that already */
+    private suspend fun greet(session: SshSession, patience: Long = PATIENCE): String {
         val said = StringBuilder()
         val errors = StringBuilder()
         var asked = 0
         var known = password ?: connection.password
         var typed: String? = null
         while (true) {
-            val (own, text) = hear(session.stdout, session.stderr) ?: throw refused(errors.toString())
+            val (own, text) = hear(session.stdout, session.stderr, patience) ?: throw refused(errors.toString())
             (if (own) said else errors).append(text)
             if (READY in said) {
                 typed?.let { password = it }
-                return
+                return said.substring(said.indexOf(READY) + READY.length).removePrefix("\n")
             }
             if (MISSING in said) throw Problem(R.string.problem_no_sftp_program)
             val questions = Regex.fromLiteral(QUESTION).findAll(errors).count()
@@ -67,13 +93,13 @@ class Sudo(private val connection: Connection) {
     }
 
     /** What comes next, and if that's on the usual way (and not among the errors). null if there's nothing more */
-    private suspend fun hear(out: ReceiveChannel<ByteArray>, errors: ReceiveChannel<ByteArray>): Pair<Boolean, String>? = coroutineScope {
+    private suspend fun hear(out: ReceiveChannel<ByteArray>, errors: ReceiveChannel<ByteArray>, patience: Long): Pair<Boolean, String>? = coroutineScope {
         val first = select<Pair<Boolean, ByteArray?>> {
             // If both have something, the question comes first
             if (!errors.isClosedForReceive) errors.onReceiveCatching { false to it.getOrNull() }
             out.onReceiveCatching { true to it.getOrNull() }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-            onTimeout(PATIENCE) { throw Problem(R.string.problem_no_answer) }
+            onTimeout(patience) { throw Problem(R.string.problem_no_answer) }
         }
         when {
             first.second != null -> first.first to String(first.second!!)
@@ -91,6 +117,7 @@ class Sudo(private val connection: Connection) {
 
     companion object {
         private const val PATIENCE = 30_000L
+        private const val SHORT = 10_000L
 
         // Nothing that could be part of what sudo says itself
         private const val QUESTION = "[smoothiessh asks]"
@@ -106,9 +133,11 @@ class Sudo(private val connection: Connection) {
                 """case ${'$'}s in /*) if [ -x "${'$'}s" ]; then echo "$READY"; exec "${'$'}s"; fi;; esac; done; echo "$MISSING""""
 
         /** doas is what some have instead, it can only be used without a password here */
-        val COMMAND = "exec sh -c " + Where.quote(
-            "if command -v sudo >/dev/null 2>&1; then exec sudo -S -p \"$QUESTION\" sh -c ${Where.quote(START)}; " +
-                "else exec doas -n sh -c ${Where.quote(START)}; fi",
+        private fun asRoot(script: String) = "exec sh -c " + Where.quote(
+            "if command -v sudo >/dev/null 2>&1; then exec sudo -S -p \"$QUESTION\" sh -c ${Where.quote(script)}; " +
+                "else exec doas -n sh -c ${Where.quote(script)}; fi",
         )
+
+        val COMMAND = asRoot(START)
     }
 }

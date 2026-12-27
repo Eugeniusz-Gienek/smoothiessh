@@ -381,11 +381,17 @@
         <item quantity="many">Замінено %d разів</item>
         <item quantity="other">Замінено %d раза</item>
     </plurals>
+    <string name="replace_big">Цей файл завеликий, щоб замінити все одразу. У терміналі це вміє sed.</string>
     <string name="exactly">Зважати на великі літери</string>
     <string name="go_to_line">Перейти до рядка</string>
     <string name="line_number">Рядок, від 1 до %d</string>
+    <string name="line_any">Рядок</string>
     <string name="place">Рядок %1$d, стовпець %2$d</string>
+    <string name="place_counting">Рахуємо рядки…</string>
     <string name="place_unknown">Без номерів рядків, початок не завантажено</string>
+    <string name="place_in_file">Місце у файлі</string>
+    <string name="selected_part">Виділено лише завантажену частину. Увесь файл для цього завеликий.</string>
+    <string name="letter_missing">У %1$s немає «%2$s», тож у цьому файлі його не може бути</string>
     <string name="read_only">Лише для читання</string>
     <string name="save_as">Зберегти як…</string>
     <string name="save_copy">Зберегти копію на телефоні</string>
@@ -426,6 +432,12 @@
     <string name="way_changed">Файл %s змінився на сервері</string>
     <string name="way_changed_more">Хтось або щось змінило його, відколи ви його відкрили. Якщо перезаписати його, ті зміни пропадуть.</string>
     <string name="overwrite">Перезаписати</string>
+    <string name="way_grown">%s виріс відтоді, як його відкрито</string>
+    <string name="way_grown_more">Нові рядки залишаться. Але якщо якась програма ще пише в цей файл, кілька з них можуть загубитися під час збереження.</string>
+    <string name="save_anyway">Усе одно зберегти</string>
+    <string name="way_replaced">%s тепер інший файл</string>
+    <string name="way_replaced_more">На сервері новий файл із такою назвою, як це буває з журналами. Ваші зміни належать до старого й до нового не підходять. Але їх можна скопіювати.</string>
+    <string name="copy_changes">Скопіювати мої зміни</string>
     <string name="way_gone">Файлу %s більше немає на сервері</string>
     <string name="way_gone_more">Хтось видалив, перемістив або перейменував його.</string>
     <string name="create_again">Створити його знову</string>
@@ -658,6 +670,7 @@
     <string name="problem_not_allowed">На сервері вам цього не дозволено</string>
     <string name="problem_not_there">Цього там уже немає</string>
     <string name="problem_server_refused">Сервер відмовив і не сказав чому</string>
+    <string name="problem_halfway">Останній крок не вдався, зазвичай через те, що диск заповнений. Звільніть трохи місця й збережіть ще раз. Увесь новий файл лежить на сервері, у %s</string>
     <string name="problem_disk">Сервер не зміг це зберегти й не каже чому. Зазвичай його диск заповнений або доступний лише для читання.</string>
     <string name="problem_exists">Щось із назвою %s уже є</string>
     <string name="problem_phone_file">Файл на телефоні не вдається відкрити</string>

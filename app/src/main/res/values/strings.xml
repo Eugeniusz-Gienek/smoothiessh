@@ -359,11 +359,17 @@
         <item quantity="one">Replaced once</item>
         <item quantity="other">Replaced %d times</item>
     </plurals>
+    <string name="replace_big">This file is too big to replace all of them at once. In the terminal, sed can do that.</string>
     <string name="exactly">Capital letters matter</string>
     <string name="go_to_line">Go to line</string>
     <string name="line_number">Line, 1 to %d</string>
+    <string name="line_any">Line</string>
     <string name="place">Line %1$d, column %2$d</string>
+    <string name="place_counting">Counting lines…</string>
     <string name="place_unknown">No line numbers, the beginning isn\'t loaded</string>
+    <string name="place_in_file">Place in the file</string>
+    <string name="selected_part">Only the part that\'s loaded is selected. The whole file is too big for that.</string>
+    <string name="letter_missing">%1$s has no “%2$s”, so it can\'t be in this file</string>
     <string name="read_only">Read only</string>
     <string name="save_as">Save as…</string>
     <string name="save_copy">Save a copy on this phone</string>
@@ -402,6 +408,12 @@
     <string name="way_changed">%s was changed on the server</string>
     <string name="way_changed_more">Somebody or something has changed it since you opened it. If you overwrite it, those changes are gone.</string>
     <string name="overwrite">Overwrite it</string>
+    <string name="way_grown">%s has grown since you opened it</string>
+    <string name="way_grown_more">The new lines stay in it. But if a program is still writing into this file, a few of them can get lost while it\'s being saved.</string>
+    <string name="save_anyway">Save anyway</string>
+    <string name="way_replaced">%s is another file now</string>
+    <string name="way_replaced_more">There\'s a new file with this name on the server, as it happens with logs. Your changes belong to the old one and don\'t fit into it. But you can copy them.</string>
+    <string name="copy_changes">Copy my changes</string>
     <string name="way_gone">%s isn\'t on the server any more</string>
     <string name="way_gone_more">Somebody has deleted, moved or renamed it.</string>
     <string name="create_again">Create it again</string>
@@ -625,6 +637,7 @@
     <string name="problem_not_allowed">You\'re not allowed to do that on the server</string>
     <string name="problem_not_there">That\'s not there any more</string>
     <string name="problem_server_refused">The server refused that, without saying why</string>
+    <string name="problem_halfway">The last step went wrong, usually because the disk is full. Make some room and save it again. The whole new file is on the server, in %s</string>
     <string name="problem_disk">The server couldn\'t save it and doesn\'t say why. Usually its disk is full or read-only.</string>
     <string name="problem_exists">There\'s already something called %s</string>
     <string name="problem_phone_file">The file on the phone can\'t be opened</string>

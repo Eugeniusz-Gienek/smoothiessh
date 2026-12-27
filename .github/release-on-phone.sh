@@ -55,6 +55,24 @@ picture release-editor
 sudo cat /home/tester/release/test.conf
 if [ "$(sudo cat /home/tester/release/test.conf)" != $'a = 1\nb = 2' ]; then echo "::error::The editor of the release build doesn't work"; exit 1; fi
 tap "Back"
+# And a big file: only the end of it comes to the phone
+seq -f 'line %.0f' 1 500000 | sudo tee /home/tester/release/big.log > /dev/null; sudo chown tester: /home/tester/release/big.log
+tap "More"
+tap "Refresh"
+tap "big.log"
+tap "Open in the editor"
+sleep 2
+# The handle on the right, all the way down
+IFS=, read -r left top right bottom _ <<< "$(screen | grep -o 'content-desc="Place in the file"[^>]*' | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4,/' | head -n 1)"
+adb shell input swipe $(((left + right) / 2)) $(((top + bottom) / 2)) $(((left + right) / 2)) 2390 1500
+sleep 3
+tap "[^\"]*line 500000[^\"]*"
+adb shell input text "the%send"
+tap "Save"
+sleep 3
+picture release-big
+if [ "$(sudo tail -n 100 /home/tester/release/big.log | grep -c 'the end') $(sudo cat /home/tester/release/big.log | wc -l)" != "1 500000" ] || [ "$(sudo ls -A /home/tester/release | wc -l)" != 2 ]; then sudo ls -lA /home/tester/release; echo "::error::Big files don't work in the release build"; exit 1; fi
+tap "Back"
 # It breaks, and has to come back by itself
 tap "Terminal"
 sudo pkill -f 'sshd.*tester'

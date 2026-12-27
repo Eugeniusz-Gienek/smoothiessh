@@ -30,6 +30,9 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.OverScroller
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import io.github.eugeniusz_gienek.smoothiessh.Paper
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Rows
@@ -47,12 +50,15 @@ data class Ink(val text: Int, val background: Int, val pale: Int, val accent: In
  */
 // LineBreaker is newer than Android 8, but that's only a number
 @SuppressLint("ViewConstructor", "AppCompatCustomView", "InlinedApi")
-class Pad(context: Context, private val paper: Paper) : EditText(context, null, 0, R.style.Pad) {
+class Pad(context: Context, private val paper: Paper) : EditText(context, null, 0, R.style.Pad), Paper.Screen {
     /** The cursor is somewhere else */
     var moved: (row: Int, column: Int) -> Unit = { _, _ -> }
 
     /** Somebody makes the text bigger with two fingers */
     var zoomed: (Float) -> Unit = {}
+
+    /** A letter that this file can't have */
+    var refused: (String) -> Unit = {}
 
     /** Ctrl and a letter on a real keyboard. Returns if that means something */
     var shortcut: (Int) -> Boolean = { false }
@@ -109,6 +115,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         // As long as nobody touches it, it's only to be read
         still = true
         restore = paper.top
+        paper.screen = this
+        // It would only know about the part that's here
+        isVerticalScrollBarEnabled = paper.glass == null
         tell()
     }
 
@@ -182,7 +191,11 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     private fun typed(source: CharSequence, from: Int, to: Int, there: Spanned, start: Int, end: Int): CharSequence? {
         // Android also asks about what's there from the beginning
         if (!ready) return null
-        if (paper.locked || paper.part != null) return there.subSequence(start, end)
+        if (paper.locked || paper.part != null || paper.busy || paper.unsure) return there.subSequence(start, end)
+        paper.glass?.code?.missing(source.subSequence(from, to))?.let {
+            refused(it)
+            return there.subSequence(start, end)
+        }
         // The next line begins below this one
         if (to - from == 1 && source[from] == '\n') {
             var line = start
@@ -240,7 +253,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     fun selection(): Pair<Int, Int> = maxOf(0, minOf(selectionStart, selectionEnd)) to maxOf(0, maxOf(selectionStart, selectionEnd))
 
     /** Selects it, and shows it if it's somewhere else */
-    fun show(from: Int, to: Int) {
+    override fun show(from: Int, to: Int) {
         val text = text ?: return
         setSelection(from.coerceIn(0, text.length), to.coerceIn(0, text.length))
         // It would only be at the very edge otherwise
@@ -262,7 +275,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     fun rowOf(place: Int) = rows.rowAt(place)
 
-    val rowCount get() = rows.size
+    override val rowCount get() = rows.size
 
     fun showRow(row: Int) = rows.start(row.coerceIn(0, rows.size - 1)).let { show(it, it) }
 
@@ -360,7 +373,15 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     // Line numbers
 
-    private fun digits() = maxOf(2, rows.size.toString().length)
+    private var most = 2
+
+    /** In a big file, nobody knows how many there will be. More of them would move everything while somebody is reading */
+    private fun digits(): Int {
+        val glass = paper.glass ?: return maxOf(2, rows.size.toString().length)
+        val lines = maxOf((glass.before ?: 0) + rows.size, glass.pieces.length / maxOf(1, paper.text.length) * rows.size)
+        most = maxOf(most, lines.toString().length)
+        return most
+    }
 
     private fun margins() {
         gutter = if (numbers) (numberPaint.measureText("0".repeat(digits())) + 14 * density).roundToInt() else 0
@@ -382,7 +403,8 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
             canvas.drawRect(scrollX.toFloat(), layout.getLineTop(from).toFloat(), (scrollX + width).toFloat(), layout.getLineBottom(to).toFloat(), bandPaint)
         }
         super.onDraw(canvas)
-        if (!numbers) return
+        val before = above
+        if (!numbers || before == null) return
         val right = scrollX + gutter - 6 * density
         val first = layout.getLineForVertical(scrollY)
         val last = layout.getLineForVertical(scrollY + height)
@@ -392,7 +414,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
             if (start > 0 && text[start - 1] != '\n') continue
             val row = rows.rowAt(start)
             numberPaint.alpha = if (row == focus && isFocused) 255 else 170
-            canvas.drawText((row + 1).toString(), right, layout.getLineBaseline(line).toFloat(), numberPaint)
+            canvas.drawText((before + row + 1).toString(), right, layout.getLineBaseline(line).toFloat(), numberPaint)
         }
     }
 
@@ -485,6 +507,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
         super.onScrollChanged(x, y, oldX, oldY)
         if (!ready) return
+        near()
         val painted = painted ?: return
         if (y < painted.first.coerceAtLeast(0) || y + height > painted.last && painted.last < (layout?.height ?: 0)) repaint()
     }
@@ -502,6 +525,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     /** It shows what somebody wants to see. Otherwise Android goes back to the cursor whenever something changes its size */
     private var still = false
 
+    /** Android is with the cursor for a moment. Nobody sees that */
+    private var visiting = false
+
     /** What should be at the top as soon as it's known where that is, or -1 */
     private var restore = -1
 
@@ -509,14 +535,19 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     private var widest = 0
 
     /** What's at the top now, to find it again when everything looks different */
-    fun top(): Int = layout?.let { it.getLineStart(it.getLineForVertical(scrollY)) } ?: maxOf(0, restore)
+    override fun top(): Int = layout?.let { it.getLineStart(it.getLineForVertical(scrollY)) } ?: maxOf(0, restore)
 
     override fun onPreDraw(): Boolean {
         // Without a width, Android would put each letter on a line of its own, which takes seconds. It asks again
         if (width == 0) return true
         val (x, y) = scrollX to scrollY
+        visiting = still
         val result = super.onPreDraw()
         if (still && (x != scrollX || y != scrollY)) scrollTo(x, y)
+        if (visiting) {
+            visiting = false
+            if (scrollY != y) near()
+        }
         return result
     }
 
@@ -529,6 +560,87 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         } else if (still && scrollY > lowest()) {
             scrollTo(scrollX, lowest())
         }
+        near()
+    }
+
+    // A big file, of which only a part is here
+
+    private val again = Runnable { near() }
+
+    override fun near() {
+        if (paper.glass == null || !ready || height == 0 || visiting) return
+        val layout = layout ?: return
+        part = measure()
+        if (layout.height - scrollY - height < NEAR * height) paper.feed(true)
+        // Not both at once. The other one comes next
+        if (scrollY < NEAR * height) paper.feed(false)
+    }
+
+    /** How far away from the finger it is now, because lines came or went above it */
+    private var slid = 0
+
+    override fun slide(change: () -> Int) {
+        val before = layout
+        val line = before?.getLineForVertical(scrollY) ?: 0
+        val at = before?.getLineStart(line) ?: 0
+        val rest = scrollY - (before?.getLineTop(line) ?: 0)
+        val more = change()
+        val layout = layout ?: return
+        val y = layout.getLineTop(layout.getLineForOffset((at + more).coerceIn(0, length()))) + rest
+        slid += y - scrollY
+        if (restore >= 0) restore = maxOf(0, restore + more)
+        still = true
+        painted = null
+        if (y != scrollY) scrollTo(scrollX, y)
+        repaint()
+        removeCallbacks(again)
+        post(again)
+    }
+
+    override fun far(below: Boolean): Int {
+        val layout = layout ?: return -1
+        val y = if (below) scrollY + height + FAR * height else scrollY - FAR * height
+        if (y <= 0 || y >= layout.height) return -1
+        return rows.start(rows.rowAt(layout.getLineStart(layout.getLineForVertical(y))))
+    }
+
+    override fun edge(bottom: Boolean) {
+        scroller.forceFinished(true)
+        clearFocus()
+        val text = text ?: return
+        Selection.setSelection(text, if (bottom) text.length else 0)
+        scrollTo(0, if (bottom) lowest() else 0)
+        still = true
+        painted = null
+        repaint()
+    }
+
+    override fun leave() {
+        val at = selectionEnd.coerceIn(0, length())
+        context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
+        clearFocus()
+        text?.let { Selection.setSelection(it, at) }
+    }
+
+    /** How much of a big file is above the screen: 0 at the beginning, and 1 at the end */
+    var part by mutableFloatStateOf(0f)
+        private set
+
+    /** How many lines there are before these, for their numbers. null if nobody knows */
+    var above: Long? = 0
+        set(value) {
+            if (field != value) invalidate()
+            field = value
+        }
+
+    private fun measure(): Float {
+        val glass = paper.glass ?: return 0f
+        val length = glass.pieces.length
+        val layout = layout ?: return 0f
+        if (length == 0L) return 0f
+        if (glass.atEnd && scrollY >= lowest()) return 1f
+        val here = (length - glass.from - glass.behind).toDouble()
+        return ((glass.from + here * scrollY / maxOf(1, layout.height)) / length).toFloat().coerceIn(0f, 1f)
     }
 
     /** How far it goes down. The last line doesn't have to be at the very edge */
@@ -654,7 +766,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
                 val x = if (straight) 0 else -(speed?.xVelocity ?: 0f).toInt()
                 val y = -(speed?.yVelocity ?: 0f).toInt()
                 if (abs(x) > slowest || abs(y) > slowest) {
-                    scroller.fling(scrollX, scrollY, x, y, 0, rightmost(), 0, lowest())
+                    slid = 0
+                    // There may be more by the time it gets there
+                    if (paper.glass == null) scroller.fling(scrollX, scrollY, x, y, 0, rightmost(), 0, lowest()) else scroller.fling(scrollX, scrollY, x, y, 0, rightmost(), Int.MIN_VALUE / 2, Int.MAX_VALUE / 2)
                     postInvalidateOnAnimation()
                 }
             }
@@ -664,7 +778,13 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
-            scrollTo(scroller.currX, scroller.currY)
+            val y = scroller.currY + slid
+            val fine = y.coerceIn(0, lowest())
+            // It waits at the edge until there's more
+            slid += fine - y
+            val glass = paper.glass
+            if (y != fine && (glass == null || if (y < 0) glass.atBegin else glass.atEnd)) scroller.forceFinished(true)
+            scrollTo(scroller.currX, fine)
             postInvalidateOnAnimation()
         } else {
             super.computeScroll()
@@ -675,7 +795,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     override fun onDetachedFromWindow() {
         paper.top = top()
+        if (paper.screen === this) paper.screen = null
         removeCallbacks(paintNow)
+        removeCallbacks(again)
         // The next one brings its own
         val text = paper.text
         text.getSpans(0, text.length, Tint::class.java).forEach(text::removeSpan)
@@ -688,5 +810,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
         /** Wrapping such a line would take seconds, after each letter */
         const val ENDLESS = 20_000
+
+        /** So many screens before the end, the next lines are asked for. And those that are so far away aren't needed */
+        const val NEAR = 6
+        const val FAR = 10
     }
 }

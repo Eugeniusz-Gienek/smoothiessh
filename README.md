@@ -100,7 +100,7 @@ It's careful with your files:
 - What isn't saved yet is always kept on the phone. So you can close a file and go on tomorrow, and if the connection breaks or Android ends the app, nothing is gone. It can also save by itself as soon as the connection is back.
 - "Save as…" puts it somewhere else on the server, and "Save a copy on this phone" does what it says.
 
-Files up to 1 MB can be edited. Of bigger ones, like logs, you can read the beginning or the end.
+Big files are no problem, a log of 2 GB opens as fast as a small config. The phone doesn't download it. It only gets the lines around the ones you're looking at, and when you scroll on, the next ones come and the others go. Drag the handle on the right to get to another place in the file quickly. Finding something and going to a line work in the whole file. And when you save, only your changes go to the server, which puts the new file together by itself. It needs room for that, about as much as the file has. If a log grows while you have it open, its new lines stay in it. Only replacing everything at once doesn't work from 1 MB on, `sed` in the terminal is better at that.
 
 ## Staying connected
 

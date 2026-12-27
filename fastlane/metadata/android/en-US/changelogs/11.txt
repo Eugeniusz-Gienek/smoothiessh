@@ -1,0 +1,6 @@
+Big files in the editor:
+- A log of 2 GB opens as fast as a small config, and you can edit it
+- Only the lines around you are loaded, and only your changes go back
+- Find and "Go to line" work in the whole file
+- A handle on the right gets you anywhere in the file
+- Logs that grow in the meantime keep their new lines

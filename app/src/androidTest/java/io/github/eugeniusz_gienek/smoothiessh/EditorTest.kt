@@ -488,7 +488,7 @@ class EditorTest : OnPhone() {
     @Test
     fun i_bigOnes() {
         val connection = connect(host { it.copy(name = "Kitchen") })
-        prepare(connection, "yes 'location /api { # the \"api\" is here' | head -c 990000 > big.conf; head -c 200000 /dev/zero | tr '\\0' x > wide.txt; seq 1 4000000 > huge.log; head -c 5000 /bin/ls > program")
+        prepare(connection, "yes 'location /api { # the \"api\" is here' | head -c 990000 > big.conf; head -c 200000 /dev/zero | tr '\\0' x > wide.txt; seq 1 400000 | iconv -t UTF-16 > wide.log; head -c 5000 /bin/ls > program")
         files(connection)
         for (name in listOf("big.conf", "wide.txt")) {
             val begin = SystemClock.uptimeMillis()
@@ -518,28 +518,19 @@ class EditorTest : OnPhone() {
             tap("Discard changes")
             see("program")
         }
-        open("huge.log")
+        // Two bytes for each letter: nobody can begin to read that somewhere in the middle
+        open("wide.log")
         see("Too big to edit")
         picture("108-too-big")
         tap("Show the end")
-        ready()
-        assertTrue(paper().text.endsWith("\n3999999\n4000000\n"))
-        // It can also be seen
-        pad().let { pad -> assertTrue("${pad.lineCount}", pad.text.length == paper().text.length && pad.lineCount > 10_000) }
-        assertNull(paper().text.toString().lines().first().toIntOrNull()?.takeIf { it < 1_000_000 })
-        seePart("Only the last")
-        see("No line numbers, the beginning isn't loaded")
-        picture("109-the-end")
-        write("nothing")
-        assertFalse(paper().changed)
-        tap("Show the beginning")
-        wait("the beginning") { paper().text.startsWith("1\n2\n3\n") }
+        wait("the end") { paper().state == Paper.State.Ready || paper().state == Paper.State.Strange }
         tapIcon("Back")
+        see("program")
         open("program")
         see("That's not a text")
         picture("110-no-text")
         device.findObjects(By.text("Back")).last().click()
-        see("huge.log")
+        see("wide.log")
     }
 
     @Test
@@ -731,5 +722,459 @@ class EditorTest : OnPhone() {
         } finally {
             run(connection, "sudo umount -l /home/tester/edit/small")
         }
+    }
+
+    // Files that stay on the server, with only a part of them here
+
+    private val long = " of a very long log"
+
+    /** It may take longer than usual */
+    private fun slowly(connection: Connection, command: String): String {
+        val said = StringBuilder()
+        now { connection.run(command) { said.appendLine(it) } }
+        return said.toString().trim()
+    }
+
+    /** The number that's written in the line at the top of the screen */
+    private fun top(pad: Pad): Int {
+        val layout = pad.layout
+        val line = layout.getLineForVertical(pad.scrollY)
+        return pad.text.substring(layout.getLineStart(line), layout.getLineEnd(line)).substringAfter("line ").substringBefore(' ').toInt()
+    }
+
+    private fun wide(): Paper = paper().also { assertNotNull(it.glass) }
+
+    /** Everything that's here belongs together, and the lines have the right numbers */
+    private fun check(paper: Paper) = main {
+        val lines = paper.text.toString().trimEnd('\n').lines()
+        val first = lines.first().substringAfter("line ").substringBefore(' ').toLong()
+        paper.above?.let { assertEquals(first, it + 1) }
+        for ((i, line) in lines.withIndex()) assertEquals("line ${first + i}$long", line)
+    }
+
+    @Test
+    fun n_theMagnifyingGlass() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 2000000 > huge.log; chmod 640 huge.log")
+        val size = run(connection, "stat -c %s edit/huge.log").toLong()
+        files(connection)
+        val begin = SystemClock.uptimeMillis()
+        tap("huge.log")
+        see("Open in the editor").click()
+        ready()
+        val pad = pad()
+        Log.i("SmoothieSSHTest", "$size bytes are there after ${SystemClock.uptimeMillis() - begin} ms")
+        val paper = wide()
+        assertTrue(paper.text.startsWith("line 1$long\n"))
+        Thread.sleep(1500)
+        see("Line 1, column 1")
+        picture("130-big-file")
+        // Slowly down, a bit with each frame. Whatever comes and goes, nothing may jump
+        val height = pad.lineHeight
+        var last = 1
+        var longest = 0L
+        var most = 0
+        for (i in 0 until 1500) {
+            main {
+                val now = top(pad)
+                assertEquals("after $i steps", last, now)
+                val from = SystemClock.uptimeMillis()
+                pad.scrollBy(0, 4 * height)
+                longest = maxOf(longest, SystemClock.uptimeMillis() - from)
+                last = top(pad)
+                assertTrue("$i: from $now to $last", last - now in 3..5)
+                most = maxOf(most, paper.text.length)
+            }
+            if (i % 200 == 0) check(paper)
+            // With a slower server it would have to wait at the edge
+            wait("more") { pad.layout.height - pad.scrollY > 3 * pad.height }
+        }
+        Log.i("SmoothieSSHTest", "At line $last, never more than $most letters, a step takes up to $longest ms")
+        assertTrue("$last", last > 5000)
+        assertTrue("$most", most < 400_000)
+        assertTrue("${paper.above}", paper.above!! > 1000)
+        check(paper)
+        // And back again
+        for (i in 0 until 300) {
+            main {
+                assertEquals(last, top(pad))
+                pad.scrollBy(0, -10 * height)
+                last = top(pad)
+            }
+            wait("more") { pad.scrollY > pad.height || paper.glass!!.atBegin }
+        }
+        check(paper)
+        // As people do it
+        repeat(12) {
+            swipe(pad, 0f, -900f)
+            Thread.sleep(700)
+        }
+        Thread.sleep(3000)
+        val far = top(pad)
+        Log.i("SmoothieSSHTest", "After some swipes at line $far")
+        assertTrue("$far after $last", far > last + 300)
+        check(paper)
+        picture("131-after-some-swipes")
+        // Nothing goes on if nobody does anything
+        var drawn = 0
+        val listener = android.view.ViewTreeObserver.OnDrawListener { drawn++ }
+        main { pad.viewTreeObserver.addOnDrawListener(listener) }
+        Thread.sleep(3000)
+        main { pad.viewTreeObserver.removeOnDrawListener(listener) }
+        assertTrue("Drawn $drawn times", drawn < 10)
+
+        // All the way
+        tapIcon("More")
+        tap("Show the end")
+        wait("the end") { !paper.busy && paper.text.endsWith("line 2000000$long\n") && paper.above != null }
+        check(paper)
+        Thread.sleep(1500)
+        assertEquals(1f, pad.part)
+        picture("132-the-end")
+        // Into the middle with the handle
+        val handle = icon("Place in the file")
+        val at = handle.visibleBounds
+        device.swipe(at.centerX(), at.centerY(), at.centerX(), at.centerY() / 2, 40)
+        wait("the middle") { !paper.busy && (paper.above ?: 0) in 500_000L..1_500_000L }
+        check(paper)
+        Thread.sleep(1000)
+        picture("133-the-middle")
+        val line = SystemClock.uptimeMillis()
+        tapIcon("More")
+        tap("Go to line")
+        enter("Line", "1234567")
+        tap("OK")
+        wait("the line") { paper.text.startsWith("line 1234567$long", maxOf(0, pad.selectionStart)) }
+        Log.i("SmoothieSSHTest", "Line 1234567 after ${SystemClock.uptimeMillis() - line} ms, with typing")
+        see("Line 1234567, column 1")
+        check(paper)
+
+        // Something here, and something at the very beginning
+        write("changed ")
+        assertTrue(paper.changed)
+        tapIcon("More")
+        tap("Show the beginning")
+        wait("the beginning") { paper.text.startsWith("line 1$long") }
+        put(0)
+        write("first\n")
+        wait("the copy") { place(paper).exists() }
+        assertTrue(java.io.File(place(paper), "text").length() < 100)
+        picture("134-changed")
+        tapIcon("Undo")
+        wait("the first one is gone") { paper.text.startsWith("line 1$long") }
+        assertTrue(paper.changed)
+        // That one was far away
+        tapIcon("Undo")
+        wait("the other one is gone") { !paper.changed && paper.text.contains("\nline 1234567$long") }
+        wait("its number") { paper.above != null }
+        check(paper)
+        picture("135-undone-far-away")
+        tapIcon("Redo")
+        wait("the first change") { paper.text.contains("\nchanged line 1234567$long") }
+        tapIcon("Redo")
+        wait("the other change") { paper.text.startsWith("first\nline 1$long") }
+
+        // Only what's new goes to the server
+        val saving = SystemClock.uptimeMillis()
+        save()
+        assertNull(paper.obstacle)
+        assertFalse(paper.changed)
+        Log.i("SmoothieSSHTest", "Saved after ${SystemClock.uptimeMillis() - saving} ms")
+        val lines = slowly(connection, "cd edit; sed -n '1,2p;1234568p;\$p' huge.log; wc -lc < huge.log | tr -s ' '; stat -c %a huge.log; ls -A | grep smoothiessh; sed '1d;1234568s/^changed //' huge.log | cmp - <(seq -f 'line %.0f$long' 1 2000000) && echo the same")
+        assertEquals("first\nline 1$long\nchanged line 1234567$long\nline 2000000$long\n 2000001 ${size + 14}\n640\nthe same", lines.replace("\n2000001", "\n 2000001"))
+        assertFalse(place(paper).exists())
+        // It goes on from there
+        tapIcon("More")
+        tap("Show the end")
+        wait("the end") { !paper.busy && paper.text.endsWith("line 2000000$long\n") && paper.above != null }
+        assertEquals(2000001L, paper.above!! + paper.text.count { it == '\n' })
+    }
+
+    @Test
+    fun o_findsItSomewhere() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 2000000 > huge.log")
+        files(connection)
+        open("huge.log")
+        ready()
+        val paper = wide()
+        val pad = pad()
+        fun selected() = pad.text.substring(pad.selection().first, pad.selection().second)
+        tapIcon("More")
+        tap("Find and replace")
+        Thread.sleep(500)
+        lookAgain()
+        val begin = SystemClock.uptimeMillis()
+        field(0, "LINE 1999000 of")
+        wait("it") { selected() == "line 1999000 of" }
+        Log.i("SmoothieSSHTest", "Found after ${SystemClock.uptimeMillis() - begin} ms, with 600 of waiting")
+        wait("the number") { paper.above != null }
+        check(paper)
+        picture("136-found-far-away")
+        field(1, "row 1999000 of")
+        device.findObjects(By.text("Replace")).minByOrNull { it.visibleBounds.top }!!.click()
+        wait("the new one") { paper.text.contains("\nrow 1999000 of") }
+        // There was only this one
+        see("0")
+        tap("All")
+        assertTrue(paper.text.contains("\nrow 1999000 of"))
+        // Back to the beginning, and from there back to the end
+        field(0, "line 77 of")
+        wait("the first one") { !paper.busy && selected() == "line 77 of" }
+        assertEquals(0L, paper.above)
+        field(0, "$long")
+        wait("the next one") { selected() == long }
+        tapIcon("Previous one")
+        tapIcon("Previous one")
+        wait("one before") { selected() == long }
+        tap("Capital letters matter")
+        field(0, "ROW 1999000")
+        see("0")
+        field(0, "row 1999000")
+        wait("what's new, too") { selected() == "row 1999000" }
+        tapIcon("Close")
+        save()
+        assertNull(paper.obstacle)
+        assertEquals("1\n2000000", slowly(connection, "grep -c '^row 1999000$long$' edit/huge.log; wc -l < edit/huge.log"))
+    }
+
+    @Test
+    fun p_bigOnesOfRoot() {
+        val connection = connect(host { it.copy(name = "Kitchen", user = "berta") })
+        val helper = connect(host { it.copy(id = "helper", name = "Helper") })
+        slowly(helper, "sudo mkdir -p /etc/kitchen; seq -f 'line %.0f$long' 1 200000 | sudo install -m 600 /dev/stdin /etc/kitchen/big.key")
+        files(connection, "/etc/kitchen")
+        open("big.key")
+        tap("Open it with sudo")
+        ready()
+        val paper = wide()
+        assertTrue(paper.root)
+        tapIcon("More")
+        tap("Show the end")
+        wait("the end") { !paper.busy && paper.text.endsWith("line 200000$long\n") && paper.above != null }
+        check(paper)
+        val pad = pad()
+        put(pad.text.length)
+        write("the end\n")
+        save()
+        assertNull(paper.obstacle?.said?.text(app), paper.obstacle)
+        assertEquals("root 600 200001", slowly(helper, "sudo stat -c '%U %a' /etc/kitchen/big.key; sudo cat /etc/kitchen/big.key | wc -l; sudo ls -A /etc/kitchen | grep smoothiessh").replace('\n', ' '))
+        // Without root, and without the right to make something next to it
+        slowly(helper, "seq -f 'line %.0f$long' 1 200000 | sudo tee /srv/closed/mine.log > /dev/null; sudo chown tester: /srv/closed/mine.log")
+        tapIcon("Back")
+        tapIcon("Back")
+        tapIcon("Back")
+        files(helper, "/srv/closed")
+        open("mine.log")
+        ready()
+        write("mine\n")
+        save()
+        assertNull(paper().obstacle?.said?.text(app), paper().obstacle)
+        assertEquals("mine\n200001 tester", slowly(helper, "head -n 1 /srv/closed/mine.log; echo \$(wc -l < /srv/closed/mine.log) \$(stat -c %U /srv/closed/mine.log); sudo rm /srv/closed/mine.log"))
+    }
+
+    @Test
+    fun q_logsGoOn() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 200000 > kitchen.log")
+        files(connection)
+        open("kitchen.log")
+        ready()
+        val paper = wide()
+        write("# mine\n")
+        run(connection, "cd edit; echo 'line 200001$long' >> kitchen.log")
+        save()
+        see("kitchen.log has grown since you opened it")
+        picture("137-has-grown")
+        tap("Save anyway")
+        wait("saving") { !paper.changed }
+        assertEquals("# mine\nline 200001$long", run(connection, "cd edit; head -n 1 kitchen.log; tail -n 1 kitchen.log"))
+        // It's always the newest end
+        run(connection, "cd edit; echo 'line 200002$long' >> kitchen.log")
+        tapIcon("More")
+        tap("Show the end")
+        wait("the end") { !paper.busy && paper.text.endsWith("line 200002$long\n") }
+        put(paper.text.length)
+        write("my own end\n")
+        // A new day begins
+        run(connection, "cd edit; mv kitchen.log kitchen.log.1; seq -f 'line %.0f$long' 1 100000 > kitchen.log")
+        save()
+        see("kitchen.log is another file now")
+        picture("138-another-file")
+        tap("Copy my changes")
+        wait("the changes") {
+            var text = ""
+            main { text = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty() }
+            text == "my own end\n"
+        }
+        tapIcon("More")
+        tap("Load it from the server again")
+        tap("Discard changes")
+        wait("the new one") { paper.state == Paper.State.Ready && !paper.changed && paper.text.startsWith("line 1$long") }
+        assertFalse(paper.replaced)
+        assertEquals("100000", run(connection, "wc -l < edit/kitchen.log"))
+    }
+
+    /** What's changed waits on the phone, and what isn't needed right now stays on the server */
+    @Test
+    fun r_bigOnesTomorrow() {
+        main { app.settings.reconnect = false }
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 200000 > huge.log")
+        files(connection)
+        open("huge.log")
+        ready()
+        val paper = wide()
+        main { paper.goToLine(149_999) }
+        wait("the line") { !paper.busy && paper.text.contains("\nline 150000$long") }
+        write("here ")
+        now { connection.run("sudo pkill -f 'sshd.*tester' &") }
+        wait("the loss") { connection.state.value is Connection.State.Lost }
+        // What's here can be changed without the server
+        write("and there ")
+        seePart("You can go on writing")
+        wait("the copy") { runCatching { Desk.text(place(paper)) }.getOrNull() == "here and there " }
+        save()
+        see("Save when it's back")
+        tap("Cancel")
+        // Somebody waits at the edge, without doing anything
+        val pad = pad()
+        main { pad.scrollTo(0, pad.layout.height - pad.height) }
+        main { connection.connect() }
+        wait("the connection") { connection.state.value is Connection.State.Connected }
+        wait("more lines") { pad.layout.height - pad.scrollY > 3 * pad.height }
+        // Android has ended the app in the meantime
+        val again = now { Desk(app).find(paper.id) }!!
+        assertTrue(again.changed)
+        main { again.wake() }
+        wait("the text") { again.state == Paper.State.Ready }
+        wait("the number") { again.above != null }
+        assertTrue(again.text.contains("\nhere and there line 150000$long\n"))
+        assertTrue(again.let { now { it.save() } || error("${it.obstacle?.why} ${it.obstacle?.said?.text(app)}") })
+        assertEquals("here and there line 150000$long", slowly(connection, "sed -n 150000p edit/huge.log"))
+        // This one still thinks that it's changed. It isn't the same file any more
+        main { app.desk.remove(paper) }
+
+        // The server is in the middle of it when the connection breaks: the old one isn't there any more, the new one not yet
+        slowly(connection, "mkdir -p slow; printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do sleep 1; done; exec /bin/cat \"\$@\"\n' > slow/cat; chmod +x slow/cat; sed -i '1i[ -d ~/slow ] \\&\\& PATH=~/slow:\$PATH' .bashrc; head -n 1 .bashrc")
+        try {
+            lateinit var third: Paper
+            main { third = app.desk.open("kitchen".let { connection.host.id }, "/home/tester/edit/huge.log", false) }
+            wait("the text") { third.state == Paper.State.Ready }
+            main { third.text.insert(0, "slowly\n") }
+            var done: Boolean? = null
+            val thread = Thread { done = now { third.save() } }.apply { start() }
+            wait("the moment", 30) { run(connection, "stat -c %s edit/huge.log") == "0" }
+            now { connection.run("sudo pkill -f 'sshd.*tester' &") }
+            thread.join(60_000)
+            assertEquals(false, done)
+            assertTrue(third.unsure)
+            main { connection.connect() }
+            wait("the connection") { connection.state.value is Connection.State.Connected }
+            run(connection, "rm -r slow")
+            // It waits until the server is done, and finds out that everything is fine
+            assertTrue(third.obstacle?.why.toString(), now { third.save() })
+            assertFalse(third.unsure || third.changed)
+            assertEquals("slowly\nline 1$long\n200001", slowly(connection, "head -n 2 edit/huge.log; wc -l < edit/huge.log; ls -A edit | grep smoothiessh"))
+        } finally {
+            if (!connection.works) {
+                main { connection.connect() }
+                wait("the connection") { connection.state.value is Connection.State.Connected }
+            }
+            slowly(connection, "rm -rf slow; sed -i '/slow/d' .bashrc")
+        }
+    }
+
+    /** Some servers have only SFTP. Then everything has to come through the phone */
+    @Test
+    fun s_bigOnesWithoutAShell() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 200000 > huge.log")
+        val files = now { connection.files(false) } as ServerFiles
+        ServerFiles::class.java.getDeclaredField("deaf").apply { isAccessible = true }.set(files, connection.client)
+        files(connection)
+        open("huge.log")
+        ready()
+        val paper = wide()
+        val pad = pad()
+        tapIcon("More")
+        tap("Find")
+        Thread.sleep(500)
+        lookAgain()
+        field(0, "line 190000 of")
+        wait("it") { pad.selection().let { (from, to) -> pad.text.substring(from, to) } == "line 190000 of" }
+        wait("its number") { paper.above != null }
+        check(paper)
+        tapIcon("Close")
+        write("another line")
+        save()
+        assertNull(paper.obstacle?.said?.text(app), paper.obstacle)
+        assertEquals("another line$long".replace(" of", ""), slowly(connection, "sed -n 190000p edit/huge.log").replace(" of", ""))
+        assertEquals("200000", slowly(connection, "wc -l < edit/huge.log"))
+        assertFalse(place(paper).exists())
+    }
+
+    /** With another name, on the phone, and in the phone's own terminal. And lines that never end */
+    @Test
+    fun t_bigOnesElsewhere() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection)
+        slowly(connection, "cd edit; seq -f 'line %.0f$long' 1 200000 > huge.log; head -c 3000000 /dev/zero | tr '\\0' x > endless.txt")
+        fun open(server: String, path: String): Paper {
+            lateinit var paper: Paper
+            main { paper = app.desk.open(server, path, false) }
+            wait("the text") { paper.state == Paper.State.Ready }
+            assertNotNull(paper.glass)
+            return paper
+        }
+        val paper = open(connection.host.id, "/home/tester/edit/huge.log")
+        main { paper.goTo(1f) }
+        wait("the end") { !paper.busy && paper.text.endsWith("line 200000$long\n") }
+        main { paper.text.append("the end\n") }
+        assertTrue(now { paper.save(Paper.Wish("/home/tester/edit/another.log", false)) })
+        assertEquals("another.log", paper.name)
+        assertEquals("the end\n200001\n200000", slowly(connection, "cd edit; tail -n 1 another.log; wc -l < another.log; wc -l < huge.log"))
+        assertEquals(run(connection, "umask 022; touch edit/usual; stat -c %a edit/usual"), run(connection, "stat -c %a edit/another.log"))
+        // Not over another one without asking
+        main { paper.text.append("and more\n") }
+        assertFalse(now { paper.save(Paper.Wish("/home/tester/edit/huge.log", false)) })
+        assertEquals(Paper.Why.EXISTS, paper.obstacle?.why)
+        val copy = java.io.File(app.cacheDir, "copy.log").apply { createNewFile() }
+        now { paper.copyTo(android.net.Uri.fromFile(copy)) }
+        assertTrue(copy.readText().endsWith("line 200000$long\nthe end\nand more\n"))
+        assertEquals(200_002, copy.readLines().size)
+
+        // A file of the phone itself
+        val own = java.io.File(app.phone.home, "copy.log")
+        app.phone.home.mkdirs()
+        copy.renameTo(own)
+        val near = open(Phone.ID, own.path)
+        main { near.goToLine(100_000) }
+        wait("the line") { !near.busy && near.text.contains("line 100001$long") }
+        wait("its number") { near.above != null }
+        check(near)
+        main { near.text.insert(0, "mine\n") }
+        assertTrue(now { near.save() })
+        assertEquals(200_003, own.readLines().size)
+        assertEquals("mine", own.readLines()[near.above!!.toInt()])
+        own.delete()
+
+        files(connection)
+        open("endless.txt")
+        wait("the text") { app.desk.papers.any { it.name == "endless.txt" && it.state == Paper.State.Ready } }
+        val endless = app.desk.papers.first { it.name == "endless.txt" }
+        Thread.sleep(4000)
+        assertTrue("${endless.text.length}", endless.text.length < 200_000)
+        picture("139-endless")
+        main { endless.goTo(0.5f) }
+        wait("the middle") { !endless.busy && endless.glass!!.from > 1_000_000 }
+        write("y")
+        assertTrue(now { endless.save() })
+        assertEquals("3000001 1", run(connection, "echo \$(stat -c %s edit/endless.txt) \$(tr -d x < edit/endless.txt | wc -c)"))
     }
 }

@@ -368,11 +368,17 @@
         <item quantity="many">Reemplazado %d veces</item>
         <item quantity="other">Reemplazado %d veces</item>
     </plurals>
+    <string name="replace_big">Este archivo es demasiado grande para sustituirlas todas a la vez. En la terminal puede hacerlo sed.</string>
     <string name="exactly">Distinguir mayúsculas</string>
     <string name="go_to_line">Ir a la línea</string>
     <string name="line_number">Línea, de 1 a %d</string>
+    <string name="line_any">Línea</string>
     <string name="place">Línea %1$d, columna %2$d</string>
+    <string name="place_counting">Contando líneas…</string>
     <string name="place_unknown">Sin números de línea, el principio no está cargado</string>
+    <string name="place_in_file">Lugar en el archivo</string>
+    <string name="selected_part">Solo está seleccionada la parte cargada. El archivo entero es demasiado grande para eso.</string>
+    <string name="letter_missing">%1$s no tiene «%2$s», así que no puede estar en este archivo</string>
     <string name="read_only">Solo lectura</string>
     <string name="save_as">Guardar como…</string>
     <string name="save_copy">Guardar una copia en este teléfono</string>
@@ -412,6 +418,12 @@
     <string name="way_changed">%s ha cambiado en el servidor</string>
     <string name="way_changed_more">Alguien o algo lo ha cambiado desde que lo abriste. Si lo sobrescribes, esos cambios se perderán.</string>
     <string name="overwrite">Sobrescribirlo</string>
+    <string name="way_grown">%s ha crecido desde que lo abriste</string>
+    <string name="way_grown_more">Las líneas nuevas se conservan. Pero si un programa sigue escribiendo en este archivo, pueden perderse algunas mientras se guarda.</string>
+    <string name="save_anyway">Guardar de todos modos</string>
+    <string name="way_replaced">%s es ahora otro archivo</string>
+    <string name="way_replaced_more">En el servidor hay un archivo nuevo con este nombre, como suele pasar con los registros. Tus cambios son del antiguo y no encajan en él. Pero puedes copiarlos.</string>
+    <string name="copy_changes">Copiar mis cambios</string>
     <string name="way_gone">%s ya no está en el servidor</string>
     <string name="way_gone_more">Alguien lo ha eliminado, movido o cambiado de nombre.</string>
     <string name="create_again">Crearlo de nuevo</string>
@@ -638,6 +650,7 @@
     <string name="problem_not_allowed">No tienes permiso para hacer eso en el servidor</string>
     <string name="problem_not_there">Eso ya no está ahí</string>
     <string name="problem_server_refused">El servidor lo ha rechazado sin decir por qué</string>
+    <string name="problem_halfway">El último paso salió mal, normalmente porque el disco está lleno. Haz algo de sitio y guarda otra vez. El archivo nuevo completo está en el servidor, en %s</string>
     <string name="problem_disk">El servidor no pudo guardarlo y no dice por qué. Normalmente su disco está lleno o es de solo lectura.</string>
     <string name="problem_exists">Ya hay algo llamado %s</string>
     <string name="problem_phone_file">No se puede abrir el archivo del teléfono</string>

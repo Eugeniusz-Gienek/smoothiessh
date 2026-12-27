@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -72,6 +73,9 @@ interface Files {
     /** Another content for a file that's there already. Everything else about it stays as it is */
     suspend fun rewrite(path: String, data: ByteArray, begin: suspend () -> Unit) = write(path, true, data.inputStream()) { }
 
+    /** Runs a script where the files are. Returns how it ended and what it said, or null if there's no shell */
+    suspend fun sh(script: String): Pair<Int, String>? = null
+
     interface Reader {
         val size: Long
 
@@ -110,6 +114,25 @@ class ServerFiles(private val connection: Connection) : Files {
             throw e
         } catch (e: Exception) {
             throw Problem(Said(R.string.problem_no_sftp), e)
+        }
+    }
+
+    /** The connection where it turned out that there's only SFTP */
+    private var deaf: Any? = null
+
+    override suspend fun sh(script: String): Pair<Int, String>? {
+        val client = connection.client ?: throw Problem(R.string.problem_lost)
+        if (deaf === client) return null
+        return try {
+            connection.sudo.run(client, script, root)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Without a connection, that says nothing about the server
+            if (connection.client !== client) throw e
+            Log.w(Connection.TAG, "No shell", e)
+            deaf = client
+            null
         }
     }
 
