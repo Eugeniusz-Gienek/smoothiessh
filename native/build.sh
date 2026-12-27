@@ -1,9 +1,10 @@
 #!/bin/bash
 # Everything in the app that isn't Kotlin: what starts programs in a terminal, and the programs for the terminal of the
-# phone itself (BusyBox, nano) and for Mosh.
+# phone itself (BusyBox, nano) and for Mosh. And the native part of the terminal, for as long as termlib.patch isn't in
+# the library itself.
 #
 # Needs the Android NDK (ANDROID_NDK_HOME, or the newest one in ANDROID_HOME), a compiler for this computer, tic, make,
-# curl, unzip, xz and bzip2. The results go to app/src/main/jniLibs and app/src/main/assets/terminal, the sources of
+# cmake, patch, curl, unzip, xz and bzip2. The results go to app/src/main/jniLibs and app/src/main/assets/terminal, the sources of
 # what isn't ours to native/build/sources.
 #
 # Android only runs programs that came with the app, from the folder with its libraries, and only takes files with names
@@ -24,6 +25,8 @@ nano=9.4
 # Version 6.5 of 2025-08-30
 ncurses=5f58399b2de47ed14bdfe3a0cb149293b27893d5
 mosh=android-2026.11.12
+# The same as in gradle/libs.versions.toml, app/build.gradle.kts looks after that
+termlib=0.5.1
 
 mkdir -p "$sources"
 fetch() { # name, sha256, addresses
@@ -41,6 +44,8 @@ fetch "nano-$nano.tar.xz" f3b688f50d7458cd6cfcea1200a8dad7405fe92da7036200eb7ecf
     "https://www.nano-editor.org/dist/v${nano%%.*}/nano-$nano.tar.xz" "https://ftp.gnu.org/gnu/nano/nano-$nano.tar.xz"
 fetch "ncurses-$ncurses.tar.gz" 28cd102efe6a2610e830cc79cf270da6ff0427b2022900a9a36d2761522f9576 \
     "https://github.com/ThomasDickey/ncurses-snapshots/archive/$ncurses.tar.gz"
+fetch "termlib-$termlib.tar.gz" 290ad83a7ed105c54a96348b00985f26f7010dfb6948ce39cefdea184e1dccfc \
+    "https://github.com/connectbot/termlib/archive/refs/tags/$termlib.tar.gz"
 [ -f "$sources/mosh4android-$mosh.tar.gz" ] ||
     curl -fsSL --retry 3 -o "$sources/mosh4android-$mosh.tar.gz" "https://github.com/connectbot/mosh4android/archive/refs/tags/$mosh.tar.gz"
 
@@ -61,6 +66,11 @@ quietly() { # the whole of it only if it goes wrong
     "$@" > "$work/log.txt" 2>&1 || { tail -n 80 "$work/log.txt"; echo "Failed: $*"; exit 1; }
 }
 
+# What the terminals are drawn from. With the patch, a program with the whole screen for itself (nano, say) doesn't leave
+# its lines in the shell when the phone is turned
+unpack "termlib-$termlib.tar.gz" "$work/termlib"
+patch -d "$work/termlib" -p1 < termlib.patch
+
 for one in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7a-linux-androideabi x86:i686-linux-android x86_64:x86_64-linux-android; do
     abi=${one%%:*}; target=${one##*:}; host=${target/armv7a/arm}
     export CC="$tools/$target$api-clang"
@@ -71,6 +81,13 @@ for one in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7a-linux-androideabi 
     echo "== $abi"
 
     "$CC" -shared -fPIC -O2 -Wall -Wextra -Werror -Wno-unused-parameter $pages -o "$out/$abi/libpty.so" pty.c
+
+    # As the library builds it
+    rm -rf "${build:?}/termlib"
+    quietly cmake -S "$work/termlib/lib/src/main/cpp" -B "$build/termlib" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DANDROID_ABI="$abi" \
+        -DANDROID_PLATFORM="android-$api" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake"
+    quietly cmake --build "$build/termlib" -j "$(nproc)"
+    "$STRIP" --strip-unneeded -o "$out/$abi/libjni_cb_term.so" "$build/termlib/libjni_cb_term.so"
 
     unpack "busybox-$busybox.tar.bz2" "$build/busybox"
     (
@@ -148,6 +165,6 @@ while read -r sum abi; do
     unzip -p "$work/mosh/$name" mosh-client > "$out/$abi/libmosh-client.so"
 done < "$here/mosh.sha256"
 
-cp "$here/build.sh" "$here/busybox.config" "$here/script.c" "$here/mosh.sha256" "$sources/"
+cp "$here/build.sh" "$here/busybox.config" "$here/script.c" "$here/mosh.sha256" "$here/termlib.patch" "$sources/"
 find "$out" -type f -name '*.so' | sort | xargs ls -l
 du -sh "$assets" "$sources"

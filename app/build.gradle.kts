@@ -60,7 +60,9 @@ android {
         jniLibs {
             // Some of them are programs. Android has to unpack them, or there would be no file to start
             useLegacyPackaging = true
-            keepDebugSymbols += setOf("**/libpty.so", "**/libbusybox.so", "**/libnano.so", "**/libmosh-client.so")
+            keepDebugSymbols += setOf("**/libpty.so", "**/libbusybox.so", "**/libnano.so", "**/libmosh-client.so", "**/libjni_cb_term.so")
+            // termlib brings one, too. The one with the fix is taken, native/termlib.patch
+            pickFirsts += "**/libjni_cb_term.so"
         }
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "META-INF/versions/9/OSGI-INF/**")
     }
@@ -75,6 +77,9 @@ android {
         includeInApk = false
     }
 }
+
+// The Kotlin half of the terminal and the native one have to be equally old
+check("termlib=${libs.versions.termlib.get()}" in rootProject.file("native/build.sh").readLines()) { "Another version of termlib than in native/build.sh" }
 
 dependencies {
     coreLibraryDesugaring(libs.desugar)

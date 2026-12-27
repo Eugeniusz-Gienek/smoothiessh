@@ -374,6 +374,15 @@ class HandsTest : OnPhone() {
         run(connection, "rm -f pen.txt")
     }
 
+    /** Everything in the terminal, also what's further up */
+    private fun all(): List<String> {
+        longPress(9)
+        tap("Select")
+        icon("Copy")
+        tap("All")
+        return copied()!!.lines().map { it.trimEnd() }
+    }
+
     /** The connection was gone. What was there before has to be there afterwards, and the new prompt below it */
     @Test
     fun d_stillThereToRead() {
@@ -381,13 +390,6 @@ class HandsTest : OnPhone() {
         val tab = connection.tab.value!!
         tap("Kitchen")
         see("Esc")
-        fun all(): List<String> {
-            longPress(9)
-            tap("Select")
-            icon("Copy")
-            tap("All")
-            return copied()!!.lines().map { it.trimEnd() }
-        }
         fun lost() {
             val before = connection.client
             now { connection.run("sudo kill -9 \$PPID") }
@@ -406,6 +408,48 @@ class HandsTest : OnPhone() {
             val then = all()
             assertEquals("$then", before.take(8), then.take(8))
             assertTrue("$then", then.size >= 10)
+        }
+    }
+
+    /** The phone is turned while a program has the whole screen for itself. The shell below it has to stay as it was */
+    @Test
+    fun d_turnedWithNano() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        val tab = connection.tab.value!!
+        tap("Kitchen")
+        see("Esc")
+        fun turn(wide: Boolean) {
+            if (wide) device.setOrientationLandscape() else device.setOrientationPortrait()
+            wait("the turn") { (tab.emulator.dimensions.columns > 70) == wide }
+            // The keyboard and nano need a moment, too
+            Thread.sleep(2000)
+        }
+        try {
+            // How it's held when nano is opened, and whether it's held like that again when it's closed
+            for ((wide, back) in listOf(false to true, false to false, true to true, true to false)) {
+                turn(wide)
+                type(tab, "clear; seq 101 160\r")
+                Thread.sleep(1000)
+                type(tab, "nano -i turned.txt\r")
+                Thread.sleep(1500)
+                type(tab, "some words")
+                turn(!wide)
+                type(tab, " and more")
+                if (back) turn(wide)
+                Thread.sleep(500)
+                picture("184-nano-turned-$wide-$back")
+                type(tab, "\u0018n")
+                Thread.sleep(1500)
+                type(tab, "echo done\r")
+                picture("184-turned-$wide-$back")
+                turn(false)
+                val then = all()
+                assertEquals("$then", (101..160).map { "$it" }, then.take(60))
+                assertTrue("$then", then[60].endsWith("nano -i turned.txt") && then[61].endsWith("echo done") && then[62] == "done")
+                assertTrue("$then", then.size <= 64)
+            }
+        } finally {
+            device.setOrientationPortrait()
         }
     }
 

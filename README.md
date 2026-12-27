@@ -190,7 +190,7 @@ With agent forwarding, about one in twelve logins from one server to the next wa
 
 ## Building
 
-First `native/build.sh`, once: it builds BusyBox, nano and the small part that starts them, and fetches Mosh from ConnectBot. It needs Linux and the Android NDK and takes a few minutes. Then `./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.
+First `native/build.sh`, once: it builds BusyBox, nano, the small part that starts them and the native part of the terminal, and fetches Mosh from ConnectBot. It needs Linux and the Android NDK and takes a few minutes. Then `./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.
 
 ## Bugs and ideas
 

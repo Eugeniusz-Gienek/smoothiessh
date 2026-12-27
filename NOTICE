@@ -2,7 +2,8 @@ SmoothieSSH
 Copyright 2026 Eugeniusz-Gienek
 
 SmoothieSSH contains ConnectBot SSH (https://github.com/connectbot/cbssh) and ConnectBot Terminal
-(https://github.com/connectbot/termlib), Copyright Kenny Root and others, under the Apache License 2.0.
+(https://github.com/connectbot/termlib), Copyright Kenny Root and others, under the Apache License 2.0. The terminal is
+changed by native/termlib.patch.
 
 Backups are encrypted with Tink (https://github.com/tink-crypto/tink-java), Copyright Google LLC, under the Apache License
 2.0. Their format is the one of age (https://c2sp.org/age).
@@ -11,7 +12,7 @@ The interface files in app/src/main/aidl come from JuiceSSH's plugin library
 (https://github.com/Sonelli/juicessh-pluginlibrary), by Sonelli, under the Apache License 2.0.
 
 ConnectBot Terminal contains libvterm (https://www.leonerd.org.uk/code/libvterm/), Copyright (c) 2008 Paul Evans
-<leonerd@leonerd.org.uk>, under the MIT licence.
+<leonerd@leonerd.org.uk>, under the MIT licence. native/termlib.patch changes that one, too.
 
 ConnectBot SSH contains and uses parts of Bouncy Castle, Kaitai Struct, SLF4J (all under the MIT licence), jBCrypt (ISC
 licence), KStateMachine (Boost Software License), Ktor, Tink and KyberKotlin (Apache License 2.0). Their copyright
