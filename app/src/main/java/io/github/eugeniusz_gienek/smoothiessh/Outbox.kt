@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.util.Log
@@ -22,6 +23,9 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +36,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.connectbot.sshlib.SftpException
 import org.connectbot.sshlib.SftpStatusCode
 import org.json.JSONObject
@@ -44,6 +49,12 @@ import org.json.JSONObject
 class Outbox(private val app: App) {
     private val folder = File(app.filesDir, "outbox")
     private val turn = Mutex()
+
+    /** Here it's noticed when another app closes a file. Not in the main thread: that one can be busy just then */
+    private val ear by lazy { Handler(HandlerThread("outbox").apply { start() }.looper) }
+
+    /** What's written later has to arrive later, even within the same moment */
+    private val clock = AtomicLong()
 
     private class Letter(val place: File) {
         private val about = JSONObject(File(place, ABOUT).readText())
@@ -61,12 +72,16 @@ class Outbox(private val app: App) {
             val content = File(place, CONTENT)
             // With "w" Android doesn't say if the old one should be gone, but everybody means it
             if ('r' in mode && 't' !in mode || 'a' in mode) {
-                runBlocking(Dispatchers.Default) { withTimeout(120_000) { app.visits.files(server) { files -> content.outputStream().use { files.read(path, it) { } } } } }
+                // What's still on its way is the newer one
+                val newer = find(server, path)?.let { runCatching { it.copyTo(content, true) }.isSuccess } == true
+                if (!newer) runBlocking(Dispatchers.Default) { withTimeout(120_000) { app.visits.files(server) { files -> content.outputStream().use { files.read(path, it) { } } } } }
             }
-            File(place, ABOUT).writeText(JSONObject().put("server", server).put("path", path).put("time", System.currentTimeMillis()).toString())
+            File(place, ABOUT).writeText(JSONObject().put("server", server).put("path", path).put("time", clock.updateAndGet { maxOf(it + 1, System.currentTimeMillis()) }).toString())
+            // Older phones only know the second of a change. So it's an old one, and every change is seen
+            content.setLastModified(1_000)
             val before = content.lastModified() to content.length()
             val how = ParcelFileDescriptor.parseMode(if (mode == "w") "wt" else mode)
-            return ParcelFileDescriptor.open(content, how, Handler(app.mainLooper)) { problem ->
+            return ParcelFileDescriptor.open(content, how, ear) { problem ->
                 val same = content.exists() && content.lastModified() to content.length() == before
                 if (problem != null && problem !is ParcelFileDescriptor.FileDescriptorDetachedException) {
                     // The other app has given up in the middle of it, so the old one is the better one
@@ -88,8 +103,26 @@ class Outbox(private val app: App) {
 
     private fun waiting(): List<Letter> = folder.listFiles().orEmpty().filter { !it.name.endsWith(OPEN) }.mapNotNull { runCatching { Letter(it) }.getOrNull() }.sortedBy { it.time }
 
-    /** The newest content of this file, if the server doesn't have it yet */
-    fun find(server: String, path: String): File? = waiting().lastOrNull { it.server == server && it.path == path }?.content
+    /**
+     * Whoever closes a file and opens it again wants to see what's in it now, and that's faster than the news about the
+     * closing. All of those that are there already are heard before the second one of these: Android looks for them each time.
+     */
+    private fun listen() {
+        val heard = CountDownLatch(1)
+        ear.post { ear.post(heard::countDown) }
+        heard.await(5, TimeUnit.SECONDS)
+    }
+
+    /** The newest content of this file, if the server doesn't have it yet. It can be gone the next moment, when it has arrived */
+    fun find(server: String, path: String): File? = listen().let { waiting() }.lastOrNull { it.server == server && it.path == path }?.content
+
+    /** What's on its way to this file or into this folder has to arrive before that one is called something else, or gone */
+    fun settle(server: String, path: String) {
+        fun left() = waiting().any { it.server == server && (it.path == path || it.path.startsWith("$path/")) }
+        listen()
+        if (left()) runBlocking(Dispatchers.Default) { withTimeoutOrNull(60_000) { deliver() } }
+        if (left()) throw FileNotFoundException(path)
+    }
 
     /**
      * What was still being written when the app ended was never complete. Everything else is sent now.

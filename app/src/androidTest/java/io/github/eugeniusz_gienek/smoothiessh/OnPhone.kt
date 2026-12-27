@@ -41,6 +41,8 @@ abstract class OnPhone {
             val all = ByteArrayOutputStream().also { runCatching { device.dumpWindowHierarchy(it) } }.toString()
             Log.i("SmoothieSSHTest", "On the screen: " + Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(all).joinToString(" | ") { it.groupValues[1] })
             picture("failed-${description.methodName}")
+            // The other app would be in front of all the tests after this one
+            if (device.hasObject(By.textStartsWith("Before:"))) device.pressBack()
         }
 
         override fun finished(description: Description) = close()
@@ -232,10 +234,8 @@ abstract class OnPhone {
         Thread.sleep(200)
     }
 
-    protected fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>, steps: Int = 40) {
-        device.swipe(from.first, from.second, to.first, to.second, steps)
-        device.waitForIdle()
-    }
+    protected fun drag(from: Pair<Int, Int>, to: Pair<Int, Int>, steps: Int = 40) =
+        fingers(listOf(0 to (0..steps).map { from.first + (to.first - from.first) * it / steps to from.second + (to.second - from.second) * it / steps }), true)
 
     /** What's selected, and the pen is put away after that */
     protected fun copied(): String? {
@@ -246,7 +246,10 @@ abstract class OnPhone {
     }
 
     /** Several fingers at once. Each of them is a list of places, one every 10 ms, and begins after so many ms */
-    protected fun fingers(vararg all: Pair<Int, List<Pair<Int, Int>>>) {
+    protected fun fingers(vararg all: Pair<Int, List<Pair<Int, Int>>>) = fingers(all.toList(), false)
+
+    /** @param complete with every place, and without waiting for the phone if that one is busy. A finger doesn't do that either */
+    private fun fingers(all: List<Pair<Int, List<Pair<Int, Int>>>>, complete: Boolean) {
         val begin = SystemClock.uptimeMillis()
         val end = all.maxOf { (after, places) -> after + places.size * 10 }
         val down = sortedSetOf<Int>()
@@ -264,7 +267,7 @@ abstract class OnPhone {
                 }
             }
             val event = android.view.MotionEvent.obtain(begin, begin + time, action, ids.size, names, places, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
-            instrumentation.uiAutomation.injectInputEvent(event, true)
+            instrumentation.uiAutomation.injectInputEvent(event, !complete)
             event.recycle()
         }
         for (time in 0..end step 10) {
@@ -282,7 +285,7 @@ abstract class OnPhone {
                 }
             }
             // A phone that's too slow for all of them shouldn't make it longer
-            if (down.isNotEmpty() && SystemClock.uptimeMillis() < begin + time + 20) send(android.view.MotionEvent.ACTION_MOVE, time)
+            if (down.isNotEmpty() && (complete || SystemClock.uptimeMillis() < begin + time + 20)) send(android.view.MotionEvent.ACTION_MOVE, time)
         }
         device.waitForIdle()
     }

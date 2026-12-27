@@ -99,8 +99,10 @@ class Pen(private val tab: Tab) {
         if (span == null) grip!!.clear() else mark(span)
     }
 
+    fun between(one: Spot, other: Spot) = if (one <= other) Span(one, other) else Span(other, one)
+
     fun draw(from: Spot, to: Spot) {
-        val now = if (from <= to) Span(from, to) else Span(to, from)
+        val now = between(from, to)
         if (now != span) mark(now)
     }
 
@@ -264,10 +266,12 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                     // Where it was, on average, and how it looked a moment ago
                     var sum = down.position
                     var count = 1
+                    // If it was so far away that it can't be a tap any more
+                    var left = false
                     val past = ArrayDeque<Pair<Long, Span?>>()
 
-                    fun note(time: Long) {
-                        if (past.lastOrNull()?.second != pen.span) past += time to pen.span
+                    fun note(time: Long, span: Span?) {
+                        if (past.lastOrNull()?.second != span) past += maxOf(time, past.lastOrNull()?.first ?: 0L) to span
                         if (past.size > 50) past.removeFirst()
                     }
 
@@ -276,7 +280,7 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                         if (doing == Doing.AIMING) pen.aim(place, near) else pen.draw(anchor, pen.spot(place + shift))
                         if (pen.span != old) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         finger = place + shift
-                        note(time)
+                        note(time, pen.span)
                     }
                     // At the edges of the screen, it goes on. A finger is never really still, so that can't wait for a moment without news
                     var moved = 0L
@@ -304,7 +308,8 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                                 Doing.DRAWING -> withTimeoutOrNull(50) { awaitPointerEvent() }
                                 else -> awaitPointerEvent()
                             }
-                            val time = SystemClock.uptimeMillis()
+                            // When the finger was there. A busy phone notices it later, and that doesn't mean the finger has waited
+                            val time = event?.changes?.maxOf { it.uptimeMillis } ?: SystemClock.uptimeMillis()
                             if (event == null) {
                                 if (doing == Doing.NOTHING) {
                                     // Whoever draws slowly has already moved a bit
@@ -318,7 +323,7 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                             event.changes.forEach { it.consume() }
                             val there = event.changes.filter { it.pressed }
                             // Another finger, and not the same one with a second place where it touches the glass
-                            if (doing == Doing.NOTHING && there.any { (it.position - place).getDistance() > another }) doing = Doing.SCROLLING
+                            if (doing == Doing.NOTHING && there.any { it.id != down.id && (it.position - place).getDistance() > another }) doing = Doing.SCROLLING
                             if (doing == Doing.SCROLLING) {
                                 if (there.isEmpty()) break
                                 // Two fingers move the paper below the pen
@@ -331,7 +336,7 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                             val one = event.changes.firstOrNull { it.id == down.id }
                             if (one == null || !one.pressed) {
                                 // If the phone is busy, it can seem that somebody has waited, and it was only a tap
-                                if (doing == Doing.AIMING && one != null && one.uptimeMillis - down.uptimeMillis < HOLD && (one.position - down.position).getDistance() < slop) {
+                                if (doing != Doing.NOTHING && !left && one != null && one.uptimeMillis - down.uptimeMillis < HOLD && (one.position - down.position).getDistance() < slop) {
                                     pen.put(before)
                                     doing = Doing.NOTHING
                                 }
@@ -350,7 +355,19 @@ fun PenLayer(pen: Pen, modifier: Modifier = Modifier) {
                             place = one.position
                             sum += place
                             count++
-                            if (doing == Doing.NOTHING && (place - down.position).getDistance() > slop) doing = Doing.DRAWING
+                            // Where it was since the last news. If the phone was busy, that's a long way
+                            val way = one.historical.map { it.uptimeMillis to it.position }
+                            fun off(at: Offset) = (at - down.position).getDistance()
+                            if (off(place) > slop || way.any { off(it.second) > slop }) left = true
+                            val early = (way + (time to place)).lastOrNull { it.first - down.uptimeMillis < HOLD }
+                            if (doing == Doing.AIMING && early != null && off(early.second) > still) {
+                                // It only seemed to wait there
+                                pen.put(before)
+                                past.clear()
+                                doing = Doing.DRAWING
+                            }
+                            if (doing == Doing.NOTHING && left) doing = Doing.DRAWING
+                            if (doing == Doing.DRAWING) for ((then, at) in way) note(then, pen.between(anchor, pen.spot(at + shift)))
                             if (doing != Doing.NOTHING) follow(time)
                             if (doing == Doing.DRAWING) edge(time)
                         }

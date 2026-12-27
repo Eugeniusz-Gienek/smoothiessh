@@ -2,6 +2,8 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.util.Log
@@ -377,6 +379,22 @@ class MoreTest : OnPhone() {
         wait("the new one", 30) { text(other, "/home/tester/shelf/new.txt") == "new\n" }
         resolver.openOutputStream(new, "wa")!!.use { it.write("and more\n".toByteArray()) }
         wait("more of it", 30) { text(other, "/home/tester/shelf/new.txt") == "new\nand more\n" }
+        // Written, read and written again at once, by somebody who's faster than the news about it. And the phone is busy, too
+        fun read() = resolver.openInputStream(new)!!.use { String(it.readBytes()) }
+        Handler(Looper.getMainLooper()).post { Thread.sleep(1500) }
+        for (i in 1..20) {
+            resolver.openOutputStream(new, "wt")!!.use { it.write("$i\n".toByteArray()) }
+            assertEquals("$i\n", read())
+            resolver.openOutputStream(new, "wa")!!.use { it.write("and $i\n".toByteArray()) }
+            assertEquals("$i\nand $i\n", read())
+        }
+        // One letter instead of another one. It's as long as before
+        resolver.openFileDescriptor(new, "rw")!!.use { java.io.FileOutputStream(it.fileDescriptor).write("3".toByteArray()) }
+        assertEquals("30\nand 20\n", read())
+        wait("all of them on their way", 60) { File(app.filesDir, "outbox").list().isNullOrEmpty() }
+        assertEquals("30\nand 20\n", text(other, "/home/tester/shelf/new.txt"))
+        // Many apps save like that: into another file first, and then that one gets the right name
+        resolver.openOutputStream(new, "wt")!!.use { it.write("new\nand more\n".toByteArray()) }
         val renamed = DocumentsContract.renameDocument(resolver, new, "renamed.txt")!!
         val inside = DocumentsContract.createDocument(resolver, folder, DocumentsContract.Document.MIME_TYPE_DIR, "inside")!!
         val moved = DocumentsContract.moveDocument(resolver, renamed, folder, inside)!!

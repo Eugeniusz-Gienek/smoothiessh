@@ -199,6 +199,7 @@ class Shelf : DocumentsProvider() {
         val (id, path) = split(documentId)
         val from = real(id, path)
         val to = Paths.join(Paths.parent(from)!!, displayName.replace('/', '_'))
+        app.outbox.settle(id, from)
         get(id) { it.rename(from, to) }
         changed(id, Paths.parent(from)!!)
         return document(id, to)
@@ -211,6 +212,7 @@ class Shelf : DocumentsProvider() {
         // Android copies it then
         if (id != otherId) throw UnsupportedOperationException("Only on the same server")
         val from = real(id, path)
+        app.outbox.settle(id, from)
         val to = get(id) { files ->
             val folder = if (id == Phone.ID) real(id, target) else target.ifEmpty { files.home() }
             Paths.join(folder, Paths.name(from)).also { files.rename(from, it) }
@@ -224,6 +226,7 @@ class Shelf : DocumentsProvider() {
         open()
         val (id, path) = split(documentId)
         val file = real(id, path)
+        app.outbox.settle(id, file)
         get(id) { files -> files.look(file)?.let { files.delete(it) } }
         revokeDocumentPermission(documentId)
         changed(id, Paths.parent(file)!!)
@@ -249,7 +252,11 @@ class Shelf : DocumentsProvider() {
     /** The parts of it are fetched when somebody wants to read them */
     private fun read(app: App, id: String, path: String): ParcelFileDescriptor {
         // Somebody has just written it, and it's still on its way
-        app.outbox.find(id, path)?.let { return ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+        try {
+            app.outbox.find(id, path)?.let { return ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+        } catch (_: FileNotFoundException) {
+            // It has arrived in the meantime
+        }
         val reader = get(id) { it.reader(path) }
         val thread = HandlerThread("reads a file").apply { start() }
         val callback = object : ProxyFileDescriptorCallback() {

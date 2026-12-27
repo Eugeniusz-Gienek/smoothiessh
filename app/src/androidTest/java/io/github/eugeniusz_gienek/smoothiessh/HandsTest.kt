@@ -1,6 +1,8 @@
 package io.github.eugeniusz_gienek.smoothiessh
 
 import android.content.res.Configuration
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -137,7 +139,7 @@ class HandsTest : OnPhone() {
 
     /** Nobody is as fast as a test, and what's faster than anybody could be is taken for the same finger */
     private fun press(key: String) {
-        if (key in "←↓↑→") tapIcon(key) else tap(key)
+        if (key in "←↓↑→" || key.length > 20) tapIcon(key) else tap(key)
         Thread.sleep(100)
     }
 
@@ -274,17 +276,27 @@ class HandsTest : OnPhone() {
         drag(letter(1, 6), letter(2, 6))
         picture("182-drawn")
         assertEquals("line\nsee /et", copied())
+        // The phone has something else to do, at the beginning or just before the end. The finger hasn't waited for that
+        for (busy in listOf(0L, 100L, 340L)) {
+            begin()
+            // Only just into the last letter
+            val (from, to) = letter(4, 0) to letter(4, 24).let { (x, y) -> x - 6 to y }
+            Handler(Looper.getMainLooper()).postDelayed({ Thread.sleep(500) }, busy)
+            drag(from, to)
+            Thread.sleep(700)
+            assertEquals("busy after $busy ms", "https://example.com/a?b=c", copied())
+        }
         // One end is moved, letter by letter. It doesn't go over the other one
         begin()
         drag(letter(1, 6), letter(1, 9))
-        tapIcon("Beginning one letter to the left")
-        tapIcon("Beginning one letter to the left")
-        tapIcon("End one letter to the left")
+        press("Beginning one letter to the left")
+        press("Beginning one letter to the left")
+        press("End one letter to the left")
         assertEquals("t lin", copied())
         begin()
         drag(letter(1, 1), letter(1, 3))
-        repeat(5) { tapIcon("End one letter to the left") }
-        repeat(2) { tapIcon("End one letter to the right") }
+        repeat(5) { press("End one letter to the left") }
+        repeat(2) { press("End one letter to the right") }
         assertEquals("irs", copied())
         // The handle at the end, with a finger
         begin()
