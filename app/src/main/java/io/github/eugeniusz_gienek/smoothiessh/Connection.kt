@@ -54,6 +54,17 @@ class Connections(private val app: App) {
     private val state = MutableStateFlow<List<Connection>>(emptyList())
     val list: StateFlow<List<Connection>> = state
 
+    /** Counts whenever somebody looks at one of them */
+    val looks = MutableStateFlow(0)
+
+    fun look(connection: Connection) {
+        connection.look = looks.value + 1
+        looks.value = connection.look
+    }
+
+    /** The one somebody has looked at last comes first */
+    val recent get() = state.value.sortedByDescending { it.look }
+
     fun find(id: String?) = state.value.find { it.host.id == id }
 
     /** The connection to this server: the one there is, or a new one */
@@ -135,6 +146,12 @@ class Connection(val app: App, host: Host, val quiet: Boolean = false) {
     val question = MutableStateFlow<Question?>(null)
     val tabs = MutableStateFlow<List<Tab>>(emptyList())
     val tab = MutableStateFlow<Tab?>(null)
+
+    /** The higher, the later somebody has looked at it */
+    var look = 0
+
+    /** The terminal whose bell has rung while nobody was looking */
+    var rang: Tab? = null
 
     /** If there's somebody who could answer a question */
     val watched = MutableStateFlow(false)

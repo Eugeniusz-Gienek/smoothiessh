@@ -3,8 +3,6 @@ package io.github.eugeniusz_gienek.smoothiessh
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -25,7 +23,12 @@ class Ringer(private val app: App) {
         val now = SystemClock.uptimeMillis()
         if (how == Bell.OFF || now - last < PAUSE) return
         last = now
-        if (how == Bell.VIBRATE) vibrate() else if (app.shown !== tab) show(connection)
+        if (how == Bell.VIBRATE) {
+            vibrate()
+        } else if (app.shown !== tab) {
+            connection.rang = tab
+            show(connection)
+        }
     }
 
     private fun vibrate() {
@@ -43,17 +46,13 @@ class Ringer(private val app: App) {
         val id = connection.host.id
         val manager = NotificationManagerCompat.from(app)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, app.getString(R.string.bell), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(
-            app, id.hashCode(), Intent(app, MainActivity::class.java).putExtra(MainActivity.SERVER, id),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         manager.notify(
             id, ID,
             NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(connection.host.title)
                 .setContentText(app.getString(R.string.bell_rings))
-                .setContentIntent(open)
+                .setContentIntent(MainActivity.way(app, id, bell = true))
                 .setAutoCancel(true)
                 .build(),
         )

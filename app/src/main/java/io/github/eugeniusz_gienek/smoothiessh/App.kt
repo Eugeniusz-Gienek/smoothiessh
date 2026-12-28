@@ -110,6 +110,6 @@ class App : Application() {
  * @property connect if it should be connected if it isn't yet
  * @property snippet the id of what should be run there
  */
-data class Wanted(val server: String, val connect: Boolean = false, val snippet: String? = null)
+data class Wanted(val server: String, val connect: Boolean = false, val snippet: String? = null, val bell: Boolean = false)
 
 val Context.app get() = applicationContext as App

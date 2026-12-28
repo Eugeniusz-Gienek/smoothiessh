@@ -2,6 +2,8 @@ package io.github.eugeniusz_gienek.smoothiessh
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import io.github.eugeniusz_gienek.smoothiessh.ui.Behind
 import io.github.eugeniusz_gienek.smoothiessh.ui.Main
+import io.github.eugeniusz_gienek.smoothiessh.ui.Page
 import io.github.eugeniusz_gienek.smoothiessh.ui.SmoothieTheme
 
 class MainActivity : OwnActivity() {
@@ -32,7 +35,7 @@ class MainActivity : OwnActivity() {
 
     /** Files from another app */
     private fun take(intent: Intent) {
-        intent.getStringExtra(SERVER)?.let { app.wanted.value = Wanted(it) }
+        intent.getStringExtra(SERVER)?.let { app.wanted.value = Wanted(it, bell = intent.getBooleanExtra(BELL, false)) }
         val files = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
@@ -63,8 +66,15 @@ class MainActivity : OwnActivity() {
     }
 
     companion object {
-        /** The id of a server. Its terminals are opened, if it's connected */
-        const val SERVER = "server"
+        /** The id of a server that's connected, or [Page.GUESTS] */
+        private const val SERVER = "server"
+        private const val BELL = "bell"
+
+        /** The way back from a notification to the connection it's about, or to the terminal there whose bell has rung */
+        fun way(context: Context, server: String, bell: Boolean = false): PendingIntent = PendingIntent.getActivity(
+            context, "$server $bell".hashCode(), Intent(context, MainActivity::class.java).putExtra(SERVER, server).putExtra(BELL, bell),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         /** Only then the volume keys have another meaning */
         var terminalVisible = false

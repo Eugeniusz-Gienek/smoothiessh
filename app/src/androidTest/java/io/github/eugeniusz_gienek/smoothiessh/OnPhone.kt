@@ -43,6 +43,7 @@ abstract class OnPhone {
             picture("failed-${description.methodName}")
             // The other app would be in front of all the tests after this one
             if (device.hasObject(By.textStartsWith("Before:"))) device.pressBack()
+            device.executeShellCommand("cmd statusbar collapse")
         }
 
         override fun finished(description: Description) = close()

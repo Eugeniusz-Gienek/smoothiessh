@@ -29,6 +29,7 @@ import org.junit.runners.MethodSorters
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.regex.Pattern
 import kotlin.random.Random
 
 /** With a real server: .github/servers.sh starts it on the computer the emulated phone runs on */
@@ -623,6 +624,84 @@ class ServerTest : OnPhone() {
         tap("Something rang the bell")
         assertTrue(device.wait(Until.hasObject(By.desc("Paste")), 10_000))
         wait("the terminal") { app.shown === tab }
+    }
+
+    /** A tap on something in the notifications. What's folded in is unfolded for that */
+    private fun tapAbove(text: String, picture: String) {
+        val above = By.pkg("com.android.systemui").text("Connected")
+        // Android 8 has buttons in capitals
+        val there = By.pkg("com.android.systemui").text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
+        device.openNotification()
+        // They may still have been on their way up
+        if (!device.wait(Until.hasObject(above), 5_000)) device.openNotification()
+        if (!device.wait(Until.hasObject(there), 5_000)) {
+            val ours = see(above, "Connected", 20).visibleBounds
+            device.findObjects(By.pkg("com.android.systemui").desc("Expand")).minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - ours.centerY()) }?.click()
+                ?: device.swipe(ours.centerX(), ours.centerY(), ours.centerX(), ours.centerY() + 500, 40)
+        }
+        val found = see(there, text, 12)
+        picture(picture)
+        steady { (device.findObject(there) ?: found).click() }
+        device.wait(Until.gone(above), 5_000)
+        Thread.sleep(700)
+    }
+
+    /** From the notification back to the connection it's about, and not only into the app */
+    @Test
+    fun o_wayBack() {
+        val kitchen = connect(host { it.copy(name = "Kitchen") })
+        // The list of the servers is on the screen
+        tapAbove("Connected", "190-one")
+        wait("its terminal") { app.shown != null && app.shown === kitchen.tab.value }
+
+        // Somebody was in its files, so that's where it goes on
+        tapIcon("Files")
+        wait("the files") { kitchen.browser.visible && app.shown == null }
+        device.pressHome()
+        wait("the home screen") { !kitchen.watched.value }
+        tapAbove("Connected", "190-files")
+        wait("its files") { kitchen.watched.value }
+        Thread.sleep(1000)
+        assertTrue(kitchen.browser.visible)
+
+        // Android has thrown the window away in the meantime
+        main { kitchen.browser.visible = false }
+        wait("the terminal") { app.shown != null }
+        activity.onActivity { it.finish() }
+        wait("nothing any more") { app.shown == null }
+        Thread.sleep(1000)
+        tapAbove("Connected", "190-window")
+        wait("its terminal in a new window") { app.shown != null && app.shown === kitchen.tab.value }
+
+        // The other one has a button. After that, it's the one that comes first
+        val cellar = connect(host { it.copy(id = "cellar", name = "Cellar") })
+        tapAbove("Cellar", "190-two")
+        wait("the other terminal") { app.shown != null && app.shown === cellar.tab.value }
+        device.pressHome()
+        wait("the home screen") { app.shown == null }
+        tapAbove("Connected", "190-last")
+        wait("the other terminal again") { app.shown != null && app.shown === cellar.tab.value }
+        tapAbove("Kitchen", "190-first")
+        wait("the first one") { app.shown != null && app.shown === kitchen.tab.value }
+
+        // A bell in a terminal behind the one that's shown, and that one is behind the files
+        val first = kitchen.tab.value!!
+        main {
+            app.settings.bell = Bell.NOTIFY
+            kitchen.open()
+        }
+        wait("another terminal") { kitchen.tab.value !== first && app.shown === kitchen.tab.value }
+        Thread.sleep(1500)
+        main { kitchen.browser.visible = true }
+        type(first, "printf '\\a'\r")
+        tapAbove("Something rang the bell", "190-bell")
+        wait("where it rang") { app.shown === first }
+        picture("190-rang")
+
+        // It's gone together with the last connection
+        main { app.connections.list.value.forEach(app.connections::close) }
+        val told = app.getSystemService(android.app.NotificationManager::class.java)
+        wait("no notification") { told.activeNotifications.none { it.id == 1 } }
     }
 
     @Test

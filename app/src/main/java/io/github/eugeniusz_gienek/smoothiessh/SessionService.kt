@@ -13,6 +13,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.eugeniusz_gienek.smoothiessh.ui.Page
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -32,14 +33,15 @@ class SessionService : Service() {
         val connections = app.connections
         val door = app.door
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, ID, notification(connections.list.value, door.guests.value), type)
+        ServiceCompat.startForeground(this, ID, notification(connections.recent, door.guests.value), type)
         if (intent?.action == END) {
             connections.list.value.forEach(connections::close)
             door.guests.value.forEach(door::leave)
         }
         if (watching == null) {
             watching = app.scope.launch {
-                combine(connections.list.flatMapLatest(::states), door.guests, connections.list) { _, guests, own -> own to guests }.collect { (own, guests) ->
+                combine(connections.list.flatMapLatest(::states), door.guests, connections.list, connections.looks) { _, guests, _, _ -> guests }.collect { guests ->
+                    val own = connections.recent
                     if (own.isEmpty() && guests.isEmpty()) {
                         ServiceCompat.stopForeground(this@SessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -60,21 +62,22 @@ class SessionService : Service() {
         super.onDestroy()
     }
 
+    /** A tap on it goes to the first one, and the next ones have a button. Android has room for three */
     private fun notification(own: List<Connection>, guests: List<Door.Guest>): Notification {
         val all = own.map { it.host.title } + guests.map { app.getString(R.string.notification_guest, it.connection.host.title, it.who) }
         val returning = own.isNotEmpty() && own.all { it.state.value is Connection.State.Returning && !it.apart.value }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, app.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val end = PendingIntent.getService(this, 1, Intent(this, SessionService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(app.getString(if (returning) R.string.returning else R.string.notification_title))
             .setContentText(all.joinToString())
-            .setContentIntent(open)
+            .setContentIntent(MainActivity.way(this, own.firstOrNull()?.host?.id ?: Page.GUESTS))
             .setOngoing(true)
             .setShowWhen(false)
+            .apply { for (one in own.drop(1).take(2)) addAction(0, one.host.title, MainActivity.way(app, one.host.id)) }
             .addAction(0, app.resources.getQuantityString(R.plurals.disconnect_all, all.size), end)
             .build()
     }

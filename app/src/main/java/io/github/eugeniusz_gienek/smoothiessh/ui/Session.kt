@@ -121,6 +121,7 @@ fun SessionPage(app: App, go: Navigation, connection: Connection) {
     // From here on, it may ask something again
     LifecycleResumeEffect(connection) {
         connection.watched.value = true
+        app.connections.look(connection)
         onPauseOrDispose { connection.watched.value = false }
     }
     LaunchedEffect(incoming, state) {
