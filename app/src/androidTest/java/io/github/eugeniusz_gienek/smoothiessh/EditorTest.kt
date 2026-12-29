@@ -129,7 +129,7 @@ class EditorTest : OnPhone() {
         // A tap opens the keyboard, and the keys are above it
         val pad = pad()
         device.click(pad.width / 2, 700)
-        device.wait(Until.hasObject(By.desc("Paste")), 10_000)
+        device.wait(Until.hasObject(By.desc("Paste")), 20_000)
         assertNotNull(device.findObject(By.desc("Paste")))
         picture("92-editor-keyboard")
         put(nginx.indexOf("80;") + 3)
@@ -186,6 +186,27 @@ class EditorTest : OnPhone() {
         see("link.conf")
         assertEquals(0, app.desk.papers.size)
         assertTrue(text(connection, "/home/tester/edit/nginx.conf").startsWith("# The"))
+    }
+
+    /** The keyboard has just been thrown out of the memory. Android loses it then every now and then, but one tap has to be enough */
+    @Test
+    fun b_aKeyboardThatWasGone() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        prepare(connection, "echo text > note.txt")
+        files(connection)
+        repeat(8) { round ->
+            device.executeShellCommand("am force-stop com.google.android.inputmethod.latin")
+            device.executeShellCommand("am force-stop com.android.inputmethod.latin")
+            Thread.sleep(500)
+            open("note.txt")
+            ready()
+            device.click(pad().width / 2, 700)
+            assertTrue("$round", device.wait(Until.hasObject(By.desc("Paste")), 20_000) == true)
+            device.pressBack()
+            Thread.sleep(1000)
+            if (device.hasObject(By.desc("Save"))) tapIcon("Back")
+            see("note.txt")
+        }
     }
 
     @Test
@@ -924,7 +945,8 @@ class EditorTest : OnPhone() {
         // Back to the beginning, and from there back to the end
         field(0, "line 77 of")
         wait("the first one") { !paper.busy && selected() == "line 77 of" }
-        assertEquals(0L, paper.above)
+        // The lines are counted after that
+        wait("its number") { paper.above == 0L }
         field(0, "$long")
         wait("the next one") { selected() == long }
         tapIcon("Previous one")

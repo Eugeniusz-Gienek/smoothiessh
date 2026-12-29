@@ -33,6 +33,8 @@ import android.widget.OverScroller
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import io.github.eugeniusz_gienek.smoothiessh.Paper
 import io.github.eugeniusz_gienek.smoothiessh.R
 import io.github.eugeniusz_gienek.smoothiessh.Rows
@@ -617,6 +619,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
 
     override fun leave() {
         val at = selectionEnd.coerceIn(0, length())
+        removeCallbacks(ask)
         context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
         clearFocus()
         text?.let { Selection.setSelection(it, at) }
@@ -702,6 +705,28 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         cancel.recycle()
     }
 
+    private var looked = 0
+
+    /**
+     * Android's text field asks for the keyboard once, and that can get lost if the keyboard has just been thrown out of the
+     * memory. Sometimes it isn't started again until somebody begins to type anew, and sometimes Android thinks it's there
+     * already, and has to be told to put it away before that. Once it was there, that's it: somebody may have closed it
+     */
+    private val ask = object : Runnable {
+        override fun run() {
+            val there = ViewCompat.getRootWindowInsets(this@Pad)?.isVisible(WindowInsetsCompat.Type.ime()) != false
+            if (there || locked || !isFocused || !hasWindowFocus() || ++looked > 3 * AWAY + 1) return
+            val keyboard = context.getSystemService(InputMethodManager::class.java)
+            if (looked % AWAY == 0) {
+                keyboard.hideSoftInputFromWindow(windowToken, 0)
+            } else if (looked % 4 == 0 || looked % AWAY == 1 && looked > AWAY) {
+                keyboard.restartInput(this@Pad)
+                keyboard.showSoftInput(this@Pad, 0)
+            }
+            postDelayed(this, 250)
+        }
+    }
+
     // A tap is still one, as Android's text field gets it
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -739,6 +764,12 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
                 if (stopped) {
                     take(event)
                     return true
+                }
+                // Whoever holds it longer wants to select something
+                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()) {
+                    looked = 0
+                    removeCallbacks(ask)
+                    postDelayed(ask, 250)
                 }
             }
             return super.onTouchEvent(event)
@@ -798,6 +829,7 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
         if (paper.screen === this) paper.screen = null
         removeCallbacks(paintNow)
         removeCallbacks(again)
+        removeCallbacks(ask)
         // The next one brings its own
         val text = paper.text
         text.getSpans(0, text.length, Tint::class.java).forEach(text::removeSpan)
@@ -805,6 +837,9 @@ class Pad(context: Context, private val paper: Paper) : EditText(context, null, 
     }
 
     private companion object {
+        /** Quarters of a second until the keyboard is told to go away before it's asked again */
+        const val AWAY = 16
+
         /** One line can be endless */
         const val MOST = 3_000
 

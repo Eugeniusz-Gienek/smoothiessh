@@ -1,2 +1,3 @@
 - A tap on the notification goes back to the connection, right to where you were. If there are several, it's the last one, and the others have a button there
 - If a bell has rung, a tap on its notification shows the terminal it came from
+- Editor: one tap is always enough for the keyboard, also if Android has just thrown it out of the memory
