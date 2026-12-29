@@ -1,6 +1,6 @@
 # F-Droid repository on GitHub Pages: https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo
 #
-# Rebuilt after every tagged build that published a release, and with "Run workflow". It holds the
+# Rebuilt after every tagged build, and with "Run workflow". It holds the
 # APKs of the three newest releases, exactly as they are attached to the releases, with texts,
 # screenshots and changelogs from the fastlane folder. See fdroid/build-repo.sh.
 #
@@ -25,10 +25,11 @@ concurrency:
 jobs:
   repo:
     name: Build and publish the repository
-    # After Build: only for a successful run on a pushed v* tag (that run published the release)
+    # After Build, for a pushed v* tag. The release doesn't wait for the tests on the phones, so neither does this: if one of
+    # them fails, the version is still here, too, like on GitHub. Only what's really attached to a release gets in
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') &&
        github.event.workflow_run.event == 'push' &&
        startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-latest
