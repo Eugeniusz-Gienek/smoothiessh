@@ -82,6 +82,7 @@ class Desk(private val app: App) {
 
     companion object {
         /** What's needed to go on with it later */
+        @Synchronized
         fun write(place: File, about: JSONObject, text: ByteArray) {
             place.mkdirs()
             // One after the other, and each of them completely or not at all
@@ -98,10 +99,13 @@ class Desk(private val app: App) {
             }
         }
 
+        // With AtomicFile, whoever reads while somebody writes throws the new one away. So they wait for each other
+        @Synchronized
         fun about(place: File) = JSONObject(String(AtomicFile(File(place, ABOUT)).readFully()))
 
         fun text(place: File) = String(bytes(place))
 
+        @Synchronized
         fun bytes(place: File): ByteArray = AtomicFile(File(place, TEXT)).readFully()
 
         private const val ABOUT = "about"

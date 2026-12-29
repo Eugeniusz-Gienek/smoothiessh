@@ -436,6 +436,24 @@ class EditorTest : OnPhone() {
         assertTrue(device.wait(Until.gone(By.text("Reconnect")), 10_000))
     }
 
+    /** Reading what's kept on the phone never costs what's being written there just then */
+    @Test
+    fun f_theDraftIsSafe() {
+        val place = java.io.File(app.cacheDir, "draft")
+        var going = true
+        val reader = kotlin.concurrent.thread { while (going) runCatching { Desk.text(place) } }
+        try {
+            for (i in 1..500) {
+                Desk.write(place, org.json.JSONObject(), "$i".toByteArray())
+                assertEquals("$i", Desk.text(place))
+            }
+        } finally {
+            going = false
+            reader.join()
+            place.deleteRecursively()
+        }
+    }
+
     private fun place(paper: Paper) = java.io.File(java.io.File(app.filesDir, "papers"), paper.id)
 
     @Test
