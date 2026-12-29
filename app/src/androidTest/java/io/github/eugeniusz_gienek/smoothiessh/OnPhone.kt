@@ -142,6 +142,9 @@ abstract class OnPhone {
 
     /** Two taps within a few milliseconds are one finger that trembles. Nobody is as fast as that, but a test is */
     private fun touch(what: () -> UiObject2) {
+        // What was written just before that has to have arrived, too
+        Thread.sleep(50)
+        instrumentation.waitForIdleSync()
         steady {
             val there = what()
             Thread.sleep((touched + 100 - SystemClock.uptimeMillis()).coerceIn(0, 100))
