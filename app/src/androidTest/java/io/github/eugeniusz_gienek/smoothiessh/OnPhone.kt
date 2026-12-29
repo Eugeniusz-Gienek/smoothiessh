@@ -149,6 +149,9 @@ abstract class OnPhone {
         }
         touched = SystemClock.uptimeMillis()
         device.waitForIdle()
+        // A busy phone may still have to deal with it
+        Thread.sleep(50)
+        instrumentation.waitForIdleSync()
     }
 
     protected fun tap(text: String) = touch { see(text) }

@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import io.github.eugeniusz_gienek.smoothiessh.ui.copy
+import org.connectbot.terminal.VTermKey
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,7 +128,7 @@ class HandsTest : OnPhone() {
         see("Go along with the terminal")
         picture("174-menu-of-files")
         tap("Go along with the terminal")
-        assertFalse(app.settings.follow)
+        wait("the setting") { !app.settings.follow }
         tapIcon("Terminal")
         terminal(tab, "cd /usr", "/usr")
         tapIcon("Files")
@@ -462,6 +463,38 @@ class HandsTest : OnPhone() {
             }
         } finally {
             device.setOrientationPortrait()
+        }
+    }
+
+    /** Nano remembers the cursor for itself while it scrolls. The shell's own one has to stay where it was */
+    @Test
+    fun d_scrolledInNano() {
+        val connection = connect(host { it.copy(name = "Kitchen") })
+        val tab = connection.tab.value!!
+        run(connection, "seq -f 'setting %.0f on;' 1 200 > scrolled.conf")
+        tap("Kitchen")
+        see("Esc")
+        // Only a bit, across the edge, and far up again
+        for ((down, up) in listOf(5 to 0, 60 to 0, 90 to 80)) {
+            type(tab, "clear; seq 101 160\r")
+            Thread.sleep(1000)
+            type(tab, "nano scrolled.conf\r")
+            Thread.sleep(1500)
+            for (key in List(down) { VTermKey.DOWN } + List(up) { VTermKey.UP }) {
+                tab.emulator.dispatchKey(0, key)
+                Thread.sleep(20)
+            }
+            Thread.sleep(1000)
+            picture("185-nano-scrolled-$down-$up")
+            type(tab, "\u0018")
+            Thread.sleep(1500)
+            type(tab, "echo done\r")
+            Thread.sleep(500)
+            picture("185-scrolled-$down-$up")
+            val then = all()
+            assertEquals("$then", (101..160).map { "$it" }, then.take(60))
+            assertTrue("$then", then[60].endsWith("nano scrolled.conf") && then[61].endsWith("echo done") && then[62] == "done")
+            assertTrue("$then", then.size <= 64)
         }
     }
 

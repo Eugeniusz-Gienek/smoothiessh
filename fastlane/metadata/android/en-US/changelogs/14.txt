@@ -1,0 +1,1 @@
+- After scrolling in nano (or any other program with the whole screen for itself), the prompt is where it belongs, and no longer in the middle of older lines
