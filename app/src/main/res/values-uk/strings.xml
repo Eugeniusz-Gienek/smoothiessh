@@ -719,4 +719,35 @@
     <string name="problem_server_gone">Цього сервера вже немає в SmoothieSSH</string>
     <string name="problem_connect_once">Підключіться до нього один раз у SmoothieSSH і дозвольте запам’ятати пароль</string>
     <string name="problem_phone_full">На телефоні бракує місця</string>
+
+    <!-- Before a connection ends -->
+    <string name="asking">Питати перед від’єднанням</string>
+    <string name="asking_more">SmoothieSSH перевіряє, чи в терміналі ще щось працює, наприклад nano, навіть якщо його зупинено через Ctrl+Z. Те, що працює в tmux або screen, не рахується, бо працює далі й без вас. Якщо сервер цього не повідомляє, з’являється запитання. Кожен сервер може мати власний вибір</string>
+    <string name="asking_always">Завжди</string>
+    <string name="asking_busy">Лише якщо щось ще працює</string>
+    <string name="asking_never">Ніколи</string>
+    <string name="asking_here">Коли ви завершуєте з’єднання з цим сервером. Якщо запитання вимкнено, це можна змінити тут</string>
+    <string name="asking_phone">Питати перед закриттям</string>
+    <string name="asking_phone_usual">Як для серверів (%s)</string>
+    <string name="goodbye_title">Від’єднатися від сервера %s?</string>
+    <string name="goodbye_phone">Закрити термінал цього телефона?</string>
+    <string name="goodbye_tab">Закрити термінал %d?</string>
+    <string name="goodbye_looking">Перевіряємо, чи там ще щось працює…</string>
+    <string name="goodbye_nothing">Зараз там нічого не працює.</string>
+    <string name="goodbye_running">Це ще працює і теж завершиться. Незбережене буде втрачено:</string>
+    <string name="goodbye_program">Якась програма</string>
+    <string name="goodbye_stays">%s працює далі й без вас, і до нього можна повернутися.</string>
+    <string name="goodbye_unknown">Сервер %s не повідомляє, чи там ще щось працює.</string>
+    <string name="goodbye_copying">Файли ще копіюються: %s</string>
+    <string name="goodbye_never">Більше не питати про цей сервер</string>
+    <string name="goodbye_never_all">Більше не питати про ці сервери</string>
+    <string name="goodbye_never_phone">Більше не питати про цей термінал</string>
+    <string name="goodbye_never_more">Це можна змінити, редагуючи сервер</string>
+    <string name="goodbye_never_phone_more">Це можна змінити в налаштуваннях</string>
+    <plurals name="goodbye_all">
+        <item quantity="one">Завершити %d з’єднання?</item>
+        <item quantity="few">Завершити %d з’єднання?</item>
+        <item quantity="many">Завершити %d з’єднань?</item>
+        <item quantity="other">Завершити %d з’єднання?</item>
+    </plurals>
 </resources>

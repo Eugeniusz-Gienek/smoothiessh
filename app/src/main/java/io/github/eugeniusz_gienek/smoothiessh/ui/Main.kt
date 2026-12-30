@@ -135,4 +135,5 @@ fun Main(app: App) {
             else -> ServersPage(app, go) { connect(it) }
         }
     }
+    GoodbyeQuestion(app)
 }

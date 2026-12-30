@@ -326,7 +326,10 @@ class Tab(
                 if (start != null || then != null) {
                     launch {
                         quiet()
-                        if (start != null) line.write(letters.outgoing((start.trim() + "\r").toByteArray()))
+                        if (start != null) {
+                            typed = SystemClock.elapsedRealtime()
+                            line.write(letters.outgoing((start.trim() + "\r").toByteArray()))
+                        }
                         then?.let {
                             then = null
                             if (start != null) quiet()
@@ -390,6 +393,19 @@ class Tab(
         program?.let { return it.folder()?.let { folder -> Where.Place(folder, true) } }
         val process = process ?: return null
         return connection.run(Where.place(process))?.let(Where::readPlace)
+    }
+
+    /**
+     * What's going on in it.
+     *
+     * @param all the programs on the server or on the phone, null if there's no way to know
+     */
+    fun busy(all: List<Busy.Process>?): Busy.Answer {
+        if (!running) return Busy.Answer.Nothing
+        val shell = program?.process ?: process
+        val answer = if (shell == null || all == null) Busy.Answer.Unknown else Busy.look(shell, all)
+        // Where nobody has typed anything yet, there's nothing to lose
+        return if (answer == Busy.Answer.Unknown && typed == 0L && !paste.full) Busy.Answer.Nothing else answer
     }
 
     fun end() {

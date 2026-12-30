@@ -173,6 +173,9 @@ class Connection(val app: App, host: Host, val quiet: Boolean = false) {
     /** While there are terminals that go on without this connection */
     val apart = MutableStateFlow(false)
 
+    /** If there's something to lose: it's connected, or tries to be again */
+    val there get() = state.value.let { it is State.Connected || it is State.Returning } || apart.value
+
     /** If something can be done with it: files, or another terminal */
     val works get() = client != null || (!host.kind.ssh && state.value is State.Connected)
     val transfers = Transfers(this, scope)
@@ -516,6 +519,20 @@ class Connection(val app: App, host: Host, val quiet: Boolean = false) {
         while (channel.receiveCatching().isSuccess) {
             // Nobody wants to know
         }
+    }
+
+    /** What's going on in these terminals. A server that takes too long is one that doesn't tell */
+    suspend fun busy(tabs: List<Tab>): Map<Tab, Busy.Answer> {
+        if (tabs.none { it.alive }) return emptyMap()
+        val all = try {
+            if (host.kind == Kind.PHONE) withContext(Dispatchers.IO) { Busy.here() } else withTimeoutOrNull(3_000) { run(Busy.list()) }?.let(Busy::read)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i(TAG, "Nobody knows what's running", e)
+            null
+        }
+        return tabs.associateWith { it.busy(all) }
     }
 
     /** What this process has started, if there's exactly one */

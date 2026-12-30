@@ -11,6 +11,7 @@ I've used JuiceSSH for years, but nobody works on it any more. And two things al
 <li>Mosh and Telnet, too, not only SSH</li>
 <li>Comes back by itself after a tunnel or a change from Wi-Fi to mobile data. With tmux everything goes on where it was</li>
 <li>Several terminals and the files share one login</li>
+<li>Asks before it disconnects, and tells you if nano or something else is still open there. Always, only then, or never</li>
 <li>Port forwarding in both directions, and a SOCKS5 proxy</li>
 <li>Files as root, if you may use sudo on the server</li>
 <li>Snippets for commands you need again and again</li>

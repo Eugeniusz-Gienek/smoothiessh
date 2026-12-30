@@ -82,6 +82,8 @@ abstract class OnPhone {
             app.settings.twoRows = true
             app.settings.keysAbove = false
             app.settings.follow = true
+            app.settings.asking = Asking.ALWAYS
+            app.settings.phoneAsking = null
             app.lock.unlock()
         }
         activity = ActivityScenario.launch(MainActivity::class.java)
@@ -172,12 +174,12 @@ abstract class OnPhone {
     }
 
     /** One with this description. If there are several, the one at the top: Android has a "Back" at the bottom, too */
-    protected fun icon(description: String): UiObject2 {
+    protected fun icon(description: String, last: Boolean = false): UiObject2 {
         device.wait(Until.hasObject(By.desc(description)), 20_000)
-        return device.findObjects(By.desc(description)).minByOrNull { it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
+        return device.findObjects(By.desc(description)).minByOrNull { if (last) -it.visibleBounds.top else it.visibleBounds.top } ?: throw AssertionError("Not on the screen: $description")
     }
 
-    protected fun tapIcon(description: String) = touch { icon(description) }
+    protected fun tapIcon(description: String, last: Boolean = false) = touch { icon(description, last) }
 
     /** All at once. Pressing the keys from outside sometimes loses one while the keyboard opens, and nobody types that fast */
     protected fun enter(field: String, text: String) {
@@ -401,5 +403,25 @@ abstract class OnPhone {
             lookAgain()
         }
         throw AssertionError("$place isn't in the file picker")
+    }
+
+    /** A tap on something in the notifications. What's folded in is unfolded for that */
+    protected fun tapAbove(text: String, picture: String) {
+        val above = By.pkg("com.android.systemui").text("Connected")
+        // Android 8 has buttons in capitals
+        val there = By.pkg("com.android.systemui").text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
+        device.openNotification()
+        // They may still have been on their way up
+        if (!device.wait(Until.hasObject(above), 5_000)) device.openNotification()
+        if (!device.wait(Until.hasObject(there), 5_000)) {
+            val ours = see(above, "Connected", 20).visibleBounds
+            device.findObjects(By.pkg("com.android.systemui").desc("Expand")).minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - ours.centerY()) }?.click()
+                ?: device.swipe(ours.centerX(), ours.centerY(), ours.centerX(), ours.centerY() + 500, 40)
+        }
+        val found = see(there, text, 12)
+        picture(picture)
+        steady { (device.findObject(there) ?: found).click() }
+        device.wait(Until.gone(above), 5_000)
+        Thread.sleep(700)
     }
 }

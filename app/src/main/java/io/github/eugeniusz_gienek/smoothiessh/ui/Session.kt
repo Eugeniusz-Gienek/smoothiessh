@@ -215,6 +215,13 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
             }
             val connected = state is Connection.State.Connected
             val files = connection.host.kind != Kind.TELNET
+            val end = stringResource(if (connection.host.kind == Kind.PHONE) R.string.close else R.string.disconnect)
+            val plan by app.goodbye.plan.collectAsStateWithLifecycle()
+            IconButton({ app.goodbye.end(connection) }) {
+                // The server is asked what's going on there
+                val looking = plan?.let { !it.asking && connection in it.connections } == true
+                if (looking) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.LinkOff, end)
+            }
             if (files) IconButton({ connection.browser.show(tab) }, enabled = connected || apart) { Icon(Icons.Filled.Folder, stringResource(R.string.files)) }
             More(keepKeyboard = true) { close ->
                 Item(stringResource(R.string.new_terminal), Icons.Filled.Add, connected) { close(); connection.open() }
@@ -222,9 +229,9 @@ private fun Terminals(app: App, go: Navigation, connection: Connection, state: C
                 Item(stringResource(R.string.paste), Icons.Filled.ContentPaste, connected || apart) { close(); paste() }
                 Item(stringResource(R.string.snippets), Icons.Filled.Code, connected || apart) { close(); snippets = true }
                 if (ssh) Item(stringResource(R.string.forwards), Icons.Filled.SwapHoriz, connected) { close(); forwards = true }
-                if (tabs.size > 1 && tab != null) Item(stringResource(R.string.close_terminal), Icons.Filled.Close) { close(); connection.close(tab) }
+                if (tabs.size > 1 && tab != null) Item(stringResource(R.string.close_terminal), Icons.Filled.Close) { close(); app.goodbye.end(connection, tab) }
                 Item(stringResource(R.string.settings), Icons.Filled.Settings) { close(); go.go(Page.SETTINGS) }
-                Item(stringResource(if (connection.host.kind == Kind.PHONE) R.string.close else R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
+                Item(end, Icons.Filled.LinkOff) { close(); app.goodbye.end(connection) }
             }
         }
         // Where the keyboard is going to be, not where it's at the moment. So the terminal changes its size only once, and

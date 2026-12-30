@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Asking
 import io.github.eugeniusz_gienek.smoothiessh.Bell
 import io.github.eugeniusz_gienek.smoothiessh.BuildConfig
 import io.github.eugeniusz_gienek.smoothiessh.Colors
@@ -128,6 +129,7 @@ fun SettingsPage(app: App, go: Navigation) = Page(stringResource(R.string.settin
         OnOff(stringResource(R.string.two_rows), stringResource(R.string.two_rows_more), settings.twoRows) { settings.twoRows = it }
         OnOff(stringResource(R.string.keys_above), stringResource(R.string.keys_above_more), settings.keysAbove) { settings.keysAbove = it }
         OnOff(stringResource(R.string.come_back), stringResource(R.string.come_back_more), settings.reconnect) { settings.reconnect = it }
+        Pick(stringResource(R.string.asking), Asking.entries, settings.asking, { stringResource(it.label) }, more = stringResource(R.string.asking_more)) { settings.asking = it }
         Pick(stringResource(R.string.bell), Bell.entries, settings.bell, { stringResource(it.label) }, more = stringResource(R.string.bell_more)) {
             settings.bell = it
             if (it == Bell.NOTIFY) activity?.askForNotifications()
@@ -209,6 +211,10 @@ private fun PhoneSettings(app: App) {
     }
     Title(stringResource(R.string.phone_terminal), stringResource(R.string.phone_terminal_more))
     OnOff(stringResource(R.string.phone_listed), stringResource(R.string.phone_listed_more), app.settings.phoneListed) { app.settings.phoneListed = it }
+    Pick(
+        stringResource(R.string.asking_phone), listOf<Asking?>(null) + Asking.entries, app.settings.phoneAsking,
+        { it?.let { one -> stringResource(one.label) } ?: stringResource(R.string.asking_phone_usual, stringResource(app.settings.asking.label)) },
+    ) { app.settings.phoneAsking = it }
     OnOff(stringResource(R.string.phone_storage), stringResource(R.string.phone_storage_more, "~/" + Phone.STORAGE), whole) {
         val own = "package:${context.packageName}".toUri()
         app.lock.errand()

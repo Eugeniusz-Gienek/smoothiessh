@@ -680,4 +680,33 @@
     <string name="problem_server_gone">Tämä palvelin ei ole enää SmoothieSSH:ssa</string>
     <string name="problem_connect_once">Yhdistä siihen kerran SmoothieSSH:ssa ja anna sen muistaa salasana</string>
     <string name="problem_phone_full">Puhelimessa ei ole tarpeeksi tilaa</string>
+
+    <!-- Before a connection ends -->
+    <string name="asking">Kysy ennen yhteyden katkaisemista</string>
+    <string name="asking_more">SmoothieSSH katsoo, onko päätteessä vielä jotain käynnissä, esimerkiksi nano, myös Ctrl+Z:lla pysäytettynä. Se, mikä on käynnissä tmuxissa tai screenissä, ei haittaa, koska se jatkuu ilman sinuakin. Jos palvelin ei kerro sitä, sovellus kysyy. Jokaisella palvelimella voi olla oma valintansa</string>
+    <string name="asking_always">Aina</string>
+    <string name="asking_busy">Vain jos jotain on vielä käynnissä</string>
+    <string name="asking_never">Ei koskaan</string>
+    <string name="asking_here">Kun katkaiset yhteyden tähän palvelimeen. Jos olet valinnut, ettei enää kysytä, voit muuttaa sen tässä</string>
+    <string name="asking_phone">Kysy ennen sulkemista</string>
+    <string name="asking_phone_usual">Kuten palvelimilla (%s)</string>
+    <string name="goodbye_title">Katkaistaanko yhteys palvelimeen %s?</string>
+    <string name="goodbye_phone">Suljetaanko tämän puhelimen pääte?</string>
+    <string name="goodbye_tab">Suljetaanko pääte %d?</string>
+    <string name="goodbye_looking">Katsotaan, onko siellä vielä jotain käynnissä…</string>
+    <string name="goodbye_nothing">Siellä ei ole juuri nyt mitään käynnissä.</string>
+    <string name="goodbye_running">Tämä on vielä käynnissä ja loppuu samalla. Tallentamattomat muutokset menetetään:</string>
+    <string name="goodbye_program">Jokin ohjelma</string>
+    <string name="goodbye_stays">%s jatkuu ilman sinuakin, ja voit palata siihen.</string>
+    <string name="goodbye_unknown">Palvelin %s ei kerro, onko siellä vielä jotain käynnissä.</string>
+    <string name="goodbye_copying">Tiedostoja kopioidaan vielä: %s</string>
+    <string name="goodbye_never">Älä kysy enää tästä palvelimesta</string>
+    <string name="goodbye_never_all">Älä kysy enää näistä palvelimista</string>
+    <string name="goodbye_never_phone">Älä kysy enää tästä päätteestä</string>
+    <string name="goodbye_never_more">Voit muuttaa sen, kun muokkaat palvelinta</string>
+    <string name="goodbye_never_phone_more">Voit muuttaa sen asetuksissa</string>
+    <plurals name="goodbye_all">
+        <item quantity="one">Katkaistaanko %d yhteys?</item>
+        <item quantity="other">Katkaistaanko %d yhteyttä?</item>
+    </plurals>
 </resources>

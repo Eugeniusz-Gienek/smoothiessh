@@ -680,4 +680,33 @@
     <string name="problem_server_gone">Dieser Server ist nicht mehr in SmoothieSSH</string>
     <string name="problem_connect_once">Verbinde dich einmal in SmoothieSSH mit ihm und lass es sich das Passwort merken</string>
     <string name="problem_phone_full">Auf dem Handy ist nicht genug Platz</string>
+
+    <!-- Before a connection ends -->
+    <string name="asking">Vor dem Trennen fragen</string>
+    <string name="asking_more">SmoothieSSH schaut nach, ob in einem Terminal noch etwas läuft, zum Beispiel nano, auch wenn es mit Strg+Z angehalten ist. Was in tmux oder screen läuft, zählt nicht, das läuft auch ohne dich weiter. Wenn ein Server es nicht verrät, wird gefragt. Jeder Server kann seine eigene Einstellung haben</string>
+    <string name="asking_always">Immer</string>
+    <string name="asking_busy">Nur wenn noch etwas läuft</string>
+    <string name="asking_never">Nie</string>
+    <string name="asking_here">Wenn du die Verbindung zu diesem Server beendest. Wenn du nicht mehr gefragt werden wolltest, kannst du das hier ändern</string>
+    <string name="asking_phone">Vor dem Schließen fragen</string>
+    <string name="asking_phone_usual">Wie bei den Servern (%s)</string>
+    <string name="goodbye_title">Von %s trennen?</string>
+    <string name="goodbye_phone">Terminal dieses Handys schließen?</string>
+    <string name="goodbye_tab">Terminal %d schließen?</string>
+    <string name="goodbye_looking">Es wird nachgesehen, ob dort noch etwas läuft …</string>
+    <string name="goodbye_nothing">Dort läuft gerade nichts.</string>
+    <string name="goodbye_running">Das läuft noch und endet dann auch. Was nicht gespeichert ist, geht verloren:</string>
+    <string name="goodbye_program">Ein Programm</string>
+    <string name="goodbye_stays">%s läuft auch ohne dich weiter, und du kannst dorthin zurückkehren.</string>
+    <string name="goodbye_unknown">%s verrät nicht, ob dort noch etwas läuft.</string>
+    <string name="goodbye_copying">Es werden noch Dateien kopiert: %s</string>
+    <string name="goodbye_never">Für diesen Server nicht mehr fragen</string>
+    <string name="goodbye_never_all">Für diese Server nicht mehr fragen</string>
+    <string name="goodbye_never_phone">Für dieses Terminal nicht mehr fragen</string>
+    <string name="goodbye_never_more">Du kannst das ändern, wenn du den Server bearbeitest</string>
+    <string name="goodbye_never_phone_more">Du kannst das in den Einstellungen ändern</string>
+    <plurals name="goodbye_all">
+        <item quantity="one">%d Verbindung beenden?</item>
+        <item quantity="other">%d Verbindungen beenden?</item>
+    </plurals>
 </resources>

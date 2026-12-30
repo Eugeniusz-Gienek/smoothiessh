@@ -1,0 +1,3 @@
+- A button next to the files disconnects, and it asks before that. If nano or something else is still open there, it tells you what it is
+- It can ask always, only if something is still running, or never. For all servers, or another choice for a single one
+- The same question for "Disconnect" in the menu and in the notification, and before a terminal with something in it is closed

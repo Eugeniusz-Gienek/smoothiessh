@@ -700,4 +700,34 @@
     <string name="problem_server_gone">Ce serveur n’est plus dans SmoothieSSH</string>
     <string name="problem_connect_once">Connectez-vous-y une fois dans SmoothieSSH et laissez-le retenir le mot de passe</string>
     <string name="problem_phone_full">Il n’y a pas assez de place sur le téléphone</string>
+
+    <!-- Before a connection ends -->
+    <string name="asking">Demander avant de déconnecter</string>
+    <string name="asking_more">SmoothieSSH regarde si quelque chose est encore en cours dans un terminal, comme nano, même arrêté avec Ctrl+Z. Ce qui tourne dans tmux ou screen ne compte pas, car cela continue sans vous. Si un serveur ne le dit pas, la question est posée. Chaque serveur peut avoir son propre choix</string>
+    <string name="asking_always">Toujours</string>
+    <string name="asking_busy">Seulement si quelque chose est encore en cours</string>
+    <string name="asking_never">Jamais</string>
+    <string name="asking_here">Quand vous mettez fin à la connexion à ce serveur. Si vous avez choisi de ne plus être interrogé, vous pouvez changer cela ici</string>
+    <string name="asking_phone">Demander avant de le fermer</string>
+    <string name="asking_phone_usual">Comme pour les serveurs (%s)</string>
+    <string name="goodbye_title">Se déconnecter de %s ?</string>
+    <string name="goodbye_phone">Fermer le terminal de ce téléphone ?</string>
+    <string name="goodbye_tab">Fermer le terminal %d ?</string>
+    <string name="goodbye_looking">Vérification si quelque chose est encore en cours…</string>
+    <string name="goodbye_nothing">Rien n’est en cours pour le moment.</string>
+    <string name="goodbye_running">Ceci est encore en cours et se termine aussi. Ce qui n’est pas enregistré est perdu :</string>
+    <string name="goodbye_program">Un programme</string>
+    <string name="goodbye_stays">%s continue sans vous, et vous pouvez y revenir.</string>
+    <string name="goodbye_unknown">%s ne dit pas si quelque chose est encore en cours.</string>
+    <string name="goodbye_copying">Des fichiers sont encore en cours de copie : %s</string>
+    <string name="goodbye_never">Ne plus demander pour ce serveur</string>
+    <string name="goodbye_never_all">Ne plus demander pour ces serveurs</string>
+    <string name="goodbye_never_phone">Ne plus demander pour ce terminal</string>
+    <string name="goodbye_never_more">Vous pouvez changer cela en modifiant le serveur</string>
+    <string name="goodbye_never_phone_more">Vous pouvez changer cela dans les paramètres</string>
+    <plurals name="goodbye_all">
+        <item quantity="one">Mettre fin à %d connexion ?</item>
+        <item quantity="many">Mettre fin à %d de connexions ?</item>
+        <item quantity="other">Mettre fin à %d connexions ?</item>
+    </plurals>
 </resources>

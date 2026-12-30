@@ -63,7 +63,8 @@ class Program(
     size: TerminalDimensions,
     private val patience: Long = 2_000,
 ) : Line {
-    private val process: Int
+    /** Its number */
+    val process: Int
     private val terminal: ParcelFileDescriptor
     private val said = Channel<ByteArray>(64)
     private val scope = CoroutineScope(Dispatchers.IO)

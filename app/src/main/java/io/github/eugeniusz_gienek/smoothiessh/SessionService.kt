@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -40,7 +41,9 @@ class SessionService : Service() {
         }
         if (watching == null) {
             watching = app.scope.launch {
-                combine(connections.list.flatMapLatest(::states), door.guests, connections.list, connections.looks) { _, guests, _, _ -> guests }.collect { guests ->
+                // Whether there's a question before the end can be changed at any time
+                val asking = combine(app.store.saved, snapshotFlow { listOf(app.settings.asking, app.settings.phoneAsking) }) { _, _ -> }
+                combine(connections.list.flatMapLatest(::states), door.guests, connections.list, connections.looks, asking) { _, guests, _, _, _ -> guests }.collect { guests ->
                     val own = connections.recent
                     if (own.isEmpty() && guests.isEmpty()) {
                         ServiceCompat.stopForeground(this@SessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -69,7 +72,12 @@ class SessionService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, app.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
-        val end = PendingIntent.getService(this, 1, Intent(this, SessionService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE)
+        // A question needs the window. If there's none, it ends right from here
+        val end = if (own.any(app.goodbye::mayAsk)) {
+            MainActivity.end(this)
+        } else {
+            PendingIntent.getService(this, 1, Intent(this, SessionService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE)
+        }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(app.getString(if (returning) R.string.returning else R.string.notification_title))

@@ -37,6 +37,7 @@ class App : Application() {
     val handover by lazy { Handover(this) }
     val ringer by lazy { Ringer(this) }
     val door by lazy { Door(this) }
+    val goodbye by lazy { Goodbye(this) }
 
     /** What the phone itself has for a terminal, and its files */
     val phone by lazy { Phone(this) }

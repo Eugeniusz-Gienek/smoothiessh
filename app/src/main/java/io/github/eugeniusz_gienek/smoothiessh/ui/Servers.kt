@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eugeniusz_gienek.smoothiessh.Address
 import io.github.eugeniusz_gienek.smoothiessh.App
+import io.github.eugeniusz_gienek.smoothiessh.Asking
 import io.github.eugeniusz_gienek.smoothiessh.Connection
 import io.github.eugeniusz_gienek.smoothiessh.Forward
 import io.github.eugeniusz_gienek.smoothiessh.Group
@@ -194,7 +195,7 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
                             click = { open(host) },
                         ) { close ->
                             if (connection != null) {
-                                Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.connections.close(connection) }
+                                Item(stringResource(R.string.disconnect), Icons.Filled.LinkOff) { close(); app.goodbye.end(connection) }
                             }
                             Item(stringResource(R.string.edit), Icons.Filled.Edit) { close(); go.go(Page.SERVER + host.id) }
                             Item(stringResource(R.string.duplicate), Icons.Filled.ContentCopy) {
@@ -228,7 +229,7 @@ fun ServersPage(app: App, go: Navigation, connect: (Host) -> Unit) {
 @Composable
 private fun PhoneCard(app: App, connection: Connection?, click: () -> Unit) = ServerCard(connection?.host ?: app.phone.host(), connection, click) { close ->
     if (connection != null) {
-        Item(stringResource(R.string.close), Icons.Filled.Close) { close(); app.connections.close(connection) }
+        Item(stringResource(R.string.close), Icons.Filled.Close) { close(); app.goodbye.end(connection) }
     }
     DropdownMenuItem(
         { Text(stringResource(R.string.phone_listed)) }, { close(); app.settings.phoneListed = !app.settings.phoneListed },
@@ -312,12 +313,13 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
     var terminal by rememberSaveable(id) { mutableStateOf(old?.terminal) }
     var agent by rememberSaveable(id) { mutableStateOf(old?.agent == true) }
     var start by rememberSaveable(id) { mutableStateOf(old?.start.orEmpty()) }
+    var asking by rememberSaveable(id) { mutableStateOf(old?.asking) }
     val groups = saved?.groups.orEmpty()
     // A new one goes into the group that's on the screen
     var inside by rememberSaveable(id) {
         mutableStateOf(app.store.saved.value?.groups.orEmpty().filter { if (old == null) it.id == app.settings.group else old.id in it.hosts }.map { it.id })
     }
-    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent || start.isNotEmpty() || letters != null || mosh.isNotEmpty() || moshPorts.isNotEmpty() || forwards.isNotEmpty()) }
+    var options by rememberSaveable(id) { mutableStateOf(terminal != null || agent || start.isNotEmpty() || letters != null || mosh.isNotEmpty() || moshPorts.isNotEmpty() || forwards.isNotEmpty() || asking != null) }
 
     // Somebody may have pasted everything into the first field
     val read = Address.read(address)
@@ -333,7 +335,7 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
             password = password.ifEmpty { null }.takeIf { ssh }, key = key.takeIf { ssh }, terminal = terminal.takeIf { kind != Kind.MOSH }, agent = agent && kind == Kind.SSH,
             start = start.trim().ifEmpty { null }.takeIf { ssh }, kind = kind, letters = letters.takeIf { kind != Kind.MOSH },
             mosh = mosh.trim().ifEmpty { null }.takeIf { kind == Kind.MOSH }, moshPorts = moshPorts.trim().ifEmpty { null }.takeIf { kind == Kind.MOSH },
-            forwards = if (ssh) forwards else emptyList(),
+            forwards = if (ssh) forwards else emptyList(), asking = asking,
         )
         app.store.put(host)
         app.store.put(host, inside.toSet())
@@ -434,6 +436,11 @@ fun ServerPage(app: App, go: Navigation, id: String, connect: (Host) -> Unit) {
                     )
                 }
                 if (kind == Kind.SSH) OnOff(stringResource(R.string.agent), stringResource(R.string.agent_more), agent, sides = 0.dp) { agent = it }
+                Pick(
+                    stringResource(R.string.asking), listOf<Asking?>(null) + Asking.entries, asking,
+                    { it?.let { one -> stringResource(one.label) } ?: stringResource(R.string.terminal_type_usual, stringResource(app.settings.asking.label)) },
+                    stringResource(R.string.asking_here), sides = 0.dp,
+                ) { asking = it }
                 if (kind.ssh) {
                     ForwardList(forwards) { all -> forwardsText = JSONArray(all.map(Forward::json)).toString() }
                 }

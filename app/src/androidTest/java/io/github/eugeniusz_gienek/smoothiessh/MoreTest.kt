@@ -501,7 +501,7 @@ class MoreTest : OnPhone() {
                     "1", "Box", "box.example.org", 22, "me", kind = Kind.MOSH, mosh = "/opt/mosh-server", moshPorts = "60000:60010",
                     forwards = listOf(Forward("a", Forward.Way.HERE, 8080, "localhost", 80), Forward("b", Forward.Way.ANYWHERE, 1080, begin = false, others = true)),
                 ),
-                Host("2", "Old switch", "10.0.0.2", 23, kind = Kind.TELNET, letters = "IBM437"),
+                Host("2", "Old switch", "10.0.0.2", 23, kind = Kind.TELNET, letters = "IBM437", asking = Asking.NEVER),
             ),
             snippets = listOf(Snippet("s", "Logs", "journalctl -f", enter = false)),
         )

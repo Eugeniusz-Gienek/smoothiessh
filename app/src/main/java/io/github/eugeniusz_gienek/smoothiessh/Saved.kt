@@ -77,6 +77,7 @@ data class Snippet(val id: String = UUID.randomUUID().toString(), val name: Stri
  * @property letters the encoding of the server, null for what's in the settings
  * @property mosh the command that starts Mosh there, null for the usual one
  * @property moshPorts one, or several like 60000:60010, null for the usual ones
+ * @property asking if somebody is asked before the connection ends, null for what's in the settings
  */
 data class Host(
     val id: String = UUID.randomUUID().toString(),
@@ -94,6 +95,7 @@ data class Host(
     val mosh: String? = null,
     val moshPorts: String? = null,
     val forwards: List<Forward> = emptyList(),
+    val asking: Asking? = null,
 ) {
     val title get() = name.ifBlank { address }
     val subtitle get() = (if (user.isEmpty()) "" else "$user@") + address + if (port == kind.port) "" else ":$port"
@@ -104,6 +106,7 @@ data class Host(
     fun json() = JSONObject().put("id", id).put("name", name).put("address", address).put("port", port).put("user", user)
         .putOpt("password", password).putOpt("key", key).putOpt("terminal", terminal).put("agent", agent).putOpt("start", start)
         .put("kind", kind.name).putOpt("letters", letters).putOpt("mosh", mosh).putOpt("moshPorts", moshPorts).put("forwards", JSONArray(forwards.map(Forward::json)))
+        .putOpt("asking", asking?.name)
 
     companion object {
         fun from(json: JSONObject) = Host(
@@ -111,7 +114,7 @@ data class Host(
             json.getString("user"), json.text("password"), json.text("key"), json.text("terminal"), json.optBoolean("agent"), json.text("start"),
             // These came later
             Kind.entries.find { it.name == json.optString("kind") } ?: Kind.SSH, json.text("letters"), json.text("mosh"), json.text("moshPorts"),
-            json.optJSONArray("forwards")?.each(Forward::from).orEmpty(),
+            json.optJSONArray("forwards")?.each(Forward::from).orEmpty(), Asking.of(json.text("asking")),
         )
     }
 }

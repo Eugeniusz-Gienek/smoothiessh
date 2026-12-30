@@ -50,6 +50,7 @@ No ads, no account, no tracking.
 - Agent forwarding: a server you trust can use the keys of your phone to log in to the next one. It's off until you allow it for that server
 - [Other apps](docs/OTHER-APPS.md) can log in through SmoothieSSH, the way plugins do with JuiceSSH. It asks you first, never tells them how it logs in, and writes down what they did
 - **It comes back by itself**: out of the Wi-Fi, into the tunnel, server restarted, it logs in again as soon as that's possible, and what was in the terminal is still there to read. With tmux you don't even notice, see [below](#staying-connected)
+- **No accidents**: before it disconnects, it asks, and tells you if nano or something else is still open there. Always, only if something is running, or never, for all servers or just for one, see [below](#disconnecting)
 - **App lock**: fingerprint, face or the PIN of your phone, at once or after a while in other apps. Connections stay open meanwhile
 - Search in your servers, by name, address, user or group
 - It speaks several languages, and it doesn't have to be the one of your phone
@@ -93,6 +94,12 @@ Nothing is typed into your terminal and nothing gets installed on the server. Sm
 When you come back to the files, they only go along if the terminal has gone somewhere in the meantime. So you can change something in `/etc`, restart the service in the terminal and you're in `/etc` again. The button on the right of the path always brings you to the folder of the terminal, and in the menu you can turn off that the files go along at all.
 
 The file manager can do what the user you log in with can do, not more. If something is only for root, it asks if it should try it with `sudo`, and the shield at the top turns that on and off for everything. It starts the server's own `sftp-server` with sudo, over the same connection, and nothing has to be set up for that. If sudo wants a password, it tries the one you log in with and asks you if that's not it. The word "root" stays at the top as long as you are.
+
+## Disconnecting
+
+The button next to the files ends the connection. It's easy to hit, so there's a question before that. SmoothieSSH looks what's still running in your terminals, the same way it finds out the folder, and shows it: `nano /etc/fstab`, for example, also in a shell of root behind `sudo -i`, and also if you've stopped it with Ctrl+Z and forgot about it. A prompt that only waits for you is nothing to lose, and what runs in tmux or screen goes on without you anyway.
+
+In the settings you choose if it asks always, only if something is still running, or never. Every server can have its own choice, and "Don't ask again for this server" in the question is the short way to that. Telnet and servers without Linux don't tell what's running, so there it asks if you've typed anything.
 
 ## Keys and selecting
 

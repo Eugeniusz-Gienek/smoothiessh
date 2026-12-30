@@ -33,6 +33,8 @@ class Settings(context: Context) {
 
     /** If a connection that breaks comes back by itself */
     var reconnect by saved("reconnect", true, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    private var askingName by saved("ask before disconnecting", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
+    private var phoneAskingName by saved("ask before closing the phone", "", { name, _ -> getString(name, "")!! }, SharedPreferences.Editor::putString)
     var hiddenFiles by saved("hidden files", false, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
 
     /** Around the terminal, in dp */
@@ -112,6 +114,16 @@ class Settings(context: Context) {
     var bell: Bell
         get() = Bell.entries.find { it.name == bellName } ?: Bell.OFF
         set(value) { bellName = value.name }
+
+    /** For servers that have no choice of their own */
+    var asking: Asking
+        get() = Asking.of(askingName) ?: Asking.ALWAYS
+        set(value) { askingName = value.name }
+
+    /** For the terminal of the phone itself. null if it's as with the servers */
+    var phoneAsking: Asking?
+        get() = Asking.of(phoneAskingName)
+        set(value) { phoneAskingName = value?.name.orEmpty() }
 
     var order: Order
         get() = Order.entries.find { it.name == orderName } ?: Order.NAME
@@ -237,6 +249,20 @@ enum class Locking(val label: Int, val minutes: Int) {
 
 /** What happens when a program on the server rings */
 enum class Bell(val label: Int) { OFF(R.string.bell_off), VIBRATE(R.string.bell_vibrate), NOTIFY(R.string.bell_notify) }
+
+/** When somebody is asked before a connection ends, see [Goodbye] */
+enum class Asking(val label: Int) {
+    ALWAYS(R.string.asking_always),
+
+    /** Only if something would be lost, see [Busy] */
+    BUSY(R.string.asking_busy),
+    NEVER(R.string.asking_never),
+    ;
+
+    companion object {
+        fun of(name: String?) = entries.find { it.name == name }
+    }
+}
 
 enum class Order { NAME, DATE, SIZE }
 

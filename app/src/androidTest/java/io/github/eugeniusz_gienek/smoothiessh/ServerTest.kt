@@ -29,7 +29,6 @@ import org.junit.runners.MethodSorters
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.regex.Pattern
 import kotlin.random.Random
 
 /** With a real server: .github/servers.sh starts it on the computer the emulated phone runs on */
@@ -624,26 +623,6 @@ class ServerTest : OnPhone() {
         tap("Something rang the bell")
         assertTrue(device.wait(Until.hasObject(By.desc("Paste")), 10_000))
         wait("the terminal") { app.shown === tab }
-    }
-
-    /** A tap on something in the notifications. What's folded in is unfolded for that */
-    private fun tapAbove(text: String, picture: String) {
-        val above = By.pkg("com.android.systemui").text("Connected")
-        // Android 8 has buttons in capitals
-        val there = By.pkg("com.android.systemui").text(Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE))
-        device.openNotification()
-        // They may still have been on their way up
-        if (!device.wait(Until.hasObject(above), 5_000)) device.openNotification()
-        if (!device.wait(Until.hasObject(there), 5_000)) {
-            val ours = see(above, "Connected", 20).visibleBounds
-            device.findObjects(By.pkg("com.android.systemui").desc("Expand")).minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - ours.centerY()) }?.click()
-                ?: device.swipe(ours.centerX(), ours.centerY(), ours.centerX(), ours.centerY() + 500, 40)
-        }
-        val found = see(there, text, 12)
-        picture(picture)
-        steady { (device.findObject(there) ?: found).click() }
-        device.wait(Until.gone(above), 5_000)
-        Thread.sleep(700)
     }
 
     /** From the notification back to the connection it's about, and not only into the app */

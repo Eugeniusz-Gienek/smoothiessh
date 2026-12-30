@@ -33,8 +33,11 @@ class MainActivity : OwnActivity() {
         take(intent)
     }
 
-    /** Files from another app */
+    /** What a notification or another app wants */
     private fun take(intent: Intent) {
+        // Not once more if somebody comes back to the app later
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again && intent.getStringExtra(END) == app.goodbye.secret) app.goodbye.endAll()
         intent.getStringExtra(SERVER)?.let { app.wanted.value = Wanted(it, bell = intent.getBooleanExtra(BELL, false)) }
         val files = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
@@ -69,11 +72,17 @@ class MainActivity : OwnActivity() {
         /** The id of a server that's connected, or [Page.GUESTS] */
         private const val SERVER = "server"
         private const val BELL = "bell"
+        private const val END = "end"
 
         /** The way back from a notification to the connection it's about, or to the terminal there whose bell has rung */
         fun way(context: Context, server: String, bell: Boolean = false): PendingIntent = PendingIntent.getActivity(
             context, "$server $bell".hashCode(), Intent(context, MainActivity::class.java).putExtra(SERVER, server).putExtra(BELL, bell),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        /** Ends everything, but asks before that, see [Goodbye] */
+        fun end(context: Context): PendingIntent = PendingIntent.getActivity(
+            context, END.hashCode(), Intent(context, MainActivity::class.java).putExtra(END, context.app.goodbye.secret), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         /** Only then the volume keys have another meaning */
