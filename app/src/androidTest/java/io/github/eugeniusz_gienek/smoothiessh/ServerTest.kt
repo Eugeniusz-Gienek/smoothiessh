@@ -529,6 +529,8 @@ class ServerTest : OnPhone() {
         picture("33-more-options")
         tap("Terminal type")
         tap("vt100")
+        // On a small screen, it's further down
+        down(2f)
         tap("Save")
         see("me@192.168.0.9")
         val new = now { app.store.ready() }.hosts.single { it.user == "me" }
