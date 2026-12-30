@@ -26,7 +26,7 @@ nano=9.4
 ncurses=5f58399b2de47ed14bdfe3a0cb149293b27893d5
 mosh=android-2026.11.12
 # The same as in gradle/libs.versions.toml, app/build.gradle.kts looks after that
-termlib=0.5.1
+termlib=0.6.0
 
 mkdir -p "$sources"
 fetch() { # name, sha256, addresses
@@ -44,7 +44,7 @@ fetch "nano-$nano.tar.xz" f3b688f50d7458cd6cfcea1200a8dad7405fe92da7036200eb7ecf
     "https://www.nano-editor.org/dist/v${nano%%.*}/nano-$nano.tar.xz" "https://ftp.gnu.org/gnu/nano/nano-$nano.tar.xz"
 fetch "ncurses-$ncurses.tar.gz" 28cd102efe6a2610e830cc79cf270da6ff0427b2022900a9a36d2761522f9576 \
     "https://github.com/ThomasDickey/ncurses-snapshots/archive/$ncurses.tar.gz"
-fetch "termlib-$termlib.tar.gz" 290ad83a7ed105c54a96348b00985f26f7010dfb6948ce39cefdea184e1dccfc \
+fetch "termlib-$termlib.tar.gz" 49af1b1262a0c0b99788f6e57f24a176f2c9c120eb9e6bade458b9fbff1c4e0b \
     "https://github.com/connectbot/termlib/archive/refs/tags/$termlib.tar.gz"
 [ -f "$sources/mosh4android-$mosh.tar.gz" ] ||
     curl -fsSL --retry 3 -o "$sources/mosh4android-$mosh.tar.gz" "https://github.com/connectbot/mosh4android/archive/refs/tags/$mosh.tar.gz"
@@ -67,7 +67,7 @@ quietly() { # the whole of it only if it goes wrong
 }
 
 # What the terminals are drawn from. With the patch, a program with the whole screen for itself (nano, say) doesn't leave
-# its lines in the shell when the phone is turned
+# its lines in the shell when the phone is turned, and the prompt is where it belongs after it
 unpack "termlib-$termlib.tar.gz" "$work/termlib"
 patch -d "$work/termlib" -p1 < termlib.patch
 

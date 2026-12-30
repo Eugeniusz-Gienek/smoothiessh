@@ -11,7 +11,7 @@ index ca5c9fe..d7b386a 100644
  
  typedef struct {
 diff --git a/lib/src/main/cpp/libvterm/src/pen.c b/lib/src/main/cpp/libvterm/src/pen.c
-index b59157c..cfcbad1 100644
+index 437cd8b..b68b6f4 100644
 --- a/lib/src/main/cpp/libvterm/src/pen.c
 +++ b/lib/src/main/cpp/libvterm/src/pen.c
 @@ -187,11 +187,13 @@ INTERNAL void vterm_state_resetpen(VTermState *state)
@@ -31,10 +31,10 @@ index b59157c..cfcbad1 100644
      setpenattr_bool(state, VTERM_ATTR_BOLD,      state->pen.bold);
      setpenattr_int (state, VTERM_ATTR_UNDERLINE, state->pen.underline);
 diff --git a/lib/src/main/cpp/libvterm/src/screen.c b/lib/src/main/cpp/libvterm/src/screen.c
-index d077756..f0b6dc2 100644
+index 7f3c38f..7809437 100644
 --- a/lib/src/main/cpp/libvterm/src/screen.c
 +++ b/lib/src/main/cpp/libvterm/src/screen.c
-@@ -968,11 +968,17 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
+@@ -996,11 +996,17 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
    if(old_row >= 0 && bufidx == BUFIDX_PRIMARY) {
      /* Push spare lines to scrollback buffer */
      if((screen->callbacks && screen->callbacks->sb_pushline) ||
@@ -53,7 +53,7 @@ index d077756..f0b6dc2 100644
      if(active)
        statefields->pos.row -= (old_row + 1);
    }
-@@ -1073,7 +1079,22 @@ static int resize(int new_rows, int new_cols, VTermStateFields *fields, void *us
+@@ -1101,7 +1107,22 @@ static int resize(int new_rows, int new_cols, VTermStateFields *fields, void *us
      screen->sb_buffer = vterm_allocator_malloc(screen->vt, sizeof(VTermScreenCell) * new_cols);
    }
  
@@ -78,10 +78,10 @@ index d077756..f0b6dc2 100644
      resize_buffer(screen, 1, new_rows, new_cols, altscreen_active, fields);
    else if(new_rows != old_rows) {
 diff --git a/lib/src/main/cpp/libvterm/src/state.c b/lib/src/main/cpp/libvterm/src/state.c
-index 48bfa8d..ceed9c0 100644
+index 58acf60..0cf3c02 100644
 --- a/lib/src/main/cpp/libvterm/src/state.c
 +++ b/lib/src/main/cpp/libvterm/src/state.c
-@@ -594,18 +594,20 @@ static int settermprop_string(VTermState *state, VTermProp prop, VTermStringFrag
+@@ -604,18 +604,20 @@ static int settermprop_string(VTermState *state, VTermProp prop, VTermStringFrag
  
  static void savecursor(VTermState *state, int save)
  {
@@ -107,7 +107,7 @@ index 48bfa8d..ceed9c0 100644
      // A resize or a change in line width can invalidate the saved position.
      if(state->pos.row < 0)
        state->pos.row = 0;
-@@ -616,9 +618,9 @@ static void savecursor(VTermState *state, int save)
+@@ -626,9 +628,9 @@ static void savecursor(VTermState *state, int save)
      else if(state->pos.col >= THISROWWIDTH(state))
        state->pos.col = THISROWWIDTH(state) - 1;
  
@@ -120,7 +120,7 @@ index 48bfa8d..ceed9c0 100644
  
      vterm_state_savepen(state, 0);
  
-@@ -865,8 +867,13 @@ static void set_dec_mode(VTermState *state, int num, int val)
+@@ -875,8 +877,13 @@ static void set_dec_mode(VTermState *state, int num, int val)
      break;
  
    case 1049:
@@ -135,7 +135,7 @@ index 48bfa8d..ceed9c0 100644
      break;
  
    case 2004:
-@@ -2062,11 +2069,13 @@ static int on_resize(int rows, int cols, void *user)
+@@ -2072,11 +2079,13 @@ static int on_resize(int rows, int cols, void *user)
    VTermStateFields fields = {
      .pos       = state->pos,
      .lineinfos = { [0] = state->lineinfos[0], [1] = state->lineinfos[1] },
@@ -149,7 +149,7 @@ index 48bfa8d..ceed9c0 100644
  
      state->lineinfos[0] = fields.lineinfos[0];
      state->lineinfos[1] = fields.lineinfos[1];
-@@ -2299,6 +2308,10 @@ int vterm_state_set_termprop(VTermState *state, VTermProp prop, VTermValue *val)
+@@ -2309,6 +2318,10 @@ int vterm_state_set_termprop(VTermState *state, VTermProp prop, VTermValue *val)
      state->mode.screen = val->boolean;
      return 1;
    case VTERM_PROP_ALTSCREEN:

@@ -710,21 +710,22 @@ class ServerTest : OnPhone() {
         main { app.store.put(key) }
         val connection = connect(host { it.copy(agent = true) })
         val other = connect(host { it.copy(id = "other") })
-        // Several times, as cbssh 0.6.16 sometimes says no: it takes a question that arrives in two parts for two broken ones
-        fun again(command: String) = "for i in 1 2 3 4 5; do $command && break; done"
-        fun there(file: String) = again("ssh-add -l > $file 2>&1") + "; " +
-            again("ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 tester@127.0.0.1 echo over there >> $file 2>/dev/null") + "; echo end >> $file\r"
+        // Many times, and each of them has to work. Until cbssh 0.6.17, one in twelve didn't: a question that arrived in two parts
+        // was taken for two broken ones
+        fun there(file: String, times: Int) = "ssh-add -l > $file 2>&1; for i in $(seq $times); do " +
+            "ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 tester@127.0.0.1 echo over there >> $file 2>/dev/null || echo refused >> $file; " +
+            "done; echo end >> $file\r"
         fun said(file: String): List<String> {
             fun now() = runCatching { String(content(connection, "/home/tester/$file")) }.getOrDefault("").trim()
-            wait("the answer", 40) { now().endsWith("end") }
+            wait("the answer", 180) { now().endsWith("end") }
             return now().lines()
         }
-        type(connection.tab.value!!, "cd; mkdir -p .ssh; cp .ssh/authorized_keys before.txt 2>/dev/null; echo '${key.line}' >> .ssh/authorized_keys; ${there("with.txt")}")
+        type(connection.tab.value!!, "cd; mkdir -p .ssh; cp .ssh/authorized_keys before.txt 2>/dev/null; echo '${key.line}' >> .ssh/authorized_keys; ${there("with.txt", 40)}")
         val with = said("with.txt")
         assertTrue("$with", "ED25519" in with[0] && "My" in with[0])
-        assertEquals(listOf("over there", "end"), with.drop(1))
+        assertEquals(List(40) { "over there" } + "end", with.drop(1))
         // Only if somebody allowed it
-        type(other.tab.value!!, "cd; ${there("without.txt")}")
+        type(other.tab.value!!, "cd; ${there("without.txt", 2)}")
         val without = said("without.txt")
         assertFalse("$without", without.any { "ED25519" in it || it == "over there" })
         type(connection.tab.value!!, "mv before.txt .ssh/authorized_keys 2>/dev/null || rm .ssh/authorized_keys\r")

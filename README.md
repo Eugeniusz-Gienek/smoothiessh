@@ -184,10 +184,6 @@ jq -r '.hosts[] | "\(.name) \(.user)@\(.address):\(.port)"' backup.json
 
 After that `backup.json` has all your passwords and keys in it for everyone to read, so don't leave it lying around. And if you forget the password of the backup, nobody can help you, that's the point of it.
 
-## Known problems
-
-With agent forwarding, about one in twelve logins from one server to the next was refused in my tests ("Permission denied (publickey)"). Try it once more then. The reason is in the SSH library: it answers twice when the question of the server arrives in two pieces. Everything else, also logging in with a key from the phone itself, doesn't use that part.
-
 ## Building
 
 First `native/build.sh`, once: it builds BusyBox, nano, the small part that starts them and the native part of the terminal, and fetches Mosh from ConnectBot. It needs Linux and the Android NDK and takes a few minutes. Then `./gradlew assembleDebug`, or open the folder in Android Studio. Every change is tested on emulated phones with Android 8 and 16 and a real SSH server.

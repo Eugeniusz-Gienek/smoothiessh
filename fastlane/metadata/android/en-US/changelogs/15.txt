@@ -1,0 +1,2 @@
+- Agent forwarding is reliable now: before, about one in twelve logins from one server to the next was refused
+- Newest SSH and terminal libraries from ConnectBot, with several safety fixes
