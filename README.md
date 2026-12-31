@@ -6,6 +6,12 @@
 
 An SSH client for Android with a file manager built in.
 
+[<img src=".github/badges/apk.png" alt="Download the APK" height="48" align="middle">](https://github.com/Eugeniusz-Gienek/smoothiessh/releases/latest)
+[<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48" align="middle">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FEugeniusz-Gienek%2Fsmoothiessh)
+[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72" align="middle">](https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9)
+
+The first button opens the newest release, tap the file ending in `.apk` there. It's for Android 8 or newer. With Obtainium or F-Droid you also get the updates. [More about that](#download)
+
 I've used JuiceSSH for years and it did its job, but nobody works on it any more. And two things always bothered me: pasting a config into nano made a mess of it, and there was no way to get a file from the server to the phone, even though SSH can do that by itself.
 
 No ads, no account, no tracking.
@@ -63,10 +69,7 @@ Nothing goes anywhere except to your servers. Passwords and keys are encrypted w
 
 ## Download
 
-APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/smoothiessh/releases). It needs Android 8 or newer. If you want updates without checking that page, [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you:
-
-[<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FEugeniusz-Gienek%2Fsmoothiessh)
-[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="72">](https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9)
+The buttons are [at the top](#smoothiessh). APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/smoothiessh/releases). It needs Android 8 or newer. If you want updates without checking that page, [Obtainium](https://github.com/ImranR98/Obtainium) can follow the releases for you.
 
 There's also an F-Droid repository with the same APKs, for F-Droid and the other apps that read F-Droid repos. [Open it on your phone](https://eugeniusz-gienek.github.io/smoothiessh/fdroid/repo?fingerprint=FBE1A9428FEE1D9028A4BBF13F3A7717D5C9D4F53DFFD56A73A78132E5312DC9), or add it in the app under Settings → Repositories:
 
